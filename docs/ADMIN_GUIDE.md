@@ -42,7 +42,13 @@ curl -X POST http://127.0.0.1:8080/api/admin/users/alice/tokens \
   -d '{"name":"laptop","expires_in_days":30}'
 ```
 
-当前用户/Token 管理主要是 CLI + API；没有专门的管理页面。`POST /api/tokens` 自建令牌，`GET /api/tokens` 列出，`DELETE /api/tokens/{id}` 撤销。`KBGroup` 成员关系变化影响下一次请求的授权。
+管理员登录 Web 后顶部会出现“管理”（`/admin`）：
+
+- “用户”：列出用户，创建用户并设置 KBGroup / admin；可为用户签发一次性显示的 30 天 Token。
+- “GitHub 同步与索引”：查看来源状态/最近同步/文档数，触发“立即同步”和“重建全部索引”。
+- “创建 KBGroup”与成员下拉：添加/移除组员；最后一个 `kb-admins` 成员不能通过 UI/API 移除（409）。
+
+任何用户都能在顶部进入“账户”（`/account`）：列出自己的 Token、创建（30 天有效）并撤销。`POST /api/tokens`、`GET /api/tokens`、`DELETE /api/tokens/{id}` 仍可直接调用。`KBGroup` 成员关系变化影响下一次请求的授权。创建用户、签发 Token、读取管理员列表仍可用 CLI / 管理员 API。
 
 ## 3. GitHub 导入
 
@@ -56,7 +62,7 @@ KB_GITHUB_SYNC_INTERVAL=30m
 
 `owner_group`、`default_group` 等必须是已经存在的 KBGroup 名称（可用 `kbadmin -groups compute,storage` 创建）。`reader_group` 不填时按 repo 可读 `allow_all` 处理；设置后源 ACL 限定到该组。
 
-同步会读取默认分支的 tarball、解析 `.md`/`.mdx`、按内容 hash 幂等 upsert；文件删除变 `source_deleted`，错误时本轮不推进 cursor。当前没有 webhook，只有启动时及周期巡检。
+同步会读取默认分支的 tarball、解析 `.md`/`.mdx`、按内容 hash 幂等 upsert；文件删除变 `source_deleted`，错误时本轮不推进 cursor。当前没有 webhook，只有启动时及周期巡检；管理员可在 `/admin` 查看 `source_connections.last_synced_at` / 最近错误状态 / cursor commit，并点击“立即同步”。
 
 ### 元数据默认值（当前实现）
 
@@ -108,6 +114,6 @@ docker compose exec kb /kbreindex -doc <uuid>
 - `docker compose down` 保留 `pgdata` / `hf_cache`；`down -v` 会清空数据库和模型缓存。
 - 备份：`docker compose exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' > kb-backup.sql`（恢复前停止 kb，用 `psql` 导入）。
 - 修改 Go 代码后：`docker compose up -d --build kb`；改前端后先 `cd web && npm run build`。
-- 当前没有删除/回收站；只能把文档标为 `deprecated` 或 `superseded`。手动重建索引有 `/kbreindex`；GitHub 同步状态和“立即同步”还没有管理面板，需要看日志。
+- 文档删除：**KB 原生文档**的 owner / owner group / admin 可在正文页点“删除”，永久删除文档、版本、chunks 和 embedding；没有回收站。GitHub 导入文档不能从 KB 硬删除（源同步会再导入），请把状态标为 `deprecated`/`superseded` 或在源仓库删除。管理员页有“重建全部索引”；单篇可用 CLI `/kbreindex -doc <id>`；`POST /api/admin/reindex` 和 `/admin` 的“立即同步”均可使用。
 - 中文词法通道使用 PostgreSQL `simple` 配置，分词较基础；中文查询质量目前主要依赖语义通道。
 - 当前不支持 Okta OIDC、Confluence、Webhook、100 QPS 任意查询、HA/K8s 集群验收；这些不属于第一版 1.0 的个人项目试用范围。

@@ -23,6 +23,10 @@ import { api, ApiError, errorMessage, getApiToken, getDevUser, setApiToken, setD
 import type {
   DocumentDetail,
   DocumentRecord,
+  AdminGroup,
+  AdminUser,
+  APITokenInfo,
+  GitHubSourceStatus,
   KBGroup,
   Me,
   SearchResponse,
@@ -86,6 +90,8 @@ export default function App() {
             <Route path="/docs/new" element={<NewDocPage />} />
             <Route path="/docs/:id" element={<DocDetailPage />} />
             <Route path="/docs/:id/edit" element={<EditDocPage />} />
+            <Route path="/account" element={<AccountPage />} />
+            <Route path="/admin" element={<AdminPage />} />
             <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>
@@ -187,6 +193,10 @@ function LoginPage({ onLogin }: { onLogin: (user: string) => void }) {
 
 function Layout() {
   const { user, signOut } = useIdentity()
+  const [me, setMe] = useState<Me | null>(null)
+  useEffect(() => {
+    api<Me>('/api/me').then(setMe).catch(() => {})
+  }, [])
   return (
     <div className="app-shell">
       <header className="topbar">
@@ -208,6 +218,14 @@ function Layout() {
             <NavLink to="/docs/new" className={({ isActive }) => (isActive ? 'active' : '')}>
               新建文档
             </NavLink>
+            <NavLink to="/account" className={({ isActive }) => (isActive ? 'active' : '')}>
+              账户
+            </NavLink>
+            {me?.is_admin && (
+              <NavLink to="/admin" className={({ isActive }) => (isActive ? 'active' : '')}>
+                管理
+              </NavLink>
+            )}
           </nav>
           <div className="identity-chip" title="当前开发身份">
             <span className="status-dot" />
@@ -621,6 +639,7 @@ function DocsPage() {
 
 function DocDetailPage() {
   const { id = '' } = useParams()
+  const navigate = useNavigate()
   const [doc, setDoc] = useState<DocumentDetail | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -654,6 +673,20 @@ function DocDetailPage() {
     try {
       await api(`/api/docs/${id}/publish`, { method: 'POST' })
       await load()
+    } catch (err) {
+      setActionError(errorMessage(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function removeDoc() {
+    if (!window.confirm('永久删除这篇 KB 原生文档及全部版本/索引？此操作不可恢复。')) return
+    setBusy(true)
+    setActionError('')
+    try {
+      await api(`/api/docs/${id}`, { method: 'DELETE' })
+      navigate('/docs')
     } catch (err) {
       setActionError(errorMessage(err))
     } finally {
@@ -695,6 +728,11 @@ function DocDetailPage() {
             <Link className="button secondary" to={`/docs/${doc.id}/edit`}>
               编辑
             </Link>
+          )}
+          {doc.can_manage && doc.is_native && (
+            <button className="button ghost" onClick={() => void removeDoc()} disabled={busy}>
+              删除
+            </button>
           )}
         </div>
       </div>
@@ -1192,6 +1230,271 @@ function EditDocPage() {
           <Link to={`/docs/${id}`} className="button ghost">取消</Link>
         </div>
       </form>
+    </div>
+  )
+}
+
+function SecretTokenBox({ label, token }: { label: string; token: string }) {
+  return (
+    <div className="secret-box" role="status">
+      <strong>{label}（只显示这一次，请立即保存）</strong>
+      <code>{token}</code>
+    </div>
+  )
+}
+
+function AccountPage() {
+  const [tokens, setTokens] = useState<APITokenInfo[]>([])
+  const [name, setName] = useState('')
+  const [issued, setIssued] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  async function load() {
+    try {
+      const res = await api<{ tokens: APITokenInfo[] }>('/api/tokens')
+      setTokens(res.tokens ?? [])
+    } catch (err) {
+      setError(errorMessage(err))
+    }
+  }
+  useEffect(() => { void load() }, [])
+  async function create() {
+    setBusy(true); setError(''); setIssued('')
+    try {
+      const res = await api<{ token: string }>('/api/tokens', {
+        method: 'POST',
+        body: JSON.stringify({ name: name.trim() || 'ui-token', expires_in_days: 30 }),
+      })
+      setIssued(res.token); setName(''); await load()
+    } catch (err) { setError(errorMessage(err)) } finally { setBusy(false) }
+  }
+  async function revoke(id: string, label: string) {
+    if (!window.confirm(`撤销令牌 ${label}？使用它的客户端会立即失去访问。`)) return
+    try { await api(`/api/tokens/${id}`, { method: 'DELETE' }); await load() }
+    catch (err) { setError(errorMessage(err)) }
+  }
+  return (
+    <div className="page">
+      <div className="page-heading"><div>
+        <p className="eyebrow">ACCOUNT</p><h1>账户与访问令牌</h1>
+        <p className="muted">个人令牌可用于 API 和 MCP 客户端的 Authorization: Bearer 头。</p>
+      </div></div>
+      {error && <ErrorBox message={error} />}
+      {issued && <SecretTokenBox label="新访问令牌" token={issued} />}
+      <section className="card">
+        <h3>创建访问令牌</h3>
+        <div className="form-actions">
+          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="例如 mcp-laptop" aria-label="令牌名称" />
+          <button className="button primary small" disabled={busy} onClick={() => void create()}>
+            {busy ? '创建中…' : '创建（30 天有效）'}
+          </button>
+        </div>
+      </section>
+      <section className="card">
+        <h3>我的令牌</h3>
+        <div className="table-card"><table>
+          <thead><tr><th>名称</th><th>前缀</th><th>创建</th><th>过期</th><th>最近使用</th><th /></tr></thead>
+          <tbody>
+            {tokens.map((t) => <tr key={t.id}>
+              <td>{t.name}</td><td className="mono">{t.prefix}…</td>
+              <td>{formatDate(t.created_at)}</td><td>{formatDate(t.expires_at)}</td>
+              <td>{formatDate(t.last_used_at)}</td>
+              <td><button className="button ghost small" onClick={() => void revoke(t.id, t.name)}>撤销</button></td>
+            </tr>)}
+          </tbody>
+        </table></div>
+        {tokens.length === 0 && <p className="muted small">还没有令牌。</p>}
+      </section>
+    </div>
+  )
+}
+
+function AdminPage() {
+  const [users, setUsers] = useState<AdminUser[]>([])
+  const [groups, setGroups] = useState<AdminGroup[]>([])
+  const [sources, setSources] = useState<GitHubSourceStatus[]>([])
+  const [canSync, setCanSync] = useState(false)
+  const [error, setError] = useState('')
+  const [note, setNote] = useState('')
+  const [issued, setIssued] = useState<{ who: string; token: string } | null>(null)
+  const [newUser, setNewUser] = useState({ id: '', email: '', display_name: '', groups: '', admin: false })
+  const [newGroup, setNewGroup] = useState({ name: '', description: '' })
+  const [busy, setBusy] = useState(false)
+
+  async function load() {
+    try {
+      const [u, g, s] = await Promise.all([
+        api<{ users: AdminUser[] }>('/api/admin/users'),
+        api<{ groups: AdminGroup[] }>('/api/admin/groups'),
+        api<{ sources: GitHubSourceStatus[]; can_sync: boolean }>('/api/admin/sources'),
+      ])
+      setUsers(u.users ?? []); setGroups(g.groups ?? [])
+      setSources(s.sources ?? []); setCanSync(Boolean(s.can_sync))
+    } catch (err) { setError(errorMessage(err)) }
+  }
+  useEffect(() => { void load() }, [])
+
+  async function createUser() {
+    setBusy(true); setError(''); setNote('')
+    try {
+      await api('/api/admin/users', {
+        method: 'POST',
+        body: JSON.stringify({
+          id: newUser.id,
+          email: newUser.email,
+          display_name: newUser.display_name,
+          groups: splitList(newUser.groups),
+          is_admin: newUser.admin,
+        }),
+      })
+      setNewUser({ id: '', email: '', display_name: '', groups: '', admin: false })
+      setNote('用户已创建'); await load()
+    } catch (err) { setError(errorMessage(err)) } finally { setBusy(false) }
+  }
+  async function createGroup() {
+    setBusy(true); setError(''); setNote('')
+    try {
+      await api('/api/admin/groups', { method: 'POST', body: JSON.stringify(newGroup) })
+      setNewGroup({ name: '', description: '' }); setNote('KBGroup 已创建'); await load()
+    } catch (err) { setError(errorMessage(err)) } finally { setBusy(false) }
+  }
+  async function addMember(groupID: string, userID: string) {
+    if (!userID) return
+    setError(''); setNote('')
+    try {
+      await api(`/api/admin/groups/${groupID}/members`, {
+        method: 'POST', body: JSON.stringify({ user_id: userID }),
+      }); setNote('成员已加入'); await load()
+    } catch (err) { setError(errorMessage(err)) }
+  }
+  async function removeMember(groupID: string, userID: string) {
+    if (!window.confirm(`把 ${userID} 从该组移除？`)) return
+    setError(''); setNote('')
+    try {
+      await api(`/api/admin/groups/${groupID}/members/${encodeURIComponent(userID)}`, { method: 'DELETE' })
+      setNote('成员已移除'); await load()
+    } catch (err) { setError(errorMessage(err)) }
+  }
+  async function issueToken(u: AdminUser) {
+    const name = window.prompt(`给 ${u.id} 的令牌名称`, 'pilot-agent')
+    if (!name) return
+    setError(''); setNote('')
+    try {
+      const res = await api<{ token: string }>(`/api/admin/users/${encodeURIComponent(u.id)}/tokens`, {
+        method: 'POST', body: JSON.stringify({ name, expires_in_days: 30 }),
+      })
+      setIssued({ who: u.id, token: res.token })
+    } catch (err) { setError(errorMessage(err)) }
+  }
+  async function triggerSync() {
+    setBusy(true); setError(''); setNote('正在同步 GitHub 仓库…')
+    try {
+      const res = await api<{ results: unknown[] }>('/api/admin/sync', { method: 'POST' })
+      setNote(`GitHub 同步完成：${(res.results ?? []).length} 个仓库`)
+      await load()
+    } catch (err) { setError(errorMessage(err)); setNote('') } finally { setBusy(false) }
+  }
+  async function reindexAll() {
+    if (!window.confirm('重建全部文档的 chunks 与 embedding 可能耗时较长，继续？')) return
+    setBusy(true); setError(''); setNote('正在重建全部索引…')
+    try {
+      const res = await api<{ reindexed: number; failed: number }>('/api/admin/reindex', {
+        method: 'POST', body: '{}',
+      })
+      setNote(`索引重建完成：${res.reindexed} 成功，${res.failed} 失败`)
+      await load()
+    } catch (err) { setError(errorMessage(err)); setNote('') } finally { setBusy(false) }
+  }
+  return (
+    <div className="page">
+      <div className="page-heading"><div>
+        <p className="eyebrow">ADMIN</p><h1>管理员</h1>
+        <p className="muted">用户、KBGroup 成员和 Token 发放。权限变更在下一次请求立即生效。</p>
+      </div></div>
+      {error && <ErrorBox message={error} />}
+      {note && <div className="notice subtle">{note}</div>}
+      {issued && <SecretTokenBox label={`${issued.who} 的访问令牌`} token={issued.token} />}
+
+      <section className="card">
+        <h3>创建用户</h3>
+        <div className="form-grid">
+          <label>用户 ID<input value={newUser.id} onChange={(e) => setNewUser({ ...newUser, id: e.target.value })} /></label>
+          <label>邮箱<input value={newUser.email} onChange={(e) => setNewUser({ ...newUser, email: e.target.value })} /></label>
+          <label>显示名<input value={newUser.display_name} onChange={(e) => setNewUser({ ...newUser, display_name: e.target.value })} /></label>
+          <label>追加 KBGroup（逗号分隔）<input value={newUser.groups} onChange={(e) => setNewUser({ ...newUser, groups: e.target.value })} placeholder="compute, storage" /></label>
+          <label className="checkbox-label"><input type="checkbox" checked={newUser.admin} onChange={(e) => setNewUser({ ...newUser, admin: e.target.checked })} /> 平台管理员（kb-admins）</label>
+        </div>
+        <div className="form-actions">
+          <button className="button primary small" disabled={busy || !newUser.id || !newUser.email} onClick={() => void createUser()}>创建用户</button>
+        </div>
+      </section>
+
+      <section className="card">
+        <h3>用户（{users.length}）</h3>
+        <div className="table-card"><table>
+          <thead><tr><th>ID</th><th>邮箱</th><th>显示名</th><th>KBGroup</th><th>状态</th><th /></tr></thead>
+          <tbody>
+            {users.map((u) => <tr key={u.id}>
+              <td className="mono">{u.id}</td><td>{u.email}</td><td>{u.display_name || '—'}</td>
+              <td>{u.groups.join(', ') || '—'}</td>
+              <td>{u.is_admin && <Badge tone="violet">admin</Badge>} {u.active ? 'active' : 'inactive'}</td>
+              <td><button className="button ghost small" onClick={() => void issueToken(u)}>签发 Token</button></td>
+            </tr>)}
+          </tbody>
+        </table></div>
+      </section>
+
+      <section className="card">
+        <h3>GitHub 同步与索引</h3>
+        <div className="form-actions">
+          <button className="button secondary small" disabled={busy || !canSync} onClick={() => void triggerSync()}>
+            {busy ? '处理中…' : '立即同步 GitHub'}
+          </button>
+          <button className="button secondary small" disabled={busy} onClick={() => void reindexAll()}>
+            重建全部索引
+          </button>
+          {!canSync && <span className="muted small">未配置 KB_GITHUB_REPOS_JSON，不能立即同步</span>}
+        </div>
+        {sources.length === 0 && <p className="muted small">还没有 GitHub 来源。设置 KB_GITHUB_REPOS_JSON 后启动服务。</p>}
+        {sources.length > 0 && <div className="table-card"><table>
+          <thead><tr><th>来源</th><th>状态</th><th>branch / domain</th><th>文档</th><th>最近同步</th><th>commit</th></tr></thead>
+          <tbody>
+            {sources.map((s) => <tr key={s.id}>
+              <td>{s.display_name}</td>
+              <td><Badge tone={s.status === 'active' ? 'green' : 'amber'}>{s.status}</Badge></td>
+              <td>{s.branch || 'default'} / {s.domain || '—'}</td>
+              <td>{s.documents}</td><td>{formatDate(s.last_synced_at)}</td>
+              <td className="mono">{s.last_commit ? s.last_commit.slice(0, 8) : '—'}</td>
+            </tr>)}
+          </tbody>
+        </table></div>}
+      </section>
+
+      <section className="card">
+        <h3>创建 KBGroup</h3>
+        <div className="form-actions">
+          <input value={newGroup.name} onChange={(e) => setNewGroup({ ...newGroup, name: e.target.value })} placeholder="组名，例如 compute" />
+          <input value={newGroup.description} onChange={(e) => setNewGroup({ ...newGroup, description: e.target.value })} placeholder="描述（可选）" />
+          <button className="button secondary small" disabled={busy || !newGroup.name} onClick={() => void createGroup()}>创建组</button>
+        </div>
+      </section>
+
+      {groups.map((g) => <section className="card" key={g.id}>
+        <h3>{g.name} <span className="muted">· {g.description || '—'}</span></h3>
+        <div className="tag-line">
+          {g.members.length === 0 && <span className="muted small">暂无用户成员</span>}
+          {g.members.map((uid) => <span className="member-chip" key={uid}>
+            {users.find((u) => u.id === uid)?.display_name || uid}
+            <button className="linkish" onClick={() => void removeMember(g.id, uid)} aria-label={`移除 ${uid}`}>×</button>
+          </span>)}
+        </div>
+        <select className="member-add" value="" onChange={(e) => void addMember(g.id, e.target.value)}>
+          <option value="">添加用户…</option>
+          {users.filter((u) => !g.members.includes(u.id)).map((u) => (
+            <option key={u.id} value={u.id}>{u.id} — {u.email}</option>
+          ))}
+        </select>
+      </section>)}
     </div>
   )
 }

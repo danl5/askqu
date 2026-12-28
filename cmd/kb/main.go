@@ -130,6 +130,9 @@ func main() {
 				gh.BaseURL = u
 			}
 			syncer := &githubsource.Syncer{Store: st, Indexer: api.Indexer, Client: gh, Logger: logger}
+			api.GitHubSync = func(syncCtx context.Context) []githubsource.SyncStats {
+				return syncer.SyncAll(syncCtx, cfgs)
+			}
 			go runGitHubSync(ctx, syncer, cfgs, logger)
 		}
 	}

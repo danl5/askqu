@@ -12,6 +12,7 @@ import (
 	"path"
 	"sort"
 	"strings"
+	"sync"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -25,6 +26,8 @@ type Syncer struct {
 	Indexer *indexing.Indexer
 	Client  *Client
 	Logger  *slog.Logger
+
+	mu sync.Mutex
 }
 
 type SyncStats struct {
@@ -39,6 +42,8 @@ type SyncStats struct {
 }
 
 func (s *Syncer) SyncAll(ctx context.Context, cfgs []RepoConfig) []SyncStats {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	out := make([]SyncStats, 0, len(cfgs))
 	for _, cfg := range cfgs {
 		st, err := s.SyncRepo(ctx, cfg)

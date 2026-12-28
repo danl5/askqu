@@ -11,6 +11,45 @@ export interface KBGroup {
   description?: string
 }
 
+export interface AdminUser {
+  id: string
+  email: string
+  display_name: string
+  active: boolean
+  is_admin: boolean
+  groups: string[]
+}
+
+export interface AdminGroup extends KBGroup {
+  description: string
+  members: string[]
+}
+
+export interface APITokenInfo {
+  id: string
+  user_id: string
+  name: string
+  prefix: string
+  created_at: string
+  expires_at?: string
+  last_used_at?: string
+}
+
+export interface GitHubSourceStatus {
+  id: string
+  display_name: string
+  status: string
+  branch: string
+  domain: string
+  owner_group: string
+  default_group: string
+  reader_group: string
+  last_commit: string
+  documents: number
+  last_synced_at?: string
+  last_acl_synced_at?: string
+}
+
 export interface DocumentRecord {
   id: string
   space_id: string

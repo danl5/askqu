@@ -10,6 +10,7 @@ import (
 
 var ErrInvalidTransition = errors.New("invalid lifecycle transition")
 var ErrInvalidOwner = errors.New("invalid owner")
+var ErrNotNativeDocument = errors.New("only native documents can be deleted; imported documents are managed by their source")
 
 // TransferOwner moves the governance owner (not the ACL) to a user or group.
 // The caller must have verified CanManage before calling.
@@ -102,4 +103,41 @@ func (s *Store) UserExists(ctx context.Context, userID string) (bool, error) {
 		return false, nil
 	}
 	return exists, err
+}
+
+// DeleteNativeDocument permanently removes a KB-native document and all its
+// versions/chunks/ACL rows (cascades). Imported documents are source-owned and
+// must be deprecated or removed in the source system instead.
+func (s *Store) DeleteNativeDocument(ctx context.Context, docID, actor string) error {
+	tx, err := s.Pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	var title, kind string
+	if err := tx.QueryRow(ctx, `
+		select d.title, sc.kind
+		from documents d join source_connections sc on sc.id=d.source_connection_id
+		where d.id=$1::uuid`, docID).Scan(&title, &kind); err != nil {
+		return err
+	}
+	if kind != "native" {
+		return ErrNotNativeDocument
+	}
+	if _, err := tx.Exec(ctx, `update documents set superseded_by=null where superseded_by=$1::uuid`, docID); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `update documents set canonical_doc_id=null where canonical_doc_id=$1::uuid`, docID); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `
+		insert into audit_events (actor_user_id, action, resource_type, resource_id, before)
+		values ($1, 'document.delete', 'document', $2, jsonb_build_object('title',$3::text))`,
+		actor, docID, title); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `delete from documents where id=$1::uuid`, docID); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
 }

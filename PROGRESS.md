@@ -19,6 +19,8 @@
 - Docker Compose 已实际 build/start 验证：容器内 DNS 互访、宿主机 `127.0.0.1:8080` Web/API、create→publish→同请求返回 lexical+dense 检索
 - Embedding 供应商可选：本地 BGE-M3（`KB_EMBEDDING_MODE=http`）或 OpenAI-compatible 外接 API（`KB_EMBEDDING_MODE=openai`，可配 key/base URL/model/dim），并有 `cmd/kbreindex` 模型切换后的全量重建索引命令
 - 独立文档：`docs/USER_GUIDE.md`（用户手册）与 `docs/ADMIN_GUIDE.md`（管理员手册）
+- 管理员闭环：Web `/admin` 用户/组/Token/来源状态/立即同步/重建索引；任意用户 `/account` 管理自己的 Token；最后管理员移除有 409 保护
+- 删除：KB 原生文档支持 owner/admin 永久删除（cascade versions/chunks/embeddings）；导入文档由源治理；新增 admin reindex 与 sources API
 - 负载测试：`cmd/kbload`、201 docs / 802 chunks 结果保存在 [loadtest/](loadtest/README.md)
 
 ## 验证状态

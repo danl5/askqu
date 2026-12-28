@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"teamkb/internal/domain"
+	"teamkb/internal/githubsource"
 	"teamkb/internal/indexing"
 	"teamkb/internal/retrieval"
 	"teamkb/internal/store"
@@ -34,6 +35,9 @@ type Server struct {
 	Indexer    *indexing.Indexer
 	Retrieval  *retrieval.Service
 	MCPHandler http.Handler
+	// GitHubSync triggers an immediate read-only sync when GitHub repos are
+	// configured. It is nil otherwise (e.g. a native-only deployment).
+	GitHubSync func(context.Context) []githubsource.SyncStats
 }
 
 func NewServer(st *store.Store, boot store.BootstrapInfo, devAuth bool, logger *slog.Logger) *Server {
@@ -55,12 +59,21 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("PUT /api/docs/{id}/visibility", s.withAuth(s.handleVisibility))
 	mux.HandleFunc("POST /api/docs/{id}/owner", s.withAuth(s.handleTransferOwner))
 	mux.HandleFunc("POST /api/docs/{id}/status", s.withAuth(s.handleSetLifecycle))
+	mux.HandleFunc("DELETE /api/docs/{id}", s.withAuth(s.handleDeleteDoc))
 	mux.HandleFunc("GET /api/groups", s.withAuth(s.handleGroups))
 	mux.HandleFunc("GET /api/tokens", s.withAuth(s.handleListTokens))
 	mux.HandleFunc("POST /api/tokens", s.withAuth(s.handleCreateToken))
 	mux.HandleFunc("DELETE /api/tokens/{id}", s.withAuth(s.handleRevokeToken))
 	mux.HandleFunc("POST /api/admin/users", s.withAuth(s.handleAdminCreateUser))
 	mux.HandleFunc("POST /api/admin/users/{id}/tokens", s.withAuth(s.handleAdminCreateToken))
+	mux.HandleFunc("GET /api/admin/users", s.withAuth(s.handleAdminListUsers))
+	mux.HandleFunc("GET /api/admin/groups", s.withAuth(s.handleAdminListGroups))
+	mux.HandleFunc("POST /api/admin/groups", s.withAuth(s.handleAdminCreateGroup))
+	mux.HandleFunc("POST /api/admin/groups/{id}/members", s.withAuth(s.handleAdminAddGroupMember))
+	mux.HandleFunc("DELETE /api/admin/groups/{id}/members/{userID}", s.withAuth(s.handleAdminRemoveGroupMember))
+	mux.HandleFunc("GET /api/admin/sources", s.withAuth(s.handleAdminSources))
+	mux.HandleFunc("POST /api/admin/sync", s.withAuth(s.handleAdminSync))
+	mux.HandleFunc("POST /api/admin/reindex", s.withAuth(s.handleAdminReindex))
 	mux.HandleFunc("POST /api/search", s.withAuth(s.handleSearch))
 	mux.HandleFunc("GET /api/search", s.withAuth(s.handleSearch))
 	if s.MCPHandler != nil {
