@@ -23,6 +23,7 @@
 - 删除：KB 原生文档支持 owner/admin 永久删除（cascade versions/chunks/embeddings）；导入文档由源治理；新增 admin reindex 与 sources API
 - 标签和过滤：`tags` 真正接入 schema/API/UI/导入 seed（frontmatter `tags` → repo `default_tags` → 空）；新建/编辑可维护；搜索支持 `doc_type`/`domain`/`audience`/`applies_to`/`tag` 过滤（UI 提供类型/domain/tag）
 - 真实 GitHub 验证（2026-12-29）：用 `danl5/askqu` commit 83366ba、include README.md+docs/ 导入 5 篇 active（9 个 md 中按 include 取 5），0 errors；domain=askqu、tags=askqu/docs；查询 “How do I bootstrap a first admin token?” hybrid top-1 命中管理员手册
+- 用户/管理员手册加入 7 张来自 Compose 真实页面的截图（登录、搜索首页/结果、文档详情、新建文档、账户 Token、管理员页），图片位于 `docs/images/`
 - 负载测试：`cmd/kbload`、201 docs / 802 chunks 结果保存在 [loadtest/](loadtest/README.md)
 
 ## 验证状态

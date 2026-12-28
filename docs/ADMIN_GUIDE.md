@@ -19,6 +19,8 @@ Compose 内的连接：
 
 首次启动 embedding 容器会下载 BGE-M3（约 2.3GB）到 `hf_cache` 卷，等待时间取决于网络。
 
+![管理员页面：用户、KBGroup、Token 发放、同步状态与重建索引入口](images/admin-console.png)
+
 ## 2. 第一位管理员与用户
 
 本地开发模式（`KB_DEV_AUTH=1`）可直接用任意开发身份登录；不要在共享/公网环境保持开启。

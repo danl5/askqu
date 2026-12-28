@@ -4,6 +4,7 @@
 
 完整设计见 [docs/team-knowledge-base-design.md](docs/team-knowledge-base-design.md)（v0.4，已吸收三轮评审）。
 最新验收结论见 [docs/mvp-acceptance.md](docs/mvp-acceptance.md)；负载测试数据见 [loadtest/README.md](loadtest/README.md)。
+带界面截图的 [用户手册](docs/USER_GUIDE.md) 与 [管理员手册](docs/ADMIN_GUIDE.md) 可直接作为使用参照。
 
 ## 当前状态
 

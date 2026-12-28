@@ -1,6 +1,7 @@
 # askqu 用户手册
 
 本文面向使用知识库搜索、阅读和写文档的成员。部署和管理见 [管理员手册](ADMIN_GUIDE.md)。
+页面截图来自本机 Compose 示例环境，仅用于说明界面。
 
 ## 1. 入口与登录
 
@@ -17,7 +18,13 @@
 
 登录后点顶部“账户”可以查看自己的 Token、创建新 Token（只显示一次）或撤销旧 Token。管理员可在“管理”页替你签发。
 
+![登录页：可用开发身份或访问令牌登录](images/user-login.png)
+
+![账户与访问令牌页](images/user-account.png)
+
 ## 2. 搜索与阅读
+
+![搜索首页：顶部为搜索框，下方可按类型、domain、tag 过滤](images/user-search-home.png)
 
 1. 在首页输入自然语言、错误码、字段名或路径；可选按文档类型、`domain`、`tag` 过滤。
 2. 结果按**文档**聚合，每篇最多显示若干命中章节；`匹配原因` 为 `exact` / `semantic` / `both` 的提示。
@@ -27,6 +34,10 @@
 6. 如果页面提示 `degraded`，说明当前只完成了词法检索（embedding 服务未配置或暂时不可用），语义召回可能缺失。
 
 结果只提供证据和章节，不生成最终答案；请打开命中章节核对原文后再引用。
+
+![搜索结果页：显示命中文档、章节锚点、snippet 与匹配原因](images/user-search-results.png)
+
+![文档详情页：正文、元数据、标签、可见性与治理入口](images/user-document-detail.png)
 
 ## 3. 新建与编辑 KB 原生文档
 
@@ -38,6 +49,8 @@
 6. KB 原生文档的 owner / owner group / admin 可在正文页点“删除”永久删除（没有回收站）。GitHub 导入文档只能在源系统删除或在 KB 中标记过期。
 
 GitHub 导入文档的标题和正文以 GitHub 为准，KB 内只允许改摘要、类型、领域、受众、适用范围、可见性等治理信息。
+
+![新建 KB 原生文档：填写标题、类型、domain、audience、tags 与 Markdown 正文](images/user-new-document.png)
 
 ## 4. 元数据与标签
 
