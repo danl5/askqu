@@ -217,3 +217,38 @@ func TestGovernanceOwnerAndLifecycle(t *testing.T) {
 		t.Fatal("superseded without superseded_by must fail")
 	}
 }
+
+func TestDocumentTagsAndSearchFilters(t *testing.T) {
+	s, ctx := integrationStore(t)
+	boot, err := s.Bootstrap(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec, _, err := s.CreateNativeDocument(ctx, CreateNativeInput{
+		SpaceID: boot.NativeSpaceID, SourceConnectionID: boot.NativeConnectionID,
+		Title: "Tagged doc", Summary: "", DocType: "runbook",
+		ContentMarkdown: "# Body",
+		Domain:          []string{"payments"}, Audience: []string{"sre"}, AppliesTo: []string{"v2"},
+		OwnerType: "group", OwnerID: boot.AllEmployeesGroupID, Creator: "alice",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SetDocumentTags(ctx, rec.ID, []string{" Retry ", "payments", "retry"}, "human", "alice"); err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.GetDocument(ctx, rec.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Tags) != 2 || got.Tags[0] != "payments" || got.Tags[1] != "retry" {
+		t.Fatalf("tags = %v", got.Tags)
+	}
+	ids := []string{rec.ID}
+	if out, err := s.FilterDocIDs(ctx, ids, SearchFilters{DocType: "runbook", Domain: "payments", Audience: "sre", AppliesTo: "v2", Tag: "retry"}); err != nil || len(out) != 1 {
+		t.Fatalf("matching filter: %v %v", out, err)
+	}
+	if out, err := s.FilterDocIDs(ctx, ids, SearchFilters{Tag: "other"}); err != nil || len(out) != 0 {
+		t.Fatalf("nonmatching filter: %v %v", out, err)
+	}
+}

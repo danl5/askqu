@@ -69,16 +69,18 @@ KB_GITHUB_SYNC_INTERVAL=30m
 - `doc_type` 默认 `note`；frontmatter `type` 若为支持类型则覆盖。
 - `domain`：frontmatter `domain` 优先；否则取 repo 配置的 `domain`；repo 配置未填时 `Normalize` 会用 repo 名。
 - `audience`、`applies_to`：frontmatter 对应字段，默认空。
+- `tags`：frontmatter 的 `tags` 数组；frontmatter 没有时使用 repo 配置的 `default_tags`；两者都没有则为空。手工编辑或 `PATCH` 的 tags 设置 `source=human`，导入 seed 设置 `source=import`。
 - `title`：frontmatter `title` → 正文 H1 → 文件名；`summary`：frontmatter `summary`，没有则为空。
 - frontmatter 只在**首次导入**作为 seed。之后同步只更新标题/正文/版本/来源 ACL 等；控制面修改过的元数据、owner、可见性不会被覆盖（标题仍以源为准）。
 
-### 当前“标签”能力
+### 标签（tags）
 
-`tags` / `document_tags` 表已预留，但**还没有 API/UI**。因此：
-
-- 现在没有自动的 tag 列表，也没有什么“默认 tags”会被写入；
-- 目前可手工指定的只是 `domain`、`audience`、`applies_to`、`doc_type`（文档详情 → 编辑，或 `PATCH /api/docs/{id}`，带 `lock_version`）；
-- 详见 `README.md` 的 "GitHub 导入配置"。
+- 当前标签是单一名词表（`namespace=generic`），不参与 ACL。`domain`、`audience`、`applies_to` 仍是独立元数据，不等于 tag。
+- 默认值来自：frontmatter `tags` → repo 配置 `default_tags` → 空；不会自动从路径、目录或 LLM 猜标签。
+- 用户可在新建/编辑页输入逗号分隔 tags，或 `PATCH /api/docs/{id}` 传 `tags` 数组；保存时会 trim、转小写、去重，并替换该文档现有标签。`lock_version` 仍需正确。
+- 搜索页可按类型、`domain`、`tag` 过滤；HTTP 搜索支持 `doc_type`、`domain`、`audience`、`applies_to`、`tag`。过滤只能缩小已授权的候选集，不会改变 ACL。
+- frontmatter/tags seed 仅在首次导入时写入；之后同步不会覆盖人工标签。修改过的 tags 在文档详情显示为 `#tag`。
+- 目前没有标签管理页、同义词/合并、建议队列或 namespace 管理；这些不是 1.0 试用范围。
 
 ## 4. Embedding：本地或外接 API
 

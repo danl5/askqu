@@ -21,6 +21,7 @@
 - 独立文档：`docs/USER_GUIDE.md`（用户手册）与 `docs/ADMIN_GUIDE.md`（管理员手册）
 - 管理员闭环：Web `/admin` 用户/组/Token/来源状态/立即同步/重建索引；任意用户 `/account` 管理自己的 Token；最后管理员移除有 409 保护
 - 删除：KB 原生文档支持 owner/admin 永久删除（cascade versions/chunks/embeddings）；导入文档由源治理；新增 admin reindex 与 sources API
+- 标签和过滤：`tags` 真正接入 schema/API/UI/导入 seed（frontmatter `tags` → repo `default_tags` → 空）；新建/编辑可维护；搜索支持 `doc_type`/`domain`/`audience`/`applies_to`/`tag` 过滤（UI 提供类型/domain/tag）
 - 负载测试：`cmd/kbload`、201 docs / 802 chunks 结果保存在 [loadtest/](loadtest/README.md)
 
 ## 验证状态

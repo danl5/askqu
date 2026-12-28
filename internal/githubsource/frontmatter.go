@@ -17,6 +17,7 @@ type metadataSeed struct {
 	Domain    []string
 	Audience  []string
 	AppliesTo []string
+	Tags      []string
 }
 
 func toStrings(v any) []string {
@@ -91,6 +92,10 @@ func deriveMetadata(filePath string, data []byte, cfg RepoConfig) metadataSeed {
 	}
 	seed.Audience = toStrings(raw["audience"])
 	seed.AppliesTo = toStrings(raw["applies_to"])
+	seed.Tags = toStrings(raw["tags"])
+	if len(seed.Tags) == 0 {
+		seed.Tags = append([]string(nil), cfg.DefaultTags...)
+	}
 	if seed.Title == "" {
 		seed.Title = firstHeading(body)
 	}

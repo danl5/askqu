@@ -545,6 +545,7 @@ type updateDocRequest struct {
 	Domain          *[]string `json:"domain"`
 	Audience        *[]string `json:"audience"`
 	AppliesTo       *[]string `json:"applies_to"`
+	Tags            *[]string `json:"tags"`
 	ContentMarkdown *string   `json:"content_markdown"`
 	LockVersion     int       `json:"lock_version"`
 }
@@ -610,6 +611,12 @@ func (s *Server) handleUpdateDoc(w http.ResponseWriter, r *http.Request, p domai
 		s.serverError(w, "update document", err)
 		return
 	}
+	if req.Tags != nil {
+		if err := s.Store.SetDocumentTags(ctx, id, *req.Tags, "human", string(p.ID)); err != nil {
+			s.serverError(w, "update document tags", err)
+			return
+		}
+	}
 	if s.Indexer != nil {
 		if err := s.Indexer.IndexDocument(ctx, id); err != nil {
 			s.serverError(w, "reindex updated document", err)
@@ -632,6 +639,7 @@ type createNativeRequest struct {
 	Domain          []string `json:"domain"`
 	Audience        []string `json:"audience"`
 	AppliesTo       []string `json:"applies_to"`
+	Tags            []string `json:"tags"`
 	OwnerType       string   `json:"owner_type"`
 	OwnerID         string   `json:"owner_id"`
 }
@@ -719,6 +727,15 @@ func (s *Server) handleCreateNative(w http.ResponseWriter, r *http.Request, p do
 		s.serverError(w, "create native document", err)
 		return
 	}
+	if len(req.Tags) > 0 {
+		if err := s.Store.SetDocumentTags(r.Context(), rec.ID, req.Tags, "human", string(p.ID)); err != nil {
+			s.serverError(w, "set document tags", err)
+			return
+		}
+		if reloaded, lerr := s.Store.GetDocument(r.Context(), rec.ID); lerr == nil {
+			rec = reloaded
+		}
+	}
 	writeJSON(w, http.StatusCreated, map[string]any{"document": rec})
 }
 
@@ -768,6 +785,11 @@ type searchRequest struct {
 	Query      string `json:"query"`
 	Limit      int    `json:"limit"`
 	ForceGlean bool   `json:"glean"`
+	DocType    string `json:"doc_type"`
+	Domain     string `json:"domain"`
+	Audience   string `json:"audience"`
+	AppliesTo  string `json:"applies_to"`
+	Tag        string `json:"tag"`
 }
 
 func (s *Server) handleSearch(w http.ResponseWriter, r *http.Request, p domain.Principal) {
@@ -787,6 +809,11 @@ func (s *Server) handleSearch(w http.ResponseWriter, r *http.Request, p domain.P
 			}
 		}
 		req.ForceGlean = r.URL.Query().Get("glean") == "1"
+		req.DocType = strings.TrimSpace(r.URL.Query().Get("doc_type"))
+		req.Domain = strings.TrimSpace(r.URL.Query().Get("domain"))
+		req.Audience = strings.TrimSpace(r.URL.Query().Get("audience"))
+		req.AppliesTo = strings.TrimSpace(r.URL.Query().Get("applies_to"))
+		req.Tag = strings.TrimSpace(r.URL.Query().Get("tag"))
 	} else if !decodeJSON(w, r, &req) {
 		return
 	}
@@ -794,7 +821,11 @@ func (s *Server) handleSearch(w http.ResponseWriter, r *http.Request, p domain.P
 		writeError(w, http.StatusBadRequest, "missing_query", "query is required")
 		return
 	}
-	resp, err := s.Retrieval.Search(r.Context(), p, retrieval.Request{Query: req.Query, Limit: req.Limit, ForceGlean: req.ForceGlean})
+	resp, err := s.Retrieval.Search(r.Context(), p, retrieval.Request{
+		Query: req.Query, Limit: req.Limit, ForceGlean: req.ForceGlean,
+		DocType: req.DocType, Domain: req.Domain, Audience: req.Audience,
+		AppliesTo: req.AppliesTo, Tag: req.Tag,
+	})
 	if err != nil {
 		s.serverError(w, "search", err)
 		return

@@ -34,6 +34,11 @@ type Request struct {
 	Query      string
 	Limit      int
 	ForceGlean bool
+	DocType    string
+	Domain     string
+	Audience   string
+	AppliesTo  string
+	Tag        string
 }
 
 type SectionResult struct {
@@ -85,6 +90,15 @@ func (s *Service) Search(ctx context.Context, p domain.Principal, req Request) (
 	allowed, err := s.Store.SearchableDocIDs(ctx, p)
 	if err != nil {
 		return resp, fmt.Errorf("authorize search candidates: %w", err)
+	}
+	if req.DocType != "" || req.Domain != "" || req.Audience != "" || req.AppliesTo != "" || req.Tag != "" {
+		allowed, err = s.Store.FilterDocIDs(ctx, allowed, store.SearchFilters{
+			DocType: req.DocType, Domain: req.Domain, Audience: req.Audience,
+			AppliesTo: req.AppliesTo, Tag: req.Tag,
+		})
+		if err != nil {
+			return resp, fmt.Errorf("filter search candidates: %w", err)
+		}
 	}
 	if len(allowed) == 0 {
 		resp.Results = []Result{}

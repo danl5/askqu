@@ -173,7 +173,7 @@ Compose 默认启动本地 `embedding` 服务；改用外部 API 时先停掉它
 ```bash
 KB_GITHUB_TOKEN=<read-only token> \
 KB_GITHUB_REPOS_JSON='[
-  {"owner":"acme","repo":"compute","owner_group":"compute","space_name":"compute","domain":"compute"},
+  {"owner":"acme","repo":"compute","owner_group":"compute","space_name":"compute","domain":"compute","default_tags":["compute"]},
   {"owner":"acme","repo":"storage","owner_group":"storage","space_name":"storage","domain":"storage"}
 ]' \
 go run ./cmd/kb
@@ -184,7 +184,7 @@ go run ./cmd/kb
 - `include` / `exclude` 是路径前缀数组；`branch` 省略时取默认分支。
 - 每 30 分钟巡检；可用 `KB_GITHUB_SYNC_INTERVAL` 改时长（Go duration）。同 commit 跳过；内容更新写新版本并重索引；源文件消失标 `source_deleted` 并移除 chunks。
 - 导入时的默认元数据：`doc_type=note`（frontmatter 的 `type` 可覆盖）；`domain` 取 frontmatter 的 `domain`，否则用本 repo 配置的 `domain`（配置为空时等于 repo 名）；`audience` / `applies_to` 默认空，可由 frontmatter 提供。frontmatter 只在**首次导入**作为 seed，之后以控制面编辑为准。
-- 当前 `tags` 表还未接入 UI/API；`domain`、`audience`、`applies_to` 是独立元数据字段，不是 ACL。详见管理员手册的“元数据与标签”一节。
+- 标签 `tags` 来源：frontmatter 的 `tags` → repo 配置的 `default_tags`（新增字段）→ 空；只在首次导入时 seed，之后以控制面编辑为准。新建/编辑页面可修改，搜索支持 `doc_type`、`domain`、`tag` 过滤。`domain`、`audience`、`applies_to` 仍是独立元数据，不是 ACL。详见管理员手册。
 
 ### MCP 接入
 

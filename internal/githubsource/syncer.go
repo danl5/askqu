@@ -271,6 +271,11 @@ func (s *Syncer) upsertFile(ctx context.Context, cfg RepoConfig, connID, spaceID
 		if err := tx.Commit(ctx); err != nil {
 			return false, false, err
 		}
+		if len(seed.Tags) > 0 {
+			if err := s.Store.SetDocumentTags(ctx, id, seed.Tags, "import", "github-sync"); err != nil {
+				return false, false, fmt.Errorf("seed tags: %w", err)
+			}
+		}
 		if err := s.Indexer.IndexDocument(ctx, id); err != nil {
 			return false, false, fmt.Errorf("index new document: %w", err)
 		}
@@ -299,6 +304,11 @@ func (s *Syncer) upsertFile(ctx context.Context, cfg RepoConfig, connID, spaceID
 	}
 	if err := s.setSourceACL(ctx, s.Store.Pool, id, readerGroupID); err != nil {
 		return false, false, err
+	}
+	if status == "draft" && len(seed.Tags) > 0 {
+		if err := s.Store.SetDocumentTags(ctx, id, seed.Tags, "import", "github-sync"); err != nil {
+			return false, false, fmt.Errorf("seed tags: %w", err)
+		}
 	}
 	if !needsReindex {
 		return false, false, nil

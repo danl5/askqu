@@ -21,6 +21,7 @@ type RepoConfig struct {
 	ReaderGroup  string   `json:"reader_group,omitempty"`  // source ACL group; empty => repo assumed allow_all
 	Include      []string `json:"include,omitempty"`       // path prefixes
 	Exclude      []string `json:"exclude,omitempty"`       // path prefixes
+	DefaultTags  []string `json:"default_tags,omitempty"`  // fallback when frontmatter tags is absent
 }
 
 func (c *RepoConfig) Normalize() error {

@@ -320,14 +320,26 @@ function SearchPage() {
   const [params, setParams] = useSearchParams()
   const q = (params.get('q') ?? '').trim()
   const gleanForced = params.get('glean') === '1'
+  const filterDocType = params.get('doc_type') ?? ''
+  const filterDomain = params.get('domain') ?? ''
+  const filterTag = params.get('tag') ?? ''
   const [input, setInput] = useState(q)
   const [data, setData] = useState<SearchResponse | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [filterDocTypeInput, setFilterDocTypeInput] = useState(filterDocType)
+  const [filterDomainInput, setFilterDomainInput] = useState(filterDomain)
+  const [filterTagInput, setFilterTagInput] = useState(filterTag)
 
   useEffect(() => {
     setInput(q)
   }, [q])
+
+  useEffect(() => {
+    setFilterDocTypeInput(filterDocType)
+    setFilterDomainInput(filterDomain)
+    setFilterTagInput(filterTag)
+  }, [filterDocType, filterDomain, filterTag])
 
   useEffect(() => {
     if (!q) {
@@ -339,7 +351,12 @@ function SearchPage() {
     let alive = true
     setLoading(true)
     setError('')
-    api<SearchResponse>(`/api/search?q=${encodeURIComponent(q)}&limit=8${gleanForced ? '&glean=1' : ''}`)
+    const query = new URLSearchParams({ q, limit: '8' })
+    if (gleanForced) query.set('glean', '1')
+    if (filterDocType) query.set('doc_type', filterDocType)
+    if (filterDomain) query.set('domain', filterDomain)
+    if (filterTag) query.set('tag', filterTag)
+    api<SearchResponse>(`/api/search?${query.toString()}`)
       .then((res) => {
         if (alive) setData(res)
       })
@@ -355,12 +372,20 @@ function SearchPage() {
     return () => {
       alive = false
     }
-  }, [q, gleanForced])
+  }, [q, gleanForced, filterDocType, filterDomain, filterTag])
 
   function submit(e: FormEvent) {
     e.preventDefault()
     const next = input.trim()
-    setParams(next ? { q: next } : {})
+    if (!next) {
+      setParams({})
+      return
+    }
+    const nextParams: Record<string, string> = { q: next }
+    if (filterDocTypeInput) nextParams.doc_type = filterDocTypeInput
+    if (filterDomainInput.trim()) nextParams.domain = filterDomainInput.trim()
+    if (filterTagInput.trim()) nextParams.tag = filterTagInput.trim()
+    setParams(nextParams)
   }
 
   return (
@@ -398,6 +423,14 @@ function SearchPage() {
               {sample}
             </button>
           ))}
+        </div>
+        <div className="search-filters">
+          <select aria-label="文档类型过滤" value={filterDocTypeInput} onChange={(e) => setFilterDocTypeInput(e.target.value)}>
+            <option value="">全部类型</option>
+            {docTypeOptions.map((v) => <option key={v} value={v}>{typeLabel(v)}</option>)}
+          </select>
+          <input aria-label="领域过滤" value={filterDomainInput} onChange={(e) => setFilterDomainInput(e.target.value)} placeholder="domain 过滤，如 compute" />
+          <input aria-label="标签过滤" value={filterTagInput} onChange={(e) => setFilterTagInput(e.target.value)} placeholder="tag 过滤" />
         </div>
       </section>
 
@@ -713,6 +746,7 @@ function DocDetailPage() {
             <Badge tone="blue">{typeLabel(doc.doc_type)}</Badge>
             <Badge tone={st.tone}>{st.label}</Badge>
             {doc.domain.map((d) => <Badge tone="violet" key={d}>{d}</Badge>)}
+            {(doc.tags ?? []).map((t) => <Badge tone="light" key={t}>#{t}</Badge>)}
             {!doc.is_native && <Badge tone="light">源：{doc.source_url.includes('github.com') ? 'GitHub' : '外部源'}</Badge>}
           </div>
           <h1>{doc.title}</h1>
@@ -1003,6 +1037,7 @@ function NewDocPage() {
   const [domain, setDomain] = useState('')
   const [audience, setAudience] = useState('')
   const [appliesTo, setAppliesTo] = useState('')
+  const [tags, setTags] = useState('')
   const [content, setContent] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState<'draft' | 'publish' | ''>('')
@@ -1024,6 +1059,7 @@ function NewDocPage() {
           domain: splitList(domain),
           audience: splitList(audience),
           applies_to: splitList(appliesTo),
+          tags: splitList(tags),
           content_markdown: content,
         }),
       })
@@ -1071,6 +1107,10 @@ function NewDocPage() {
             适用范围 applies_to（逗号分隔）
             <input value={appliesTo} onChange={(e) => setAppliesTo(e.target.value)} placeholder="v2, production" />
           </label>
+          <label>
+            标签 tags（逗号分隔）
+            <input value={tags} onChange={(e) => setTags(e.target.value)} placeholder="retry, payments" />
+          </label>
           <label className="full">
             摘要
             <input value={summary} onChange={(e) => setSummary(e.target.value)} placeholder="1–2 句说明，会用于搜索与结果卡片" />
@@ -1111,6 +1151,7 @@ function EditDocPage() {
   const [domain, setDomain] = useState('')
   const [audience, setAudience] = useState('')
   const [appliesTo, setAppliesTo] = useState('')
+  const [tags, setTags] = useState('')
   const [content, setContent] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -1130,6 +1171,7 @@ function EditDocPage() {
         setDomain((d.domain ?? []).join(', '))
         setAudience((d.audience ?? []).join(', '))
         setAppliesTo((d.applies_to ?? []).join(', '))
+        setTags((d.tags ?? []).join(', '))
         setContent(d.content_markdown ?? '')
       })
       .catch((err) => alive && setError(errorMessage(err)))
@@ -1148,6 +1190,7 @@ function EditDocPage() {
       domain: splitList(domain),
       audience: splitList(audience),
       applies_to: splitList(appliesTo),
+      tags: splitList(tags),
       lock_version: doc.lock_version,
     }
     if (doc.is_native) {
@@ -1206,6 +1249,10 @@ function EditDocPage() {
           <label>
             适用范围（逗号分隔）
             <input value={appliesTo} onChange={(e) => setAppliesTo(e.target.value)} />
+          </label>
+          <label>
+            标签 tags（逗号分隔）
+            <input value={tags} onChange={(e) => setTags(e.target.value)} />
           </label>
           <label className="full">
             摘要

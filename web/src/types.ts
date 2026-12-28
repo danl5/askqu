@@ -64,6 +64,7 @@ export interface DocumentRecord {
   domain: string[]
   audience: string[]
   applies_to: string[]
+  tags: string[]
   owner_type: string
   owner_id: string
   creator_id: string

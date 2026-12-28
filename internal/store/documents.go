@@ -27,6 +27,7 @@ type DocumentRecord struct {
 	Domain             []string  `json:"domain"`
 	Audience           []string  `json:"audience"`
 	AppliesTo          []string  `json:"applies_to"`
+	Tags               []string  `json:"tags"`
 	OwnerType          string    `json:"owner_type"`
 	OwnerID            string    `json:"owner_id"`
 	CreatorID          string    `json:"creator_id"`
@@ -45,6 +46,9 @@ const documentSelect = `
 	       title, coalesce(summary,''), doc_type, domain, audience, applies_to,
 	       owner_type, owner_id, creator_id, status, acl_mode, freshness_policy,
 	       coalesce(content_hash,''), coalesce(indexed_version,''), updated_at, lock_version
+	       , coalesce((select array_agg(t.name order by t.name)
+	                   from document_tags dt join tags t on t.id=dt.tag_id
+	                   where dt.doc_id=documents.id and dt.state='accepted'), '{}') as tags
 	from documents`
 
 func scanDocument(row pgx.Row) (DocumentRecord, error) {
@@ -53,7 +57,7 @@ func scanDocument(row pgx.Row) (DocumentRecord, error) {
 		&d.SourceVersion, &d.SourceUpdatedAt, &d.Title, &d.Summary, &d.DocType,
 		&d.Domain, &d.Audience, &d.AppliesTo, &d.OwnerType, &d.OwnerID, &d.CreatorID,
 		&d.Status, &d.ACLMode, &d.FreshnessPolicy, &d.ContentHash, &d.IndexedVersion,
-		&d.UpdatedAt, &d.LockVersion)
+		&d.UpdatedAt, &d.LockVersion, &d.Tags)
 	return d, err
 }
 

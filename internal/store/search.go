@@ -22,6 +22,47 @@ type SearchHit struct {
 	Score       float64
 }
 
+type SearchFilters struct {
+	DocType   string
+	Domain    string
+	Audience  string
+	AppliesTo string
+	Tag       string
+}
+
+// FilterDocIDs narrows the already-authorized candidate set by controlled
+// metadata. These filters can never widen access.
+func (s *Store) FilterDocIDs(ctx context.Context, allowed []string, f SearchFilters) ([]string, error) {
+	if len(allowed) == 0 {
+		return []string{}, nil
+	}
+	rows, err := s.Pool.Query(ctx, `
+		select d.id::text from documents d
+		where d.id = any($1::uuid[])
+		  and ($2::text = '' or d.doc_type = $2)
+		  and ($3::text = '' or $3::text = any(d.domain))
+		  and ($4::text = '' or $4::text = any(d.audience))
+		  and ($5::text = '' or $5::text = any(d.applies_to))
+		  and ($6::text = '' or exists (
+		      select 1 from document_tags dt join tags t on t.id=dt.tag_id
+		      where dt.doc_id=d.id and dt.state='accepted' and t.name=$6::text
+		  ))
+		order by d.id`, allowed, f.DocType, f.Domain, f.Audience, f.AppliesTo, f.Tag)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := make([]string, 0)
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		out = append(out, id)
+	}
+	return out, rows.Err()
+}
+
 // SearchableDocIDs applies the same authorization and default-search rules as
 // domain.EvaluateSearch, but in one SQL query so a request does not issue an
 // N+1 set of permission queries. It deliberately mirrors the lifecycle and
