@@ -8,7 +8,7 @@
 
 | 能力 | 状态 | 证据 |
 |---|---|---|
-| GitHub 只读导入 | 已实现，已用 mock GitHub 验证 | `internal/githubsource` 测试：首轮导入、同 commit 跳过、更新重索引、删除 tombstone、frontmatter seed、source ACL snapshot |
+| GitHub 只读导入 | 已实现，已用 mock GitHub + 真实 `danl5/askqu` 仓库验证 | 2026-12-29：commit 83366ba，include README.md + docs/ 导入 5 篇 active（files=9），0 errors；默认 domain=askqu、tags=askqu/docs；hybrid 查询 top-1 命中管理员手册。另有 mock 集成测试覆盖同 commit 跳过、更新重索引、删除 tombstone、source ACL |
 | KB 原生文档 | 已实现 | API 创建/编辑/PATCH 乐观锁/发布；UI 新建、编辑、发布；PostgreSQL 集成测试 |
 | 精确 + 模糊混合检索 | 已实现并在真实 pgvector 上验证 | 词法 + dense + RRF；真实 BGE-M3：词面无重合查询 lexical-only hit=0，hybrid hit=1 top-1（1024 维、HNSW） |
 | 文档级 ACL | 已实现 | 源 ACL ∩ KB policy；restricted 替换默认；fail-closed；admin superuser；直读、列表、搜索、outline 都用同一授权逻辑 |
@@ -19,6 +19,9 @@
 | 评测 harness | 已实现 | `cmd/kbeval` + JSONL；分桶 Hit/Recall/MRR/nDCG/section hit/leak/no-answer；权限泄漏非零退出 |
 | Glean 基础兜底 | 已实现（mock 验证） | 0 本地结果触发；用户邮箱 `X-Glean-ActAs`；结果不写本地索引；Glean 失败不影响本地搜索 |
 | 本地 embedding | 已实现 | `tools/embed_server.py` BAAI/bge-m3；`HTTPEmbedder`；pgvector HNSW 实际读写验证 |
+| Embedding provider 可切换 | 已实现 | 本地 BGE-M3 / OpenAI-compatible external API；`cmd/kbreindex` 全量或单篇重建；改模型切换流程已验证 |
+| 管理闭环 / 生命周期 | 已实现 | `/admin`、`/account`；用户/组/Token；最后一个 admin 409 保护；原生文档删除（导入文档由源治理）；来源状态/立即同步/重建索引 |
+| 标签与搜索过滤 | 已实现 | tags 来自 frontmatter → `default_tags` → 空；UI/API 可编辑；搜索按 doc_type/domain/audience/applies_to/tag 收窄 |
 
 ## 验证命令
 
@@ -46,7 +49,7 @@ docker compose build && docker compose up -d
 
 ## 未关闭 / 未验证
 
-1. **真实 GitHub repo**：没有 repo URL 和只读 token；mock 测试通过，但未对真实 repo 运行。GitHub App 安装认证未实现，目前是 token 直连。
+1. **真实 pilot repo**：已用 `danl5/askqu` 做过一次 live 同步（5 篇）；仍需在 plan 的 compute/storage pilot repo 上验收。GitHub App 安装认证未实现，目前是 token 直连。
 2. **真实 Glean API**：没有实例/token；只做了 mock contract test。真实的权限与配额行为需管理员配合验证。
 3. **Okta OIDC / 标准 MCP OAuth**：目前是 dev 身份头 + 个人访问令牌（真实用户级）。浏览器 SSO 和 OAuth 动态客户端流程未实现。
 4. **真实评测集**：`eval/queries.example.jsonl` 只是占位模板；尚未从实际文档和真实查询日志中标注 60–120 条 golden queries 并得到真实 baseline。

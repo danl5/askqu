@@ -7,7 +7,7 @@
 
 ## 当前状态
 
-设计已取消所有阻塞性问题，进入 Phase 0/1 实现。已完成的第一批基础内核：
+设计已取消所有阻塞性问题，已实现可试用的 v1.0 MVP 候选：
 
 - Go 项目骨架；
 - 领域模型与授权求值：`source ACL ∩ KB policy`、`restricted` 覆盖默认 ACL、fail-closed、admin superuser、draft 可见性（`internal/domain`）；
@@ -23,7 +23,7 @@
 - 评测 harness：`cmd/kbeval` + `internal/eval`，按 bucket 统计 Hit/Recall/MRR/nDCG/section hit/leak/no-answer，并支持权限泄漏门禁。
 - 本地语义检索：`tools/embed_server.py` 运行真实 `BAAI/bge-m3`（1024 维，归一化）；Go `HTTPEmbedder` 调用内部 embedding 服务；pgvector HNSW + 两通道 RRF 已实际验证。
 
-尚未实现：Okta OIDC / 标准 MCP OAuth 动态客户端流程（目前有 dev header 身份 + per-user personal access token）、100 QPS / 20 并发负载验证、完整自动化 E2E 回归。
+尚未实现：Okta OIDC / 标准 MCP OAuth 动态客户端流程（目前有 dev header 身份 + per-user personal access token）、任意 hybrid 查询的 100 QPS 容量（201 docs 冷路径约 53 QPS，热缓存约 98 QPS）、完整自动化 E2E 回归。
 
 ## Docker Compose 本地启动
 
@@ -256,10 +256,9 @@ KB_TEST_RESET_SCHEMA=1 go test ./internal/store
 
 本地没有 pgvector 时，集成测试只应用 `0001_init.sql`；`0002_embeddings.sql` 需在安装 pgvector 的 PostgreSQL 上验证。
 
-## 下一步（Phase 0/1）
+## 1.0 收尾清单
 
-1. 补评测集和仓库配置；
-2. GitHub 读取 connector（GitHub App）+ 文档版本/outbox；
-3. 原生文档写入 API 与 UI；
-4. 本地 embedding/检索服务（PostgreSQL + pgvector + FTS）；
-5. MCP server（OAuth / 用户身份）与基础 Glean 兜底。
+1. 在选定 pilot repo 上跑真实 GitHub 同步验收，并抽查源 ACL / owner；Glean 如需启用再配真实凭证；
+2. 基于真实文档标注 golden queries，用 `cmd/kbeval` 建立 baseline 并回归；
+3. 按实际团队规模确定是否接 Okta OIDC / 标准 MCP OAuth（pilot 可先使用个人 Token）；
+4. 若任意新查询的 100 QPS 是硬要求，准备 GPU 或横向扩展 embedding worker 并重测；个人项目试用可接受当前容量。
