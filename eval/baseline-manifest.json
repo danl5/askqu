@@ -1,0 +1,117 @@
+{
+  "docs": {
+    "access-request-faq": "782edc2d-f130-41bf-b0d7-b8b1299f01e0",
+    "backup-restore-howto": "524bd4bb-f131-46f8-903a-e654f06af239",
+    "compute-job-retry": "60a0399a-890a-47cc-ba33-453310757c27",
+    "deployment-rollback-howto": "e26c4f4c-c735-4276-9db2-570f31ac127f",
+    "gateway-429-faq": "b46e802a-8edc-4ecd-b120-6f59030ac4b4",
+    "incident-INC-2041-postmortem": "5e303be7-1cc4-4d9d-a651-88737e7e6828",
+    "instance-capacity-runbook": "b3b278c3-5881-4f7c-89d6-fc9eb12925b5",
+    "legacy-scheduler-note": "c9a0b2cf-bdbc-43a2-8940-19495e1566fd",
+    "metrics-definitions": "0a1491b1-2912-4ee1-978a-87ca05e688d9",
+    "oncall-escalation": "e0d9553d-d2a3-4bcf-97e9-182924fb3f56",
+    "payment-retry-runbook": "410ad6cb-e04d-46d1-b1d7-33ea53802b6c",
+    "payments-refund-reference": "2a8771f2-175c-4d98-9201-26a0e41ca5a5",
+    "postgres-wal-runbook": "a69d935b-c88f-4c44-9460-85731c69d060",
+    "restricted-launch-plan": "d6889ee3-74ee-4125-a258-3c233b7fb110",
+    "security-access-review": "88c1f012-1821-4166-a46d-b2dc9b7583ad",
+    "storage-dr-adr": "f50a1544-ffa4-41f5-8c90-6f879644ec3e"
+  },
+  "anchors": {
+    "access-request-faq": [
+      "how-do-i-request-access",
+      "who-approves",
+      "how-long-does-it-take"
+    ],
+    "backup-restore-howto": [
+      "backup",
+      "restore",
+      "verify"
+    ],
+    "compute-job-retry": [
+      "retry-policy",
+      "drain-the-queue",
+      "escalation"
+    ],
+    "deployment-rollback-howto": [
+      "roll-back",
+      "verify",
+      "post-rollback"
+    ],
+    "gateway-429-faq": [
+      "why-do-i-see-err-rate-limit",
+      "can-i-retry-immediately",
+      "is-a-declined-card-rate-limited"
+    ],
+    "incident-INC-2041-postmortem": [
+      "impact",
+      "root-cause",
+      "follow-up"
+    ],
+    "instance-capacity-runbook": [
+      "err-no-capacity",
+      "node-pool-is-empty",
+      "prevention"
+    ],
+    "legacy-scheduler-note": [
+      "legacy-scheduler-removal-note"
+    ],
+    "metrics-definitions": [
+      "active-user",
+      "weekly-active-users",
+      "search-success"
+    ],
+    "oncall-escalation": [
+      "severity-levels",
+      "escalate",
+      "communication"
+    ],
+    "payment-retry-runbook": [
+      "trigger",
+      "retry-policy",
+      "stop-conditions"
+    ],
+    "payments-refund-reference": [
+      "entry-point",
+      "partial-refunds",
+      "failure-handling"
+    ],
+    "postgres-wal-runbook": [
+      "wal-archive-lag",
+      "recover-the-archive",
+      "safety"
+    ],
+    "restricted-launch-plan": [
+      "secret-milestones",
+      "approvals"
+    ],
+    "security-access-review": [
+      "prepare-the-report",
+      "owner-confirmation",
+      "close-the-review"
+    ],
+    "storage-dr-adr": [
+      "decision",
+      "rationale",
+      "consequences"
+    ]
+  },
+  "titles": {
+    "access-request-faq": "Access request FAQ",
+    "backup-restore-howto": "Backup and restore how-to",
+    "compute-job-retry": "Batch job retry runbook",
+    "deployment-rollback-howto": "Worker deployment rollback how-to",
+    "gateway-429-faq": "Payment gateway 429 FAQ",
+    "incident-INC-2041-postmortem": "INC-2041 incident postmortem",
+    "instance-capacity-runbook": "Instance capacity runbook",
+    "legacy-scheduler-note": "Legacy scheduler removal note",
+    "metrics-definitions": "Product metrics definitions",
+    "oncall-escalation": "On-call escalation guide",
+    "payment-retry-runbook": "Payment retry runbook",
+    "payments-refund-reference": "Refund service reference",
+    "postgres-wal-runbook": "PostgreSQL WAL archive runbook",
+    "restricted-launch-plan": "Project Orion launch plan",
+    "security-access-review": "Quarterly access review",
+    "storage-dr-adr": "Storage disaster recovery ADR"
+  }
+}

@@ -16,7 +16,7 @@
 | 用户级认证 | 已实现（pilot） | per-user opaque token（hash 存储、过期、撤销）；REST/MCP Bearer；UI 令牌登录；401 验证 |
 | MCP 接入 | 已实现 | 官方 Go SDK：Streamable HTTP `/mcp`，`kb_search / kb_outline / kb_read / kb_list`；dev 身份和 Bearer 都验证 |
 | Web UI | 已实现 | 搜索、文档列表/详情、新建/编辑、发布、可见性、owner/lifecycle、登录；Vite build 通过，内嵌 Go 服务 |
-| 评测 harness | 已实现 | `cmd/kbeval` + JSONL；分桶 Hit/Recall/MRR/nDCG/section hit/leak/no-answer；权限泄漏非零退出 |
+| 评测 harness | 已实现，并有固定 baseline | 51-case fixture（16 docs/45 chunks）；hybrid Hit@10=1.0、Recall=1.0、MRR=.988、section hit=41/41、leak=0、expected-empty=10/10；lexical-only ablation=Hit .927；见 `eval/BASELINE.md` |
 | Glean 基础兜底 | 已实现（mock 验证） | 0 本地结果触发；用户邮箱 `X-Glean-ActAs`；结果不写本地索引；Glean 失败不影响本地搜索 |
 | 本地 embedding | 已实现 | `tools/embed_server.py` BAAI/bge-m3；`HTTPEmbedder`；pgvector HNSW 实际读写验证 |
 | Embedding provider 可切换 | 已实现 | 本地 BGE-M3 / OpenAI-compatible external API；`cmd/kbreindex` 全量或单篇重建；改模型切换流程已验证 |
@@ -52,7 +52,7 @@ docker compose build && docker compose up -d
 1. **真实 pilot repo**：已用 `danl5/askqu` 做过一次 live 同步（5 篇）；仍需在 plan 的 compute/storage pilot repo 上验收。GitHub App 安装认证未实现，目前是 token 直连。
 2. **真实 Glean API**：没有实例/token；只做了 mock contract test。真实的权限与配额行为需管理员配合验证。
 3. **Okta OIDC / 标准 MCP OAuth**：目前是 dev 身份头 + 个人访问令牌（真实用户级）。浏览器 SSO 和 OAuth 动态客户端流程未实现。
-4. **真实评测集**：`eval/queries.example.jsonl` 只是占位模板；尚未从实际文档和真实查询日志中标注 60–120 条 golden queries 并得到真实 baseline。
+4. **真实用户评测集 / holdout**：已建立可重复的合成 fixture baseline（51 cases，覆盖所有 bucket）；仍需从实际文档与真实查询日志中标注新的 holdout 集，验证 baseline 不是对 fixture 过拟合。
 5. **容量**：任意查询的 hybrid 100 QPS 未达成；热查询缓存可以接近 100 QPS（见上）。
 6. **UI 自动化**：Vite build 与 HTTP 烟测通过；没有浏览器自动化脚本做点击/视觉回归。
 7. **v0.4 Phase 2+ 功能**未纳入本次 MVP：LLM 标签建议队列、冲突/错放检测（§11.6）、review 提醒/工作台等仍需后续实现。
@@ -61,6 +61,6 @@ docker compose build && docker compose up -d
 ## MVP 签收条件
 
 - 提供 2 个 pilot GitHub repo 的只读 token 并跑一次真实同步 + 人工抽查；
-- 标注真实 golden queries，报告首个 baseline；
+- 在固定 fixture baseline 之外补真实用户 holdout 集，并继续回归；
 - 明确 hybrid 的容量目标：若 100 QPS 是硬要求，需准备 GPU embedding 服务或批准多副本扩容并复测；
 - 确认 Okta 接入优先级（现有个人 Token 可先支持 pilot 的 API/MCP 调用）。

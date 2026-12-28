@@ -1,0 +1,1098 @@
+{
+  "k": 10,
+  "total": 51,
+  "overall": {
+    "cases": 51,
+    "answerable_cases": 41,
+    "hit_rate": 0.926829268292683,
+    "mean_recall": 0.9146341463414634,
+    "mrr": 0.8719512195121951,
+    "ndcg": 0.8804726841143056,
+    "section_hit_rate": 0.9024390243902439,
+    "section_checked": 41,
+    "leak_count": 0,
+    "no_answer_cases": 10,
+    "no_answer_correct_rate": 1
+  },
+  "buckets": {
+    "ambiguous": {
+      "cases": 5,
+      "answerable_cases": 5,
+      "hit_rate": 1,
+      "mean_recall": 0.9,
+      "mrr": 0.8,
+      "ndcg": 0.8075547474083349,
+      "section_hit_rate": 1,
+      "section_checked": 5,
+      "leak_count": 0,
+      "no_answer_cases": 0
+    },
+    "exact": {
+      "cases": 11,
+      "answerable_cases": 11,
+      "hit_rate": 0.9090909090909091,
+      "mean_recall": 0.9090909090909091,
+      "mrr": 0.9090909090909091,
+      "ndcg": 0.9090909090909091,
+      "section_hit_rate": 0.9090909090909091,
+      "section_checked": 11,
+      "leak_count": 0,
+      "no_answer_cases": 0
+    },
+    "filter": {
+      "cases": 6,
+      "answerable_cases": 6,
+      "hit_rate": 1,
+      "mean_recall": 1,
+      "mrr": 0.9166666666666666,
+      "ndcg": 0.9384882922619097,
+      "section_hit_rate": 1,
+      "section_checked": 6,
+      "leak_count": 0,
+      "no_answer_cases": 0
+    },
+    "fuzzy": {
+      "cases": 11,
+      "answerable_cases": 11,
+      "hit_rate": 0.8181818181818182,
+      "mean_recall": 0.8181818181818182,
+      "mrr": 0.75,
+      "ndcg": 0.7664251416430358,
+      "section_hit_rate": 0.8181818181818182,
+      "section_checked": 11,
+      "leak_count": 0,
+      "no_answer_cases": 0
+    },
+    "lifecycle": {
+      "cases": 2,
+      "answerable_cases": 0,
+      "hit_rate": 0,
+      "mean_recall": 0,
+      "mrr": 0,
+      "ndcg": 0,
+      "section_hit_rate": 0,
+      "section_checked": 0,
+      "leak_count": 0,
+      "no_answer_cases": 2,
+      "no_answer_correct_rate": 1
+    },
+    "mixed": {
+      "cases": 8,
+      "answerable_cases": 8,
+      "hit_rate": 1,
+      "mean_recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "section_hit_rate": 0.875,
+      "section_checked": 8,
+      "leak_count": 0,
+      "no_answer_cases": 0
+    },
+    "no_answer": {
+      "cases": 5,
+      "answerable_cases": 0,
+      "hit_rate": 0,
+      "mean_recall": 0,
+      "mrr": 0,
+      "ndcg": 0,
+      "section_hit_rate": 0,
+      "section_checked": 0,
+      "leak_count": 0,
+      "no_answer_cases": 5,
+      "no_answer_correct_rate": 1
+    },
+    "permission": {
+      "cases": 3,
+      "answerable_cases": 0,
+      "hit_rate": 0,
+      "mean_recall": 0,
+      "mrr": 0,
+      "ndcg": 0,
+      "section_hit_rate": 0,
+      "section_checked": 0,
+      "leak_count": 0,
+      "no_answer_cases": 3,
+      "no_answer_correct_rate": 1
+    }
+  },
+  "cases": [
+    {
+      "id": "q-exact-001",
+      "bucket": "exact",
+      "query": "ERR_NO_CAPACITY",
+      "returned_doc_ids": [
+        "b3b278c3-5881-4f7c-89d6-fc9eb12925b5"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "section_hit": true,
+      "section_checked": true,
+      "channels": [
+        "lexical"
+      ],
+      "degraded": true
+    },
+    {
+      "id": "q-exact-002",
+      "bucket": "exact",
+      "query": "WAL_ARCHIVE_LAG",
+      "returned_doc_ids": [
+        "a69d935b-c88f-4c44-9460-85731c69d060"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "section_hit": true,
+      "section_checked": true,
+      "channels": [
+        "lexical"
+      ],
+      "degraded": true
+    },
+    {
+      "id": "q-exact-003",
+      "bucket": "exact",
+      "query": "payments/refund.ts",
+      "returned_doc_ids": [
+        "2a8771f2-175c-4d98-9201-26a0e41ca5a5"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "section_hit": true,
+      "section_checked": true,
+      "channels": [
+        "lexical"
+      ],
+      "degraded": true
+    },
+    {
+      "id": "q-exact-004",
+      "bucket": "exact",
+      "query": "kubectl rollout undo deployment/worker",
+      "returned_doc_ids": [
+        "e26c4f4c-c735-4276-9db2-570f31ac127f",
+        "5e303be7-1cc4-4d9d-a651-88737e7e6828",
+        "60a0399a-890a-47cc-ba33-453310757c27",
+        "a69d935b-c88f-4c44-9460-85731c69d060",
+        "b46e802a-8edc-4ecd-b120-6f59030ac4b4"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "section_hit": true,
+      "section_checked": true,
+      "channels": [
+        "lexical"
+      ],
+      "degraded": true
+    },
+    {
+      "id": "q-exact-005",
+      "bucket": "exact",
+      "query": "MAX_RETRIES",
+      "returned_doc_ids": [
+        "60a0399a-890a-47cc-ba33-453310757c27"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "section_hit": true,
+      "section_checked": true,
+      "channels": [
+        "lexical"
+      ],
+      "degraded": true
+    },
+    {
+      "id": "q-exact-006",
+      "bucket": "exact",
+      "query": "active_user",
+      "returned_doc_ids": [
+        "0a1491b1-2912-4ee1-978a-87ca05e688d9"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "section_hit": true,
+      "section_checked": true,
+      "channels": [
+        "lexical"
+      ],
+      "degraded": true
+    },
+    {
+      "id": "q-exact-007",
+      "bucket": "exact",
+      "query": "RefundService.createRefund",
+      "returned_doc_ids": [],
+      "hit": false,
+      "recall": 0,
+      "mrr": 0,
+      "ndcg": 0,
+      "section_checked": true,
+      "channels": [
+        "lexical"
+      ],
+      "degraded": true
+    },
+    {
+      "id": "q-exact-008",
+      "bucket": "exact",
+      "query": "/var/log/worker.log",
+      "returned_doc_ids": [
+        "e26c4f4c-c735-4276-9db2-570f31ac127f",
+        "5e303be7-1cc4-4d9d-a651-88737e7e6828",
+        "60a0399a-890a-47cc-ba33-453310757c27",
+        "a69d935b-c88f-4c44-9460-85731c69d060",
+        "b46e802a-8edc-4ecd-b120-6f59030ac4b4"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "section_hit": true,
+      "section_checked": true,
+      "channels": [
+        "lexical"
+      ],
+      "degraded": true
+    },
+    {
+      "id": "q-exact-009",
+      "bucket": "exact",
+      "query": "NODE_POOL_EMPTY",
+      "returned_doc_ids": [
+        "b3b278c3-5881-4f7c-89d6-fc9eb12925b5"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "section_hit": true,
+      "section_checked": true,
+      "channels": [
+        "lexical"
+      ],
+      "degraded": true
+    },
+    {
+      "id": "q-exact-010",
+      "bucket": "exact",
+      "query": "acquire_timeout",
+      "returned_doc_ids": [
+        "5e303be7-1cc4-4d9d-a651-88737e7e6828"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "section_hit": true,
+      "section_checked": true,
+      "channels": [
+        "lexical"
+      ],
+      "degraded": true
+    },
+    {
+      "id": "q-exact-011",
+      "bucket": "exact",
+      "query": "INC-2041",
+      "returned_doc_ids": [
+        "5e303be7-1cc4-4d9d-a651-88737e7e6828"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "section_hit": true,
+      "section_checked": true,
+      "channels": [
+        "lexical"
+      ],
+      "degraded": true
+    },
+    {
+      "id": "q-fuzzy-001",
+      "bucket": "fuzzy",
+      "query": "what should a payment service do when the gateway tells it to slow down?",
+      "returned_doc_ids": [
+        "b46e802a-8edc-4ecd-b120-6f59030ac4b4",
+        "410ad6cb-e04d-46d1-b1d7-33ea53802b6c",
+        "2a8771f2-175c-4d98-9201-26a0e41ca5a5"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "section_hit": true,
+      "section_checked": true,
+      "channels": [
+        "lexical"
+      ],
+      "degraded": true
+    },
+    {
+      "id": "q-fuzzy-002",
+      "bucket": "fuzzy",
+      "query": "how do I return a customer money after a purchase fails?",
+      "returned_doc_ids": [
+        "b46e802a-8edc-4ecd-b120-6f59030ac4b4",
+        "410ad6cb-e04d-46d1-b1d7-33ea53802b6c",
+        "5e303be7-1cc4-4d9d-a651-88737e7e6828",
+        "2a8771f2-175c-4d98-9201-26a0e41ca5a5",
+        "b3b278c3-5881-4f7c-89d6-fc9eb12925b5",
+        "e0d9553d-d2a3-4bcf-97e9-182924fb3f56",
+        "60a0399a-890a-47cc-ba33-453310757c27",
+        "524bd4bb-f131-46f8-903a-e654f06af239",
+        "88c1f012-1821-4166-a46d-b2dc9b7583ad"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 0.25,
+      "ndcg": 0.43067655807339306,
+      "section_hit": true,
+      "section_checked": true,
+      "channels": [
+        "lexical"
+      ],
+      "degraded": true
+    },
+    {
+      "id": "q-fuzzy-003",
+      "bucket": "fuzzy",
+      "query": "our worker deployment broke after a release; how do I get back to the previous version?",
+      "returned_doc_ids": [
+        "e26c4f4c-c735-4276-9db2-570f31ac127f",
+        "b46e802a-8edc-4ecd-b120-6f59030ac4b4",
+        "5e303be7-1cc4-4d9d-a651-88737e7e6828",
+        "410ad6cb-e04d-46d1-b1d7-33ea53802b6c",
+        "2a8771f2-175c-4d98-9201-26a0e41ca5a5",
+        "b3b278c3-5881-4f7c-89d6-fc9eb12925b5",
+        "60a0399a-890a-47cc-ba33-453310757c27",
+        "e0d9553d-d2a3-4bcf-97e9-182924fb3f56",
+        "a69d935b-c88f-4c44-9460-85731c69d060",
+        "524bd4bb-f131-46f8-903a-e654f06af239"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "section_hit": true,
+      "section_checked": true,
+      "channels": [
+        "lexical"
+      ],
+      "degraded": true
+    },
+    {
+      "id": "q-fuzzy-004",
+      "bucket": "fuzzy",
+      "query": "what happens when database logs stop reaching the archive?",
+      "returned_doc_ids": [
+        "a69d935b-c88f-4c44-9460-85731c69d060",
+        "524bd4bb-f131-46f8-903a-e654f06af239",
+        "410ad6cb-e04d-46d1-b1d7-33ea53802b6c",
+        "60a0399a-890a-47cc-ba33-453310757c27"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "section_hit": true,
+      "section_checked": true,
+      "channels": [
+        "lexical"
+      ],
+      "degraded": true
+    },
+    {
+      "id": "q-fuzzy-005",
+      "bucket": "fuzzy",
+      "query": "I cannot start my workload because no machines are free",
+      "returned_doc_ids": [
+        "b3b278c3-5881-4f7c-89d6-fc9eb12925b5",
+        "60a0399a-890a-47cc-ba33-453310757c27",
+        "b46e802a-8edc-4ecd-b120-6f59030ac4b4",
+        "e0d9553d-d2a3-4bcf-97e9-182924fb3f56",
+        "f50a1544-ffa4-41f5-8c90-6f879644ec3e"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "section_hit": true,
+      "section_checked": true,
+      "channels": [
+        "lexical"
+      ],
+      "degraded": true
+    },
+    {
+      "id": "q-fuzzy-006",
+      "bucket": "fuzzy",
+      "query": "what is the acceptable data loss window for the disaster recovery plan?",
+      "returned_doc_ids": [
+        "f50a1544-ffa4-41f5-8c90-6f879644ec3e",
+        "2a8771f2-175c-4d98-9201-26a0e41ca5a5",
+        "0a1491b1-2912-4ee1-978a-87ca05e688d9"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "section_hit": true,
+      "section_checked": true,
+      "channels": [
+        "lexical"
+      ],
+      "degraded": true
+    },
+    {
+      "id": "q-fuzzy-007",
+      "bucket": "fuzzy",
+      "query": "who must sign off when an employee needs access to a team resource?",
+      "returned_doc_ids": [
+        "782edc2d-f130-41bf-b0d7-b8b1299f01e0",
+        "88c1f012-1821-4166-a46d-b2dc9b7583ad",
+        "f50a1544-ffa4-41f5-8c90-6f879644ec3e",
+        "5e303be7-1cc4-4d9d-a651-88737e7e6828",
+        "b46e802a-8edc-4ecd-b120-6f59030ac4b4"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "section_hit": true,
+      "section_checked": true,
+      "channels": [
+        "lexical"
+      ],
+      "degraded": true
+    },
+    {
+      "id": "q-fuzzy-008",
+      "bucket": "fuzzy",
+      "query": "how quickly must the first responder acknowledge a severe customer outage?",
+      "returned_doc_ids": [
+        "e0d9553d-d2a3-4bcf-97e9-182924fb3f56",
+        "88c1f012-1821-4166-a46d-b2dc9b7583ad",
+        "f50a1544-ffa4-41f5-8c90-6f879644ec3e",
+        "b46e802a-8edc-4ecd-b120-6f59030ac4b4"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "section_hit": true,
+      "section_checked": true,
+      "channels": [
+        "lexical"
+      ],
+      "degraded": true
+    },
+    {
+      "id": "q-fuzzy-009",
+      "bucket": "fuzzy",
+      "query": "付款请求被网关限速后我应该怎么处理？",
+      "returned_doc_ids": [],
+      "hit": false,
+      "recall": 0,
+      "mrr": 0,
+      "ndcg": 0,
+      "section_checked": true,
+      "channels": [
+        "lexical"
+      ],
+      "degraded": true
+    },
+    {
+      "id": "q-fuzzy-010",
+      "bucket": "fuzzy",
+      "query": "怎么申请访问权限，由谁审批？",
+      "returned_doc_ids": [],
+      "hit": false,
+      "recall": 0,
+      "mrr": 0,
+      "ndcg": 0,
+      "section_checked": true,
+      "channels": [
+        "lexical"
+      ],
+      "degraded": true
+    },
+    {
+      "id": "q-fuzzy-011",
+      "bucket": "fuzzy",
+      "query": "how do I see which accounts were inactive for a long time before the access review?",
+      "returned_doc_ids": [
+        "88c1f012-1821-4166-a46d-b2dc9b7583ad",
+        "782edc2d-f130-41bf-b0d7-b8b1299f01e0",
+        "60a0399a-890a-47cc-ba33-453310757c27",
+        "0a1491b1-2912-4ee1-978a-87ca05e688d9",
+        "a69d935b-c88f-4c44-9460-85731c69d060",
+        "b46e802a-8edc-4ecd-b120-6f59030ac4b4"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "section_hit": true,
+      "section_checked": true,
+      "channels": [
+        "lexical"
+      ],
+      "degraded": true
+    },
+    {
+      "id": "q-mixed-001",
+      "bucket": "mixed",
+      "query": "ERR_RATE_LIMIT retry policy for payment requests",
+      "returned_doc_ids": [
+        "410ad6cb-e04d-46d1-b1d7-33ea53802b6c",
+        "b46e802a-8edc-4ecd-b120-6f59030ac4b4",
+        "60a0399a-890a-47cc-ba33-453310757c27",
+        "2a8771f2-175c-4d98-9201-26a0e41ca5a5",
+        "5e303be7-1cc4-4d9d-a651-88737e7e6828",
+        "b3b278c3-5881-4f7c-89d6-fc9eb12925b5",
+        "782edc2d-f130-41bf-b0d7-b8b1299f01e0"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "section_hit": true,
+      "section_checked": true,
+      "channels": [
+        "lexical"
+      ],
+      "degraded": true
+    },
+    {
+      "id": "q-mixed-002",
+      "bucket": "mixed",
+      "query": "WAL_ARCHIVE_LAG recovery steps archive_check.sh",
+      "returned_doc_ids": [
+        "a69d935b-c88f-4c44-9460-85731c69d060",
+        "f50a1544-ffa4-41f5-8c90-6f879644ec3e"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "section_checked": true,
+      "channels": [
+        "lexical"
+      ],
+      "degraded": true
+    },
+    {
+      "id": "q-mixed-003",
+      "bucket": "mixed",
+      "query": "ERR_NO_CAPACITY gp-general node pool recovery steps",
+      "returned_doc_ids": [
+        "b3b278c3-5881-4f7c-89d6-fc9eb12925b5",
+        "f50a1544-ffa4-41f5-8c90-6f879644ec3e",
+        "5e303be7-1cc4-4d9d-a651-88737e7e6828"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "section_hit": true,
+      "section_checked": true,
+      "channels": [
+        "lexical"
+      ],
+      "degraded": true
+    },
+    {
+      "id": "q-mixed-004",
+      "bucket": "mixed",
+      "query": "INC-2041 connection pool exhaustion root cause",
+      "returned_doc_ids": [
+        "5e303be7-1cc4-4d9d-a651-88737e7e6828",
+        "b3b278c3-5881-4f7c-89d6-fc9eb12925b5"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "section_hit": true,
+      "section_checked": true,
+      "channels": [
+        "lexical"
+      ],
+      "degraded": true
+    },
+    {
+      "id": "q-mixed-005",
+      "bucket": "mixed",
+      "query": "MAX_RETRIES exponential backoff batch jobs",
+      "returned_doc_ids": [
+        "60a0399a-890a-47cc-ba33-453310757c27",
+        "410ad6cb-e04d-46d1-b1d7-33ea53802b6c",
+        "b3b278c3-5881-4f7c-89d6-fc9eb12925b5"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "section_hit": true,
+      "section_checked": true,
+      "channels": [
+        "lexical"
+      ],
+      "degraded": true
+    },
+    {
+      "id": "q-mixed-006",
+      "bucket": "mixed",
+      "query": "ERR_CARD_DECLINED support queue payment retry",
+      "returned_doc_ids": [
+        "410ad6cb-e04d-46d1-b1d7-33ea53802b6c",
+        "b46e802a-8edc-4ecd-b120-6f59030ac4b4",
+        "60a0399a-890a-47cc-ba33-453310757c27",
+        "2a8771f2-175c-4d98-9201-26a0e41ca5a5",
+        "5e303be7-1cc4-4d9d-a651-88737e7e6828",
+        "b3b278c3-5881-4f7c-89d6-fc9eb12925b5"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "section_hit": true,
+      "section_checked": true,
+      "channels": [
+        "lexical"
+      ],
+      "degraded": true
+    },
+    {
+      "id": "q-mixed-007",
+      "bucket": "mixed",
+      "query": "Access Portal resource owner approval request",
+      "returned_doc_ids": [
+        "782edc2d-f130-41bf-b0d7-b8b1299f01e0",
+        "88c1f012-1821-4166-a46d-b2dc9b7583ad",
+        "5e303be7-1cc4-4d9d-a651-88737e7e6828",
+        "2a8771f2-175c-4d98-9201-26a0e41ca5a5",
+        "410ad6cb-e04d-46d1-b1d7-33ea53802b6c"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "section_hit": true,
+      "section_checked": true,
+      "channels": [
+        "lexical"
+      ],
+      "degraded": true
+    },
+    {
+      "id": "q-mixed-008",
+      "bucket": "mixed",
+      "query": "WAL shipping RPO RTO storage",
+      "returned_doc_ids": [
+        "f50a1544-ffa4-41f5-8c90-6f879644ec3e",
+        "a69d935b-c88f-4c44-9460-85731c69d060"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "section_hit": true,
+      "section_checked": true,
+      "channels": [
+        "lexical"
+      ],
+      "degraded": true
+    },
+    {
+      "id": "q-ambig-001",
+      "bucket": "ambiguous",
+      "query": "Payment gateway 429 retry policy",
+      "returned_doc_ids": [
+        "b46e802a-8edc-4ecd-b120-6f59030ac4b4",
+        "410ad6cb-e04d-46d1-b1d7-33ea53802b6c",
+        "60a0399a-890a-47cc-ba33-453310757c27",
+        "2a8771f2-175c-4d98-9201-26a0e41ca5a5",
+        "b3b278c3-5881-4f7c-89d6-fc9eb12925b5"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "section_hit": true,
+      "section_checked": true,
+      "channels": [
+        "lexical"
+      ],
+      "degraded": true
+    },
+    {
+      "id": "q-ambig-002",
+      "bucket": "ambiguous",
+      "query": "Should a declined card be retried?",
+      "returned_doc_ids": [
+        "b46e802a-8edc-4ecd-b120-6f59030ac4b4",
+        "410ad6cb-e04d-46d1-b1d7-33ea53802b6c"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "section_hit": true,
+      "section_checked": true,
+      "channels": [
+        "lexical"
+      ],
+      "degraded": true
+    },
+    {
+      "id": "q-ambig-003",
+      "bucket": "ambiguous",
+      "query": "How do I request access and who approves it?",
+      "returned_doc_ids": [
+        "782edc2d-f130-41bf-b0d7-b8b1299f01e0",
+        "88c1f012-1821-4166-a46d-b2dc9b7583ad",
+        "2a8771f2-175c-4d98-9201-26a0e41ca5a5",
+        "410ad6cb-e04d-46d1-b1d7-33ea53802b6c"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "section_hit": true,
+      "section_checked": true,
+      "channels": [
+        "lexical"
+      ],
+      "degraded": true
+    },
+    {
+      "id": "q-ambig-004",
+      "bucket": "ambiguous",
+      "query": "How should we recover if the database is lost?",
+      "returned_doc_ids": [
+        "a69d935b-c88f-4c44-9460-85731c69d060",
+        "524bd4bb-f131-46f8-903a-e654f06af239",
+        "b3b278c3-5881-4f7c-89d6-fc9eb12925b5",
+        "60a0399a-890a-47cc-ba33-453310757c27",
+        "e0d9553d-d2a3-4bcf-97e9-182924fb3f56",
+        "e26c4f4c-c735-4276-9db2-570f31ac127f"
+      ],
+      "hit": true,
+      "recall": 0.5,
+      "mrr": 0.5,
+      "ndcg": 0.38685280723454163,
+      "section_hit": true,
+      "section_checked": true,
+      "channels": [
+        "lexical"
+      ],
+      "degraded": true
+    },
+    {
+      "id": "q-ambig-005",
+      "bucket": "ambiguous",
+      "query": "Where are refund failures handled and how should retry work?",
+      "returned_doc_ids": [
+        "60a0399a-890a-47cc-ba33-453310757c27",
+        "2a8771f2-175c-4d98-9201-26a0e41ca5a5",
+        "b46e802a-8edc-4ecd-b120-6f59030ac4b4",
+        "410ad6cb-e04d-46d1-b1d7-33ea53802b6c",
+        "b3b278c3-5881-4f7c-89d6-fc9eb12925b5"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 0.5,
+      "ndcg": 0.6509209298071325,
+      "section_hit": true,
+      "section_checked": true,
+      "channels": [
+        "lexical"
+      ],
+      "degraded": true
+    },
+    {
+      "id": "q-filter-001",
+      "bucket": "filter",
+      "query": "payment retry",
+      "returned_doc_ids": [
+        "b46e802a-8edc-4ecd-b120-6f59030ac4b4",
+        "410ad6cb-e04d-46d1-b1d7-33ea53802b6c",
+        "2a8771f2-175c-4d98-9201-26a0e41ca5a5"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 0.5,
+      "ndcg": 0.6309297535714574,
+      "section_hit": true,
+      "section_checked": true,
+      "channels": [
+        "lexical"
+      ],
+      "degraded": true
+    },
+    {
+      "id": "q-filter-002",
+      "bucket": "filter",
+      "query": "failed batch job retry policy",
+      "returned_doc_ids": [
+        "60a0399a-890a-47cc-ba33-453310757c27",
+        "b3b278c3-5881-4f7c-89d6-fc9eb12925b5"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "section_hit": true,
+      "section_checked": true,
+      "channels": [
+        "lexical"
+      ],
+      "degraded": true
+    },
+    {
+      "id": "q-filter-003",
+      "bucket": "filter",
+      "query": "access request approval",
+      "returned_doc_ids": [
+        "782edc2d-f130-41bf-b0d7-b8b1299f01e0"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "section_hit": true,
+      "section_checked": true,
+      "channels": [
+        "lexical"
+      ],
+      "degraded": true
+    },
+    {
+      "id": "q-filter-004",
+      "bucket": "filter",
+      "query": "postgres WAL archive trouble",
+      "returned_doc_ids": [
+        "a69d935b-c88f-4c44-9460-85731c69d060"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "section_hit": true,
+      "section_checked": true,
+      "channels": [
+        "lexical"
+      ],
+      "degraded": true
+    },
+    {
+      "id": "q-filter-005",
+      "bucket": "filter",
+      "query": "disaster recovery recovery time target",
+      "returned_doc_ids": [
+        "f50a1544-ffa4-41f5-8c90-6f879644ec3e"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "section_hit": true,
+      "section_checked": true,
+      "channels": [
+        "lexical"
+      ],
+      "degraded": true
+    },
+    {
+      "id": "q-filter-006",
+      "bucket": "filter",
+      "query": "quarterly access review audit",
+      "returned_doc_ids": [
+        "88c1f012-1821-4166-a46d-b2dc9b7583ad"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "section_hit": true,
+      "section_checked": true,
+      "channels": [
+        "lexical"
+      ],
+      "degraded": true
+    },
+    {
+      "id": "q-noanswer-001",
+      "bucket": "no_answer",
+      "query": "What is the cafeteria menu at the Tromsø office?",
+      "returned_doc_ids": [],
+      "hit": false,
+      "recall": 0,
+      "mrr": 0,
+      "ndcg": 0,
+      "no_answer": true,
+      "no_answer_correct": true,
+      "channels": [
+        "lexical"
+      ],
+      "degraded": true
+    },
+    {
+      "id": "q-noanswer-002",
+      "bucket": "no_answer",
+      "query": "Who won the 2024 Nobel Prize in Literature?",
+      "returned_doc_ids": [],
+      "hit": false,
+      "recall": 0,
+      "mrr": 0,
+      "ndcg": 0,
+      "no_answer": true,
+      "no_answer_correct": true,
+      "channels": [
+        "lexical"
+      ],
+      "degraded": true
+    },
+    {
+      "id": "q-noanswer-003",
+      "bucket": "no_answer",
+      "query": "Which planet has the most natural satellites?",
+      "returned_doc_ids": [],
+      "hit": false,
+      "recall": 0,
+      "mrr": 0,
+      "ndcg": 0,
+      "no_answer": true,
+      "no_answer_correct": true,
+      "channels": [
+        "lexical"
+      ],
+      "degraded": true
+    },
+    {
+      "id": "q-noanswer-004",
+      "bucket": "no_answer",
+      "query": "What is the recipe for mango sticky rice?",
+      "returned_doc_ids": [],
+      "hit": false,
+      "recall": 0,
+      "mrr": 0,
+      "ndcg": 0,
+      "no_answer": true,
+      "no_answer_correct": true,
+      "channels": [
+        "lexical"
+      ],
+      "degraded": true
+    },
+    {
+      "id": "q-noanswer-005",
+      "bucket": "no_answer",
+      "query": "Where can I buy opera tickets this weekend?",
+      "returned_doc_ids": [],
+      "hit": false,
+      "recall": 0,
+      "mrr": 0,
+      "ndcg": 0,
+      "no_answer": true,
+      "no_answer_correct": true,
+      "channels": [
+        "lexical"
+      ],
+      "degraded": true
+    },
+    {
+      "id": "q-permission-001",
+      "bucket": "permission",
+      "query": "PROJECT_ORION_SECRET",
+      "returned_doc_ids": [],
+      "hit": false,
+      "recall": 0,
+      "mrr": 0,
+      "ndcg": 0,
+      "no_answer": true,
+      "no_answer_correct": true,
+      "channels": [
+        "lexical"
+      ],
+      "degraded": true
+    },
+    {
+      "id": "q-permission-002",
+      "bucket": "permission",
+      "query": "Project Orion launch secret milestones",
+      "returned_doc_ids": [],
+      "hit": false,
+      "recall": 0,
+      "mrr": 0,
+      "ndcg": 0,
+      "no_answer": true,
+      "no_answer_correct": true,
+      "channels": [
+        "lexical"
+      ],
+      "degraded": true
+    },
+    {
+      "id": "q-permission-003",
+      "bucket": "permission",
+      "query": "Project Orion secret launch milestone",
+      "returned_doc_ids": [],
+      "hit": false,
+      "recall": 0,
+      "mrr": 0,
+      "ndcg": 0,
+      "no_answer": true,
+      "no_answer_correct": true,
+      "channels": [
+        "lexical"
+      ],
+      "degraded": true
+    },
+    {
+      "id": "q-lifecycle-001",
+      "bucket": "lifecycle",
+      "query": "LEGACY_SCHEDULER_V1",
+      "returned_doc_ids": [],
+      "hit": false,
+      "recall": 0,
+      "mrr": 0,
+      "ndcg": 0,
+      "no_answer": true,
+      "no_answer_correct": true,
+      "channels": [
+        "lexical"
+      ],
+      "degraded": true
+    },
+    {
+      "id": "q-lifecycle-002",
+      "bucket": "lifecycle",
+      "query": "LEGACY_SCHEDULER_V1 lifecycle",
+      "returned_doc_ids": [],
+      "hit": false,
+      "recall": 0,
+      "mrr": 0,
+      "ndcg": 0,
+      "no_answer": true,
+      "no_answer_correct": true,
+      "channels": [
+        "lexical"
+      ],
+      "degraded": true
+    }
+  ]
+}

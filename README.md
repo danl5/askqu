@@ -224,6 +224,8 @@ go run ./cmd/kbeval -queries eval/queries.jsonl -user alice -k 10 -json eval/rep
 
 JSONL 字段、分桶与标注规范见 `eval/README.md`；示例模板见 `eval/queries.example.jsonl`。`must_not_return` 命中默认导致非零退出（权限门禁）。
 
+1.0 固定 baseline 在 [eval/BASELINE.md](eval/BASELINE.md)：16 篇 fixture 文档、45 chunks、51 条查询，覆盖 exact/fuzzy/mixed/ambiguous/filter/no_answer/permission/lifecycle；当前 hybrid 结果 Hit@10=1.0、Recall=1.0、MRR=0.988、section hit=41/41、leak=0、expected-empty=10/10。运行 `cmd/kbevalseed` + `cmd/kbeval` 可重复生成。
+
 ### 负载测试
 
 ```bash
@@ -260,6 +262,6 @@ KB_TEST_RESET_SCHEMA=1 go test ./internal/store
 ## 1.0 收尾清单
 
 1. 在选定 pilot repo 上跑真实 GitHub 同步验收，并抽查源 ACL / owner；Glean 如需启用再配真实凭证；
-2. 基于真实文档标注 golden queries，用 `cmd/kbeval` 建立 baseline 并回归；
+2. 用 `eval/BASELINE.md` 的固定 51-case baseline 做回归；再逐步补真实用户查询与 holdout 集，避免只对 fixture 过拟合；
 3. 按实际团队规模确定是否接 Okta OIDC / 标准 MCP OAuth（pilot 可先使用个人 Token）；
 4. 若任意新查询的 100 QPS 是硬要求，准备 GPU 或横向扩展 embedding worker 并重测；个人项目试用可接受当前容量。

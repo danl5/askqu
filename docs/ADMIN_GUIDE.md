@@ -84,6 +84,8 @@ KB_GITHUB_SYNC_INTERVAL=30m
 - frontmatter/tags seed 仅在首次导入时写入；之后同步不会覆盖人工标签。修改过的 tags 在文档详情显示为 `#tag`。
 - 目前没有标签管理页、同义词/合并、建议队列或 namespace 管理；这些不是 1.0 试用范围。
 
+检索相似度阈值：`KB_DENSE_MIN_SCORE` 默认 0.50（BGE-M3 校准值），低于阈值的 dense 候选会被丢弃，避免无答案问题返回任意 neighbor。设 0 可关闭阈值做对比；换 embedding 模型后需用 `eval/BASELINE.md` 重新校准。
+
 ## 4. Embedding：本地或外接 API
 
 ### 本地 BGE-M3（Compose 默认）

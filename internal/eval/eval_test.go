@@ -79,3 +79,49 @@ func TestLoadJSONLValidation(t *testing.T) {
 		t.Fatal("empty gold for non-no_answer must be rejected")
 	}
 }
+
+type captureSearcher struct {
+	last retrieval.Request
+	resp retrieval.Response
+}
+
+func (c *captureSearcher) Search(_ context.Context, _ domain.Principal, req retrieval.Request) (retrieval.Response, error) {
+	c.last = req
+	return c.resp, nil
+}
+
+func TestRunPassesFiltersAndRecordsChannels(t *testing.T) {
+	s := &captureSearcher{resp: retrieval.Response{Channels: []string{"lexical"}}}
+	s.resp.Results = []retrieval.Result{{Document: store.DocumentRecord{ID: "d1"}}}
+	c := Case{ID: "f", Query: "retry", Bucket: "filter", Gold: []Gold{{DocID: "d1"}},
+		DocType: "runbook", Domain: "compute", Audience: "sre", AppliesTo: "v2", Tag: "retry"}
+	rep, err := Run(context.Background(), s, domain.Principal{}, []Case{c}, 5)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.last.DocType != "runbook" || s.last.Domain != "compute" || s.last.Audience != "sre" ||
+		s.last.AppliesTo != "v2" || s.last.Tag != "retry" {
+		t.Fatalf("filters not passed to searcher: %+v", s.last)
+	}
+	if len(rep.Cases) != 1 || len(rep.Cases[0].Channels) != 1 || rep.Cases[0].Channels[0] != "lexical" {
+		t.Fatalf("channels not recorded: %+v", rep.Cases)
+	}
+}
+
+func TestResolveDocKeysAndUnresolvedGuard(t *testing.T) {
+	input := `{"id":"k","query":"q","bucket":"permission","gold":[],"must_not_return_keys":["secret"],"notes":"x"}` +
+		"\n" + `{"id":"a","query":"a","bucket":"exact","gold":[{"doc_key":"retry","anchor":"retry-policy"}]}` + "\n"
+	cases, err := LoadJSONL(strings.NewReader(input))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Run(context.Background(), fakeSearcher{}, domain.Principal{}, cases, 5); err == nil {
+		t.Fatal("unresolved doc_key must be rejected")
+	}
+	if err := ResolveDocKeys(cases, map[string]string{"retry": "d-retry", "secret": "d-secret"}); err != nil {
+		t.Fatal(err)
+	}
+	if cases[1].Gold[0].DocID != "d-retry" || len(cases[0].MustNotReturn) != 1 || cases[0].MustNotReturn[0] != "d-secret" {
+		t.Fatalf("doc keys not resolved: %+v", cases)
+	}
+}

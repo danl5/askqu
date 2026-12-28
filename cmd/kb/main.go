@@ -19,6 +19,7 @@
 //	KB_EMBEDDING_URL      e.g. http://127.0.0.1:8090/embed
 //	KB_EMBEDDING_MODEL    default BAAI/bge-m3
 //	KB_EMBEDDING_DIM      default 1024
+//	KB_DENSE_MIN_SCORE    dense cosine floor (default 0.50; 0 disables)
 //
 // Example:
 //
@@ -109,7 +110,12 @@ func main() {
 		logger.Info("dense embeddings disabled (set KB_EMBEDDING_MODE=http for local model or hash for dev)")
 	}
 	api.Indexer = indexing.NewIndexer(st, emb)
-	api.Retrieval = &retrieval.Service{Store: st, Embedder: emb}
+	denseMinScore, err := retrieval.DenseMinScoreFromEnv()
+	if err != nil {
+		logger.Error("dense score configuration", "err", err)
+		os.Exit(2)
+	}
+	api.Retrieval = &retrieval.Service{Store: st, Embedder: emb, DenseMinScore: denseMinScore}
 	if gbase, gtoken := os.Getenv("KB_GLEAN_API_BASE"), os.Getenv("KB_GLEAN_TOKEN"); gbase != "" && gtoken != "" {
 		api.Retrieval.Glean = &glean.Client{
 			BaseURL: gbase, Token: gtoken, GlobalToken: os.Getenv("KB_GLEAN_GLOBAL_TOKEN") != "0",

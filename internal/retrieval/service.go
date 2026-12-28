@@ -21,9 +21,10 @@ import (
 )
 
 type Service struct {
-	Store    *store.Store
-	Embedder embedding.Embedder // nil means lexical-only (dev fallback)
-	Glean    *glean.Client      // nil means external fallback is not configured
+	Store         *store.Store
+	Embedder      embedding.Embedder // nil means lexical-only (dev fallback)
+	Glean         *glean.Client      // nil means external fallback is not configured
+	DenseMinScore *float64           // nil = DefaultDenseMinScore; 0 disables
 
 	cacheMu    sync.Mutex
 	queryCache map[string][]float32
@@ -129,14 +130,23 @@ func (s *Service) Search(ctx context.Context, p domain.Principal, req Request) (
 				// Dense failures should not make the lexical result unusable.
 				resp.Degraded = true
 			} else {
-				resp.Channels = append(resp.Channels, "dense")
+				threshold := DefaultDenseMinScore
+				if s.DenseMinScore != nil {
+					threshold = *s.DenseMinScore
+				}
 				denseIDs := make([]string, 0, len(dense))
 				for _, h := range dense {
+					if threshold > 0 && h.Score < threshold {
+						continue
+					}
 					chunkToDoc[h.ChunkID] = h.DocID
 					hitByChunk[h.ChunkID] = h
 					denseIDs = append(denseIDs, h.ChunkID)
 				}
-				lists = append(lists, search.RankedList{Name: "dense", IDs: denseIDs})
+				if len(denseIDs) > 0 {
+					resp.Channels = append(resp.Channels, "dense")
+					lists = append(lists, search.RankedList{Name: "dense", IDs: denseIDs})
+				}
 			}
 		} else if eerr != nil {
 			resp.Degraded = true

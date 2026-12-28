@@ -2,19 +2,27 @@
 
 评测使用 JSONL：每行一个 JSON 对象表示一个查询。它和 `docs/team-knowledge-base-design.md` §11 的评测规范对应。
 
+**1.0 官方 baseline 见 [BASELINE.md](BASELINE.md)**：固定 16 篇语料、51 条查询、可重复 seeding、全量报告与 lexical-only ablation。
+
 ## 字段
 
 | 字段 | 必填 | 含义 |
 |---|---|---|
 | `id` | 是 | 稳定的用例 ID，如 `q-exact-001` |
 | `query` | 是 | 用户真实问法；不要把文档标题直接当问题 |
-| `bucket` | 是 | `exact` / `fuzzy` / `mixed` / `ambiguous` / `no_answer` / `permission` |
-| `gold` | 非 `no_answer` 时必填 | 数组：`{"doc_id":"…","anchor":"…","facts":["…"]}`；`anchor` 可选，但强烈建议填 |
+| `bucket` | 是 | `exact` / `fuzzy` / `mixed` / `ambiguous` / `filter` / `no_answer` / `permission` / `lifecycle` |
+| `gold` | 非空结果 bucket 必填 | 数组：`{"doc_key":"…","anchor":"…","facts":["…"]}`；固定 fixture 用 `doc_key`（经 manifest 解析为 doc_id），也可直接写 `doc_id`；`anchor` 可选，但强烈建议填 |
 | `acceptable_docs` | 否 | 其他可接受文档的 doc_id |
 | `must_not_return` | 否 | 该 principal 无权看到、或会构成越权的文档 ID；任何出现都算泄漏 |
+| `must_not_return_keys` | 否 | 通过 manifest 解析的 must_not_return 文档 key（固定 fixture 用） |
+| `doc_type` / `domain` / `audience` / `applies_to` / `tag` | 否 | 传给检索服务的过滤条件；过滤只能收窄已授权候选 |
 | `notes` | 否 | 标注说明/歧义原因 |
 
 `doc_id` 是 `/api/docs` 或 `/api/docs/{id}` 返回的内部 ID。`anchor` 是 `kb_outline` / 搜索结果中的 section anchor。
+
+`doc_key` 用于固定语料（native doc UUID 每次 seed 都不同）：`kbevalseed` 写
+`baseline-manifest.json` 保存 `docs` 映射，`kbeval -manifest ...` 会在运行前解析。
+未提供 manifest 时 `doc_key` 用例会被拒绝，不会默默算成 no-answer。
 
 ## 运行
 
@@ -22,6 +30,25 @@
 KB_DATABASE_URL="postgres://postgres@localhost:5432/kb?sslmode=disable" \
 go run ./cmd/kbeval -queries eval/queries.jsonl -user alice -k 10 -json eval/report.json
 ```
+
+固定 baseline 的 seed + 运行：
+
+```bash
+KB_DATABASE_URL="postgres://postgres@localhost:55432/kb_eval?sslmode=disable" \
+KB_EMBEDDING_MODE=http KB_EMBEDDING_URL="http://127.0.0.1:18095/embed" \
+go run ./cmd/kbevalseed -fixtures eval/fixtures/corpus.1.0.json \
+  -manifest eval/baseline-manifest.json -reset
+
+KB_DATABASE_URL="postgres://postgres@localhost:55432/kb_eval?sslmode=disable" \
+KB_EMBEDDING_MODE=http KB_EMBEDDING_URL="http://127.0.0.1:18095/embed" \
+go run ./cmd/kbeval -queries eval/queries.1.0.jsonl \
+  -manifest eval/baseline-manifest.json -user alice -k 10 \
+  -json eval/baseline-report.json
+```
+
+`kbevalseed -reset` 会 `drop schema public cascade`，仅接受 URL 路径包含
+`eval` 的一次性数据库。`KB_DENSE_MIN_SCORE` 默认 0.50；设 0 可关闭 dense
+相似度阈值，用于对比/校准（见 [BASELINE.md](BASELINE.md) 的 dense-score floor）。
 
 可用阈值（示例）：
 

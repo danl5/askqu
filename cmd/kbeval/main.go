@@ -20,14 +20,15 @@ import (
 
 func main() {
 	var (
-		queriesPath = flag.String("queries", "", "JSONL golden-query file")
-		userID      = flag.String("user", os.Getenv("KB_EVAL_USER"), "principal user id used for all queries")
-		k           = flag.Int("k", 10, "top-K documents evaluated")
-		jsonPath    = flag.String("json", "", "write full JSON report to this path")
-		minHit      = flag.Float64("min-hit", 0, "optional minimum hit rate gate (0 disables)")
-		minRecall   = flag.Float64("min-recall", 0, "optional minimum mean recall gate (0 disables)")
-		failOnLeak  = flag.Bool("fail-on-leak", true, "exit non-zero when must_not_return is violated")
-		showMisses  = flag.Bool("show-misses", true, "print missed/no-answer-failed case ids")
+		queriesPath  = flag.String("queries", "", "JSONL golden-query file")
+		manifestPath = flag.String("manifest", "", "JSON document-key -> doc-id manifest from kbevalseed")
+		userID       = flag.String("user", os.Getenv("KB_EVAL_USER"), "principal user id used for all queries")
+		k            = flag.Int("k", 10, "top-K documents evaluated")
+		jsonPath     = flag.String("json", "", "write full JSON report to this path")
+		minHit       = flag.Float64("min-hit", 0, "optional minimum hit rate gate (0 disables)")
+		minRecall    = flag.Float64("min-recall", 0, "optional minimum mean recall gate (0 disables)")
+		failOnLeak   = flag.Bool("fail-on-leak", true, "exit non-zero when must_not_return is violated")
+		showMisses   = flag.Bool("show-misses", true, "print missed/no-answer-failed case ids")
 	)
 	flag.Parse()
 	if *queriesPath == "" || *userID == "" {
@@ -50,6 +51,24 @@ func main() {
 		fmt.Fprintln(os.Stderr, "load queries:", err)
 		os.Exit(1)
 	}
+	if *manifestPath != "" {
+		body, err := os.ReadFile(*manifestPath)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "read manifest:", err)
+			os.Exit(1)
+		}
+		var manifest struct {
+			Docs map[string]string `json:"docs"`
+		}
+		if err := json.Unmarshal(body, &manifest); err != nil {
+			fmt.Fprintln(os.Stderr, "parse manifest:", err)
+			os.Exit(1)
+		}
+		if err := eval.ResolveDocKeys(cases, manifest.Docs); err != nil {
+			fmt.Fprintln(os.Stderr, "resolve doc keys:", err)
+			os.Exit(1)
+		}
+	}
 	ctx := context.Background()
 	st, err := store.Open(ctx, dsn)
 	if err != nil {
@@ -69,6 +88,11 @@ func main() {
 		os.Exit(2)
 	}
 	svc.Embedder = emb
+	svc.DenseMinScore, err = retrieval.DenseMinScoreFromEnv()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "dense score configuration:", err)
+		os.Exit(2)
+	}
 	report, err := eval.Run(ctx, svc, p, cases, *k)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "evaluate:", err)

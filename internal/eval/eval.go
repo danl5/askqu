@@ -19,18 +19,29 @@ import (
 
 type Gold struct {
 	DocID  string   `json:"doc_id"`
+	DocKey string   `json:"doc_key,omitempty"`
 	Anchor string   `json:"anchor,omitempty"`
 	Facts  []string `json:"facts,omitempty"`
 }
 
 type Case struct {
-	ID             string   `json:"id"`
-	Query          string   `json:"query"`
-	Bucket         string   `json:"bucket"`
-	Gold           []Gold   `json:"gold,omitempty"`
-	AcceptableDocs []string `json:"acceptable_docs,omitempty"`
-	MustNotReturn  []string `json:"must_not_return,omitempty"`
-	Notes          string   `json:"notes,omitempty"`
+	ID                string   `json:"id"`
+	Query             string   `json:"query"`
+	Bucket            string   `json:"bucket"`
+	Gold              []Gold   `json:"gold,omitempty"`
+	AcceptableDocs    []string `json:"acceptable_docs,omitempty"`
+	MustNotReturn     []string `json:"must_not_return,omitempty"`
+	MustNotReturnKeys []string `json:"must_not_return_keys,omitempty"`
+	DocType           string   `json:"doc_type,omitempty"`
+	Domain            string   `json:"domain,omitempty"`
+	Audience          string   `json:"audience,omitempty"`
+	AppliesTo         string   `json:"applies_to,omitempty"`
+	Tag               string   `json:"tag,omitempty"`
+	Notes             string   `json:"notes,omitempty"`
+}
+
+func emptyResultAllowed(bucket string) bool {
+	return bucket == "no_answer" || bucket == "permission" || bucket == "lifecycle"
 }
 
 func (c Case) validate() error {
@@ -40,8 +51,51 @@ func (c Case) validate() error {
 	if strings.TrimSpace(c.Bucket) == "" {
 		return fmt.Errorf("case %s needs bucket", c.ID)
 	}
-	if len(c.Gold) == 0 && c.Bucket != "no_answer" && len(c.AcceptableDocs) == 0 {
+	if len(c.Gold) == 0 && !emptyResultAllowed(c.Bucket) && len(c.AcceptableDocs) == 0 {
 		return fmt.Errorf("case %s has no gold docs (bucket %s)", c.ID, c.Bucket)
+	}
+	return nil
+}
+
+func (c Case) validateResolved() error {
+	for _, g := range c.Gold {
+		if g.DocID == "" {
+			if g.DocKey != "" {
+				return fmt.Errorf("case %s has unresolved doc_key %q; pass -manifest", c.ID, g.DocKey)
+			}
+			return fmt.Errorf("case %s has a gold entry with empty doc_id", c.ID)
+		}
+	}
+	if c.Bucket == "permission" && len(c.MustNotReturn) == 0 {
+		return fmt.Errorf("permission case %s needs must_not_return doc ids/keys", c.ID)
+	}
+	return nil
+}
+
+// ResolveDocKeys replaces doc_key references with stable per-run document IDs.
+// Fixture seeding returns this mapping because native document IDs are random.
+func ResolveDocKeys(cases []Case, docs map[string]string) error {
+	for i := range cases {
+		for j := range cases[i].Gold {
+			if cases[i].Gold[j].DocID != "" {
+				continue
+			}
+			if cases[i].Gold[j].DocKey == "" {
+				return fmt.Errorf("case %s has a gold entry without doc_id or doc_key", cases[i].ID)
+			}
+			id, ok := docs[cases[i].Gold[j].DocKey]
+			if !ok {
+				return fmt.Errorf("case %s references unknown doc_key %q", cases[i].ID, cases[i].Gold[j].DocKey)
+			}
+			cases[i].Gold[j].DocID = id
+		}
+		for _, key := range cases[i].MustNotReturnKeys {
+			id, ok := docs[key]
+			if !ok {
+				return fmt.Errorf("case %s references unknown must_not_return doc_key %q", cases[i].ID, key)
+			}
+			cases[i].MustNotReturn = append(cases[i].MustNotReturn, id)
+		}
 	}
 	return nil
 }
@@ -88,6 +142,8 @@ type CaseResult struct {
 	NoAnswerCorrect bool     `json:"no_answer_correct,omitempty"`
 	Leak            bool     `json:"leak,omitempty"`
 	LeakedDocs      []string `json:"leaked_docs,omitempty"`
+	Channels        []string `json:"channels,omitempty"`
+	Degraded        bool     `json:"degraded,omitempty"`
 	Error           string   `json:"error,omitempty"`
 }
 
@@ -181,12 +237,19 @@ func Run(ctx context.Context, searcher Searcher, p domain.Principal, cases []Cas
 		if err := c.validate(); err != nil {
 			return rep, err
 		}
-		res, err := searcher.Search(ctx, p, retrieval.Request{Query: c.Query, Limit: k})
+		if err := c.validateResolved(); err != nil {
+			return rep, err
+		}
+		res, err := searcher.Search(ctx, p, retrieval.Request{
+			Query: c.Query, Limit: k, DocType: c.DocType, Domain: c.Domain,
+			Audience: c.Audience, AppliesTo: c.AppliesTo, Tag: c.Tag,
+		})
 		if err != nil {
 			rep.Cases = append(rep.Cases, CaseResult{ID: c.ID, Bucket: c.Bucket, Query: c.Query, Error: err.Error()})
 			continue
 		}
 		cr := scoreCase(c, res, k)
+		cr.Channels, cr.Degraded = res.Channels, res.Degraded
 		rep.Cases = append(rep.Cases, cr)
 		overall.add(cr)
 		if buckets[c.Bucket] == nil {

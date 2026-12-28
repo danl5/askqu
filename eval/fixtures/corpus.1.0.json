@@ -1,0 +1,348 @@
+[
+  {
+    "key": "payment-retry-runbook",
+    "title": "Payment retry runbook",
+    "summary": "Handle ERR_RATE_LIMIT from the payment gateway with bounded retries and idempotency.",
+    "doc_type": "runbook",
+    "domain": [
+      "payments"
+    ],
+    "audience": [
+      "sre",
+      "backend"
+    ],
+    "applies_to": [
+      "v2"
+    ],
+    "tags": [
+      "payments",
+      "retry",
+      "gateway"
+    ],
+    "content_markdown": "# Payment retry runbook\n\n## Trigger\n\nUse this runbook when a payment call returns `ERR_RATE_LIMIT` or HTTP 429. Stop the current request immediately instead of hammering the gateway.\n\n## Retry policy\n\nRead `retry_after` from the response and wait that many seconds. Send an `Idempotency-Key` on every attempt. After three failed attempts, switch to exponential backoff with jitter and alert the on-call engineer.\n\n## Stop conditions\n\nDo not retry `ERR_CARD_DECLINED` or `ERR_INVALID_ACCOUNT`. Route those cases to the support queue and record the payment id.\n"
+  },
+  {
+    "key": "payments-refund-reference",
+    "title": "Refund service reference",
+    "summary": "Reference for the payments refund API, partial refunds, and idempotency keys.",
+    "doc_type": "reference",
+    "domain": [
+      "payments"
+    ],
+    "audience": [
+      "backend"
+    ],
+    "applies_to": [
+      "v2"
+    ],
+    "tags": [
+      "payments",
+      "refunds",
+      "billing"
+    ],
+    "content_markdown": "# Refund service reference\n\n## Entry point\n\nThe refund entry point is `payments/refund.ts`. Call `RefundService.createRefund` with the payment id, amount in minor units, and an `Idempotency-Key`.\n\n## Partial refunds\n\nA partial refund may be repeated until the sum reaches the captured amount. A full refund closes the refund window.\n\n## Failure handling\n\nWhen the gateway returns `ERR_RATE_LIMIT`, obey `retry_after`. Never generate a new key for a retry of the same refund request.\n"
+  },
+  {
+    "key": "gateway-429-faq",
+    "title": "Payment gateway 429 FAQ",
+    "summary": "Common questions about rate limiting and retry_after on the payment gateway.",
+    "doc_type": "faq",
+    "domain": [
+      "payments"
+    ],
+    "audience": [
+      "support",
+      "sre"
+    ],
+    "applies_to": [
+      "v1",
+      "v2"
+    ],
+    "tags": [
+      "payments",
+      "retry",
+      "gateway"
+    ],
+    "content_markdown": "# Payment gateway 429 FAQ\n\n## Why do I see ERR_RATE_LIMIT?\n\nHTTP 429 means the payment gateway is throttling this client. Read the `retry_after` header and pause that worker.\n\n## Can I retry immediately?\n\nNo. Retrying immediately makes the rate limit worse. The retry policy requires an `Idempotency-Key` and a delay of at least `retry_after` seconds.\n\n## Is a declined card rate limited?\n\nNo. `ERR_CARD_DECLINED` is a business decline and must not be retried automatically.\n"
+  },
+  {
+    "key": "compute-job-retry",
+    "title": "Batch job retry runbook",
+    "summary": "Retry policy for failed compute batch jobs, including MAX_RETRIES and backoff.",
+    "doc_type": "runbook",
+    "domain": [
+      "compute"
+    ],
+    "audience": [
+      "sre"
+    ],
+    "applies_to": [
+      "v2"
+    ],
+    "tags": [
+      "compute",
+      "retry",
+      "batch"
+    ],
+    "content_markdown": "# Batch job retry runbook\n\n## Retry policy\n\nSet `MAX_RETRIES=4` for transient batch job failures. Retry failed jobs with exponential backoff; do not retry validation errors.\n\n## Drain the queue\n\nBefore restarting a workload, drain the queue and check the worker logs. If the same job fails twice, mark it failed permanently.\n\n## Escalation\n\nPage the compute on-call if queue depth stays above 500 for ten minutes.\n"
+  },
+  {
+    "key": "deployment-rollback-howto",
+    "title": "Worker deployment rollback how-to",
+    "summary": "How to roll back a bad worker release with kubectl and inspect the rollback log.",
+    "doc_type": "howto",
+    "domain": [
+      "compute"
+    ],
+    "audience": [
+      "sre",
+      "backend"
+    ],
+    "applies_to": [
+      "v2.4"
+    ],
+    "tags": [
+      "compute",
+      "deploy",
+      "release"
+    ],
+    "content_markdown": "# Worker deployment rollback how-to\n\n## Roll back\n\nRun `kubectl rollout undo deployment/worker` in the production namespace to restore the previous revision.\n\n## Verify\n\nCheck `kubectl rollout status deployment/worker` until it reports success. Then inspect `/var/log/worker.log` for startup errors.\n\n## Post rollback\n\nOpen an incident if error rate does not drop within five minutes.\n"
+  },
+  {
+    "key": "instance-capacity-runbook",
+    "title": "Instance capacity runbook",
+    "summary": "What to do when a compute workload cannot start because ERR_NO_CAPACITY or the node pool is empty.",
+    "doc_type": "runbook",
+    "domain": [
+      "compute"
+    ],
+    "audience": [
+      "sre"
+    ],
+    "applies_to": [
+      "v2"
+    ],
+    "tags": [
+      "compute",
+      "capacity",
+      "startup"
+    ],
+    "content_markdown": "# Instance capacity runbook\n\n## ERR_NO_CAPACITY\n\nIf a workload start returns `ERR_NO_CAPACITY`, check the node pool named `gp-general`. Scale up the pool or retry after other jobs finish.\n\n## Node pool is empty\n\nWhen `NODE_POOL_EMPTY` appears, wake the standby pool and confirm the scheduler sees at least two ready nodes.\n\n## Prevention\n\nKeep 20 percent headroom and alert when the pool is above 80 percent utilization.\n"
+  },
+  {
+    "key": "postgres-wal-runbook",
+    "title": "PostgreSQL WAL archive runbook",
+    "summary": "Recover from WAL_ARCHIVE_LAG when the PostgreSQL archive stream is behind.",
+    "doc_type": "runbook",
+    "domain": [
+      "storage"
+    ],
+    "audience": [
+      "sre",
+      "dba"
+    ],
+    "applies_to": [
+      "v2"
+    ],
+    "tags": [
+      "postgres",
+      "wal",
+      "recovery"
+    ],
+    "content_markdown": "# PostgreSQL WAL archive runbook\n\n## WAL_ARCHIVE_LAG\n\n`WAL_ARCHIVE_LAG` means the archive_command is failing. Inspect the archive destination and credential before restarting the archive worker.\n\n## Recover the archive\n\nRun `archive_check.sh --repair` on the primary host. Confirm the next WAL segment appears in the archive bucket before closing the incident.\n\n## Safety\n\nNever delete `pg_wal` files to clear the alert. Escalate to the database on-call if the replica lag exceeds 15 minutes.\n"
+  },
+  {
+    "key": "backup-restore-howto",
+    "title": "Backup and restore how-to",
+    "summary": "Take a pg_dump backup and restore the knowledge database to a new host.",
+    "doc_type": "howto",
+    "domain": [
+      "storage"
+    ],
+    "audience": [
+      "sre"
+    ],
+    "applies_to": [
+      "v2"
+    ],
+    "tags": [
+      "backup",
+      "postgres",
+      "recovery"
+    ],
+    "content_markdown": "# Backup and restore how-to\n\n## Backup\n\nRun `pg_dump --format=custom --file=kb.dump` every night. Copy the dump to the offsite bucket and verify its checksum.\n\n## Restore\n\nCreate a fresh database and run `restore.sh kb.dump`. Do not restore over a running primary.\n\n## Verify\n\nAfter the restore, run `curl /healthz` and search for the `backup sentinel` document.\n"
+  },
+  {
+    "key": "storage-dr-adr",
+    "title": "Storage disaster recovery ADR",
+    "summary": "Architecture decision: RPO is 15 minutes and RTO is 2 hours for the storage tier.",
+    "doc_type": "adr",
+    "domain": [
+      "storage"
+    ],
+    "audience": [
+      "architects",
+      "sre"
+    ],
+    "applies_to": [
+      "2026"
+    ],
+    "tags": [
+      "storage",
+      "dr",
+      "architecture"
+    ],
+    "content_markdown": "# Storage disaster recovery ADR\n\n## Decision\n\nThe storage tier targets an RPO of 15 minutes and an RTO of 2 hours. Replication goes to a second region.\n\n## Rationale\n\nDaily logical dumps alone cannot meet the recovery window. Continuous WAL shipping is required.\n\n## Consequences\n\nThe team must run restore drills every quarter and keep spare compute capacity in the secondary region.\n"
+  },
+  {
+    "key": "access-request-faq",
+    "title": "Access request FAQ",
+    "summary": "How internal users request access through the Access Portal and who approves it.",
+    "doc_type": "faq",
+    "domain": [
+      "security"
+    ],
+    "audience": [
+      "support",
+      "employees"
+    ],
+    "applies_to": [
+      "v2"
+    ],
+    "tags": [
+      "access",
+      "onboarding",
+      "security"
+    ],
+    "content_markdown": "# Access request FAQ\n\n## How do I request access?\n\nOpen the Access Portal and select the group and the resource. Your manager and the resource owner approve the request.\n\n## Who approves?\n\nThe resource owner approves; security-approvers join only for privileged groups.\n\n## How long does it take?\n\nMost requests are approved within one business day. Check the portal for pending approvals.\n"
+  },
+  {
+    "key": "security-access-review",
+    "title": "Quarterly access review",
+    "summary": "Run the quarterly access review for privileged KBGroups and document the owner confirmation.",
+    "doc_type": "howto",
+    "domain": [
+      "security"
+    ],
+    "audience": [
+      "security",
+      "managers"
+    ],
+    "applies_to": [
+      "2026"
+    ],
+    "tags": [
+      "access",
+      "audit",
+      "security"
+    ],
+    "content_markdown": "# Quarterly access review\n\n## Prepare the report\n\nExport all members of each privileged KBGroup from the admin console. Mark accounts that did not authenticate in 90 days.\n\n## Owner confirmation\n\nSend the report to the resource owner. The owner must confirm each member in writing; record the approval id.\n\n## Close the review\n\nAfter confirmation, remove staff who changed teams. File the signed report in the audit folder.\n"
+  },
+  {
+    "key": "oncall-escalation",
+    "title": "On-call escalation guide",
+    "summary": "Severity definitions, response targets, and how to page an incident commander.",
+    "doc_type": "howto",
+    "domain": [
+      "platform"
+    ],
+    "audience": [
+      "sre",
+      "oncall"
+    ],
+    "applies_to": [
+      "v2"
+    ],
+    "tags": [
+      "oncall",
+      "escalation",
+      "incident"
+    ],
+    "content_markdown": "# On-call escalation guide\n\n## Severity levels\n\nSev1 is a customer-facing outage. For Sev1, acknowledge the page within five minutes and assign an incident commander.\n\n## Escalate\n\nIf there is no acknowledgement after five minutes, call the secondary on-call phone. Do not wait for the alert to repeat.\n\n## Communication\n\nOpen an incident channel, post a short status every fifteen minutes, and name an incident commander.\n"
+  },
+  {
+    "key": "incident-INC-2041-postmortem",
+    "title": "INC-2041 incident postmortem",
+    "summary": "Postmortem for INC-2041: connection pool exhaustion caused elevated API latency.",
+    "doc_type": "postmortem",
+    "domain": [
+      "platform"
+    ],
+    "audience": [
+      "sre",
+      "engineering"
+    ],
+    "applies_to": [
+      "v2"
+    ],
+    "tags": [
+      "incident",
+      "database",
+      "postgres"
+    ],
+    "content_markdown": "# INC-2041 incident postmortem\n\n## Impact\n\nFrom 09:10 to 09:45 UTC the API error rate reached 18 percent after connection pool exhaustion.\n\n## Root cause\n\nA new worker started 400 concurrent requests while the PostgreSQL connection pool had a limit of 100. Queries waited on `acquire_timeout`.\n\n## Follow-up\n\nRaise the pool limit only after load testing, add a queue for worker bursts, and alert on waiting connections. The owner is the platform team.\n"
+  },
+  {
+    "key": "metrics-definitions",
+    "title": "Product metrics definitions",
+    "summary": "Exact definitions for active_user, weekly_active_users, and search success.",
+    "doc_type": "reference",
+    "domain": [
+      "analytics"
+    ],
+    "audience": [
+      "product",
+      "data"
+    ],
+    "applies_to": [
+      "2026"
+    ],
+    "tags": [
+      "metrics",
+      "definitions"
+    ],
+    "content_markdown": "# Product metrics definitions\n\n## Active user\n\nAn `active_user` is a distinct account that performed at least one successful search or opened a document during the calendar day.\n\n## Weekly active users\n\nWAU is the count of distinct accounts with at least one active day in a rolling seven-day window.\n\n## Search success\n\nA search is successful when the user opens a returned document or marks a result as helpful.\n"
+  },
+  {
+    "key": "legacy-scheduler-note",
+    "title": "Legacy scheduler removal note",
+    "summary": "Old note about decommissioning LEGACY_SCHEDULER_V1.",
+    "doc_type": "note",
+    "domain": [
+      "compute"
+    ],
+    "audience": [
+      "sre"
+    ],
+    "applies_to": [
+      "v1"
+    ],
+    "tags": [
+      "legacy",
+      "scheduler"
+    ],
+    "content_markdown": "# Legacy scheduler removal note\n\nThis document describes LEGACY_SCHEDULER_V1, which was retired. Do not use this old scheduler for new workloads.\n",
+    "deprecated": true
+  },
+  {
+    "key": "restricted-launch-plan",
+    "title": "Project Orion launch plan",
+    "summary": "Confidential launch checklist for PROJECT_ORION_SECRET.",
+    "doc_type": "runbook",
+    "domain": [
+      "security"
+    ],
+    "audience": [
+      "leadership"
+    ],
+    "applies_to": [
+      "2027"
+    ],
+    "tags": [
+      "confidential",
+      "launch"
+    ],
+    "content_markdown": "# Project Orion launch plan\n\n## Secret milestones\n\nThe codeword PROJECT_ORION_SECRET covers the confidential launch schedule. The launch window is 18 March.\n\n## Approvals\n\nOnly the security-secret group may read this plan. The launch requires two executive approvals.\n",
+    "restricted_group": "security-secret"
+  }
+]
