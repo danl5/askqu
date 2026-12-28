@@ -15,7 +15,8 @@
 - Web UI：搜索、文档列表/详情、新建/编辑、发布、可见性、治理面板
 - 评测：`cmd/kbeval`、按 bucket 的 Hit/Recall/MRR/nDCG/section/leak/no-answer
 - Glean 基础兜底：本地 0 结果触发、`X-Glean-ActAs`、外部来源标记
-- 运维：`cmd/kbadmin` 初始化管理员、Dockerfile、Dockerfile.embed、`deploy/k8s/` 最小单副本清单
+- 运维：`cmd/kbadmin` 初始化管理员、Dockerfile、Dockerfile.embed、`compose.yaml`（PostgreSQL+pgvector / embedding / API）和 `deploy/k8s/` 最小单副本清单
+- Docker Compose 已实际 build/start 验证：容器内 DNS 互访、宿主机 `127.0.0.1:8080` Web/API、create→publish→同请求返回 lexical+dense 检索
 - 负载测试：`cmd/kbload`、201 docs / 802 chunks 结果保存在 [loadtest/](loadtest/README.md)
 
 ## 验证状态
@@ -31,4 +32,4 @@ query-vector 热缓存约 98 QPS（p95 47 ms）。
 - 真实 golden queries 标注与 baseline
 - hybrid 任意新查询 100 QPS：需要 GPU / 横向扩展 embedding worker，或接受较低容量
 - Okta OIDC / 标准 MCP OAuth（当前 dev identity + personal access token）
-- K8s 清单尚未在真实 Docker/集群 build、apply；浏览器 UI 自动化未做
+- K8s 清单尚未 apply 到真实集群；浏览器 UI 自动化未做

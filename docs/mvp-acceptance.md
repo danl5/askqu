@@ -29,6 +29,7 @@ cd web && npm run build
 KB_TEST_DATABASE_URL=... KB_TEST_RESET_SCHEMA=1 go test -p 1 ./...
 go run ./cmd/kbeval -queries eval/queries.jsonl -user <pilot-user> -k 10
 go run ./cmd/kbload -base http://127.0.0.1:8080 -dev-user alice -qps 100 -concurrency 20 -duration 15s
+docker compose build && docker compose up -d
 ```
 
 最近一次：unit/integration tests、vet、npm build 均通过。PostgreSQL 14 + pgvector 0.8.6
@@ -52,7 +53,7 @@ go run ./cmd/kbload -base http://127.0.0.1:8080 -dev-user alice -qps 100 -concur
 5. **容量**：任意查询的 hybrid 100 QPS 未达成；热查询缓存可以接近 100 QPS（见上）。
 6. **UI 自动化**：Vite build 与 HTTP 烟测通过；没有浏览器自动化脚本做点击/视觉回归。
 7. **v0.4 Phase 2+ 功能**未纳入本次 MVP：LLM 标签建议队列、冲突/错放检测（§11.6）、review 提醒/工作台等仍需后续实现。
-8. **容器 / K8s 清单**已写入 `Dockerfile`、`Dockerfile.embed`、`deploy/k8s/` 并通过 YAML 解析；本机没有 Docker daemon/集群，未实际 build 镜像或 apply 到 Kubernetes。
+8. **容器**：Docker Compose 已实际 build/start 验证（postgres+pgvector、embedding、KB API 都 healthy；宿主机访问 8080，create→publish→hybrid search 通过）。`deploy/k8s/` 仅完成 YAML 解析，尚未 apply 到 Kubernetes 集群。
 
 ## MVP 签收条件
 

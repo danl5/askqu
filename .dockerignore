@@ -1,6 +1,10 @@
 .git
 .cache
 .tmp
+.local
+.env
+.env.*
+!.env.example
 web/node_modules
 *.log
 loadtest/results

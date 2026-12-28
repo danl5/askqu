@@ -1,0 +1,97 @@
+name: askqu
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-kb}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-kb_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-kb}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    restart: unless-stopped
+    networks:
+      - kbnet
+
+  embedding:
+    build:
+      context: .
+      dockerfile: Dockerfile.embed
+    command:
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8090"
+      - --model
+      - BAAI/bge-m3
+      - --device
+      - cpu
+      - --max-batch
+      - "64"
+      - --batch-wait-ms
+      - "8"
+    environment:
+      HF_HOME: /models/huggingface
+      TOKENIZERS_PARALLELISM: "false"
+    volumes:
+      - hf_cache:/models/huggingface
+    healthcheck:
+      test:
+        - CMD
+        - python3
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8090/health', timeout=3)"
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      # First start downloads the BGE-M3 weights (~2.3 GB) into hf_cache.
+      start_period: 600s
+    restart: unless-stopped
+    networks:
+      - kbnet
+
+  kb:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+      embedding:
+        condition: service_healthy
+    environment:
+      KB_ADDR: ":8080"
+      KB_DATABASE_URL: "postgres://${POSTGRES_USER:-kb}:${POSTGRES_PASSWORD:-kb_dev_password}@postgres:5432/${POSTGRES_DB:-kb}?sslmode=disable"
+      # Local console default. Set KB_DEV_AUTH=0 before exposing this outside
+      # your own machine (use personal tokens / future OIDC instead).
+      KB_DEV_AUTH: "${KB_DEV_AUTH:-1}"
+      KB_EMBEDDING_MODE: http
+      KB_EMBEDDING_URL: "http://embedding:8090/embed"
+      KB_EMBEDDING_MODEL: "BAAI/bge-m3"
+      KB_EMBEDDING_DIM: "1024"
+      KB_GITHUB_REPOS_JSON: "${KB_GITHUB_REPOS_JSON:-}"
+      KB_GITHUB_TOKEN: "${KB_GITHUB_TOKEN:-}"
+      KB_GITHUB_API_URL: "${KB_GITHUB_API_URL:-}"
+      KB_GITHUB_SYNC_INTERVAL: "${KB_GITHUB_SYNC_INTERVAL:-30m}"
+      KB_GLEAN_API_BASE: "${KB_GLEAN_API_BASE:-}"
+      KB_GLEAN_TOKEN: "${KB_GLEAN_TOKEN:-}"
+      KB_GLEAN_GLOBAL_TOKEN: "${KB_GLEAN_GLOBAL_TOKEN:-1}"
+    ports:
+      - "${KB_HTTP_BIND:-127.0.0.1}:${KB_PORT:-8080}:8080"
+    restart: unless-stopped
+    networks:
+      - kbnet
+
+volumes:
+  pgdata:
+  hf_cache:
+
+networks:
+  kbnet:
+    driver: bridge

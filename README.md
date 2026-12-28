@@ -25,6 +25,39 @@
 
 尚未实现：Okta OIDC / 标准 MCP OAuth 动态客户端流程（目前有 dev header 身份 + per-user personal access token）、100 QPS / 20 并发负载验证、完整自动化 E2E 回归。
 
+## Docker Compose 本地启动
+
+需要 Docker Engine + Compose v2。Compose 会启动三个服务并通过内部 DNS 互访：
+
+```
+宿主机 :8080 ──▶ kb (Go API + Web UI) ──▶ postgres:5432   (pgvector/pgvector:pg16)
+                                       └─▶ embedding:8090 (BAAI/bge-m3, HTTP)
+```
+
+```bash
+cp .env.example .env            # local defaults; .env is git-ignored
+docker compose build
+docker compose up -d
+docker compose ps
+curl http://127.0.0.1:8080/healthz
+```
+
+- 浏览器打开 <http://127.0.0.1:8080>，用开发身份 `alice` 登录即可。
+- `embedding` 第一次启动会下载 `BAAI/bge-m3`（约 2.3GB）到 `hf_cache` 卷，可能等待数分钟；`kb` 会等 postgres 和 embedding 都 healthy 后才启动。
+- 宿主机只暴露 API/Web 的 `127.0.0.1:8080`；DB 和 embedding 只在 Compose 网络内。需要改端口时在 `.env` 设置 `KB_PORT=8081`；要让局域网访问 Web，设 `KB_HTTP_BIND=0.0.0.0`（默认开启的 `KB_DEV_AUTH=1` 只适合本机，先看下面安全提示）。
+- 内部地址分别是 `http://embedding:8090/embed` 和 `postgres:5432`，不需要在宿主机安装 PostgreSQL、pgvector 或 Python 依赖。
+- 查看日志：`docker compose logs -f kb`；停止：`docker compose down`（保留数据卷）；要连数据卷一起删除：`docker compose down -v`。
+- 不用 dev 身份时，先在 `.env` 设 `KB_DEV_AUTH=0`，然后用镜像里的运维命令建管理员和 Token：
+
+```bash
+docker compose exec kb /kbadmin \
+  -user admin -email admin@example.com -admin -groups compute,storage \
+  -token-name bootstrap -token-days 30
+```
+
+- GitHub 导入 / Glean 兜底通过 `.env` 中的 `KB_GITHUB_*` / `KB_GLEAN_*` 打开；默认都不启用。
+- 修改代码后运行 `docker compose up -d --build kb` 重新构建 API（Web UI 的 `web/dist` 已嵌进 Go 二进制；改了前端先 `cd web && npm run build` 再重建）。
+
 ## 本地运行
 
 ```bash
