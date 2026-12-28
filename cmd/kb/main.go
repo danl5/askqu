@@ -1,0 +1,179 @@
+// Command kb runs the team knowledge-base control-plane API server.
+//
+// Required environment:
+//
+//	KB_DATABASE_URL  PostgreSQL DSN
+//
+// Local development:
+//
+//	KB_DEV_AUTH=1      enable X-KB-Dev-User header identities
+//	KB_ADDR=:8080      listen address (default 127.0.0.1:8080)
+//	KB_MIGRATION_MAX   optional migration filename cap (e.g. 0001_init.sql)
+//	KB_GITHUB_REPOS_JSON  optional JSON array of GitHub repo configs
+//	KB_GITHUB_TOKEN       optional read-only GitHub token for private repos
+//	KB_GITHUB_API_URL     optional GitHub API base URL (normally api.github.com)
+//	KB_GLEAN_API_BASE     optional Glean Client API base URL
+//	KB_GLEAN_TOKEN        optional Glean token for low-relevance/no-result fallback
+//	KB_GLEAN_GLOBAL_TOKEN "0" for a user-scoped token (default: global token + X-Glean-ActAs)
+//	KB_EMBEDDING_MODE     off | hash (dev) | http (local BGE-M3 server)
+//	KB_EMBEDDING_URL      e.g. http://127.0.0.1:8090/embed
+//	KB_EMBEDDING_MODEL    default BAAI/bge-m3
+//	KB_EMBEDDING_DIM      default 1024
+//
+// Example:
+//
+//	KB_DATABASE_URL=postgres://postgres@localhost:5432/kb?sslmode=disable \
+//	KB_DEV_AUTH=1 go run ./cmd/kb
+package main
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"net/http"
+	"os"
+	"os/signal"
+	"strings"
+	"syscall"
+	"time"
+
+	"teamkb/internal/embedding"
+	"teamkb/internal/githubsource"
+	"teamkb/internal/glean"
+	"teamkb/internal/httpapi"
+	"teamkb/internal/indexing"
+	"teamkb/internal/mcpserver"
+	"teamkb/internal/retrieval"
+	"teamkb/internal/store"
+)
+
+func envBool(name string) bool {
+	switch strings.ToLower(strings.TrimSpace(os.Getenv(name))) {
+	case "1", "true", "yes", "on":
+		return true
+	default:
+		return false
+	}
+}
+
+func main() {
+	logger := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo}))
+	dsn := os.Getenv("KB_DATABASE_URL")
+	if dsn == "" {
+		logger.Error("KB_DATABASE_URL is required")
+		os.Exit(2)
+	}
+	addr := os.Getenv("KB_ADDR")
+	if addr == "" {
+		addr = "127.0.0.1:8080"
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	st, err := store.Open(ctx, dsn)
+	if err != nil {
+		logger.Error("open database", "err", err)
+		os.Exit(1)
+	}
+	defer st.Close()
+
+	maxMigration := os.Getenv("KB_MIGRATION_MAX")
+	if maxMigration == "" && envBool("KB_SKIP_PGVECTOR") {
+		maxMigration = "0001_init.sql"
+	}
+	if err := st.Migrate(ctx, maxMigration); err != nil {
+		logger.Error("migrate database", "err", err)
+		os.Exit(1)
+	}
+	boot, err := st.Bootstrap(ctx)
+	if err != nil {
+		logger.Error("bootstrap knowledge base", "err", err)
+		os.Exit(1)
+	}
+	devAuth := envBool("KB_DEV_AUTH")
+	if devAuth {
+		logger.Warn("KB_DEV_AUTH is enabled: X-KB-Dev-User header identity is trusted for development only")
+	}
+	api := httpapi.NewServer(st, boot, devAuth, logger)
+	emb, err := embedding.FromEnv()
+	if err != nil {
+		logger.Error("embedding configuration", "err", err)
+		os.Exit(2)
+	}
+	if emb != nil {
+		logger.Info("embedding configured", "model", emb.Model(), "dimension", emb.Dimension())
+		if os.Getenv("KB_EMBEDDING_MODE") == "hash" {
+			logger.Warn("using dev hash embedder; do not use this for production retrieval quality")
+		}
+	} else {
+		logger.Info("dense embeddings disabled (set KB_EMBEDDING_MODE=http for local model or hash for dev)")
+	}
+	api.Indexer = indexing.NewIndexer(st, emb)
+	api.Retrieval = &retrieval.Service{Store: st, Embedder: emb}
+	if gbase, gtoken := os.Getenv("KB_GLEAN_API_BASE"), os.Getenv("KB_GLEAN_TOKEN"); gbase != "" && gtoken != "" {
+		api.Retrieval.Glean = &glean.Client{
+			BaseURL: gbase, Token: gtoken, GlobalToken: os.Getenv("KB_GLEAN_GLOBAL_TOKEN") != "0",
+		}
+		logger.Info("glean fallback configured", "base_url", gbase,
+			"global_token", os.Getenv("KB_GLEAN_GLOBAL_TOKEN") != "0")
+	}
+	api.MCPHandler = mcpserver.NewServer(st, api.Retrieval, devAuth, logger).Handler()
+	if raw := os.Getenv("KB_GITHUB_REPOS_JSON"); raw != "" {
+		cfgs, cerr := githubsource.ParseRepoConfigs(raw)
+		if cerr != nil {
+			logger.Error("parse KB_GITHUB_REPOS_JSON", "err", cerr)
+			os.Exit(2)
+		}
+		if len(cfgs) > 0 {
+			gh := githubsource.NewClient(os.Getenv("KB_GITHUB_TOKEN"))
+			if u := os.Getenv("KB_GITHUB_API_URL"); u != "" {
+				gh.BaseURL = u
+			}
+			syncer := &githubsource.Syncer{Store: st, Indexer: api.Indexer, Client: gh, Logger: logger}
+			go runGitHubSync(ctx, syncer, cfgs, logger)
+		}
+	}
+	srv := &http.Server{
+		Addr:              addr,
+		Handler:           api.Handler(),
+		ReadHeaderTimeout: 5 * time.Second,
+	}
+	errCh := make(chan error, 1)
+	go func() {
+		logger.Info("knowledge base API listening", "addr", addr)
+		errCh <- srv.ListenAndServe()
+	}()
+
+	select {
+	case <-ctx.Done():
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		_ = srv.Shutdown(shutdownCtx)
+	case err := <-errCh:
+		if err != nil && !errors.Is(err, http.ErrServerClosed) {
+			logger.Error("http server stopped", "err", err)
+			os.Exit(1)
+		}
+	}
+}
+
+func runGitHubSync(ctx context.Context, syncer *githubsource.Syncer, cfgs []githubsource.RepoConfig, logger *slog.Logger) {
+	interval := 30 * time.Minute
+	if raw := os.Getenv("KB_GITHUB_SYNC_INTERVAL"); raw != "" {
+		if d, err := time.ParseDuration(raw); err == nil && d > 0 {
+			interval = d
+		}
+	}
+	for {
+		for _, st := range syncer.SyncAll(ctx, cfgs) {
+			logger.Info("github sync finished", "owner", st.Owner, "repo", st.Repo, "commit", st.Commit,
+				"files", st.Files, "created", st.Created, "updated", st.Updated,
+				"unchanged", st.Unchanged, "deleted", st.Deleted, "errors", len(st.Errors))
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(interval):
+		}
+	}
+}

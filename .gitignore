@@ -1,0 +1,6 @@
+.tmp/
+.cache/
+
+/kb
+web/node_modules/
+.DS_Store

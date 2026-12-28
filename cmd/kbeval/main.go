@@ -1,0 +1,109 @@
+// Command kbeval runs the golden-query retrieval evaluation against the
+// PostgreSQL-backed knowledge base.
+//
+//	KB_DATABASE_URL=... go run ./cmd/kbeval -queries eval/queries.jsonl -user alice -k 10 -json report.json
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"flag"
+	"fmt"
+	"os"
+
+	"teamkb/internal/domain"
+	"teamkb/internal/embedding"
+	"teamkb/internal/eval"
+	"teamkb/internal/retrieval"
+	"teamkb/internal/store"
+)
+
+func main() {
+	var (
+		queriesPath = flag.String("queries", "", "JSONL golden-query file")
+		userID      = flag.String("user", os.Getenv("KB_EVAL_USER"), "principal user id used for all queries")
+		k           = flag.Int("k", 10, "top-K documents evaluated")
+		jsonPath    = flag.String("json", "", "write full JSON report to this path")
+		minHit      = flag.Float64("min-hit", 0, "optional minimum hit rate gate (0 disables)")
+		minRecall   = flag.Float64("min-recall", 0, "optional minimum mean recall gate (0 disables)")
+		failOnLeak  = flag.Bool("fail-on-leak", true, "exit non-zero when must_not_return is violated")
+		showMisses  = flag.Bool("show-misses", true, "print missed/no-answer-failed case ids")
+	)
+	flag.Parse()
+	if *queriesPath == "" || *userID == "" {
+		fmt.Fprintln(os.Stderr, "usage: kbeval -queries <jsonl> -user <user-id> [-k 10] [-json report.json]")
+		os.Exit(2)
+	}
+	dsn := os.Getenv("KB_DATABASE_URL")
+	if dsn == "" {
+		fmt.Fprintln(os.Stderr, "KB_DATABASE_URL is required")
+		os.Exit(2)
+	}
+	f, err := os.Open(*queriesPath)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "open queries:", err)
+		os.Exit(1)
+	}
+	cases, err := eval.LoadJSONL(f)
+	_ = f.Close()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "load queries:", err)
+		os.Exit(1)
+	}
+	ctx := context.Background()
+	st, err := store.Open(ctx, dsn)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "open database:", err)
+		os.Exit(1)
+	}
+	defer st.Close()
+	p, err := st.ResolvePrincipal(ctx, domain.UserID(*userID))
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "resolve principal:", err)
+		os.Exit(1)
+	}
+	svc := &retrieval.Service{Store: st}
+	emb, err := embedding.FromEnv()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "embedding configuration:", err)
+		os.Exit(2)
+	}
+	svc.Embedder = emb
+	report, err := eval.Run(ctx, svc, p, cases, *k)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "evaluate:", err)
+		os.Exit(1)
+	}
+	fmt.Print(report.FormatSummary())
+	if *showMisses {
+		for _, c := range report.Cases {
+			if c.Error != "" || c.Leak || (!c.NoAnswer && !c.Hit) || (c.NoAnswer && !c.NoAnswerCorrect) {
+				fmt.Printf("FAIL %-28s bucket=%-10s hit=%t recall=%.2f leak=%t err=%q\n",
+					c.ID, c.Bucket, c.Hit, c.Recall, c.Leak, c.Error)
+			}
+		}
+	}
+	if *jsonPath != "" {
+		body, _ := json.MarshalIndent(report, "", "  ")
+		if err := os.WriteFile(*jsonPath, append(body, '\n'), 0o644); err != nil {
+			fmt.Fprintln(os.Stderr, "write report:", err)
+			os.Exit(1)
+		}
+	}
+	failed := false
+	if *failOnLeak && report.Overall.LeakCount > 0 {
+		fmt.Fprintln(os.Stderr, "gate failed: permission leak detected")
+		failed = true
+	}
+	if *minHit > 0 && report.Overall.HitRate < *minHit {
+		fmt.Fprintf(os.Stderr, "gate failed: hit rate %.3f < %.3f\n", report.Overall.HitRate, *minHit)
+		failed = true
+	}
+	if *minRecall > 0 && report.Overall.MeanRecall < *minRecall {
+		fmt.Fprintf(os.Stderr, "gate failed: mean recall %.3f < %.3f\n", report.Overall.MeanRecall, *minRecall)
+		failed = true
+	}
+	if failed {
+		os.Exit(1)
+	}
+}

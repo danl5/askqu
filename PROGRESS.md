@@ -1,0 +1,34 @@
+# askqu 进度记录
+
+状态：**MVP 功能完成，内部 pilot 可用**。
+详细验收见 [docs/mvp-acceptance.md](docs/mvp-acceptance.md)。
+
+## 已完成
+
+- GitHub 只读导入：tarball + REST、frontmatter、增量同步、删除 tombstone、source ACL 快照
+- KB 原生文档：新建、编辑、乐观锁、版本、发布、可见性
+- 检索：精确词法 + BGE-M3 本地 embedding + pgvector HNSW + RRF 融合
+- ACL / owner：源 ACL ∩ KB policy、默认 all-employees、restricted 白名单、fail-closed、admin superuser
+- 治理：owner 转移、deprecated/reactivate/superseded、审计事件
+- 认证：per-user 个人访问令牌（hash 存储、过期、撤销）、REST/MCP Bearer、UI 令牌登录
+- MCP：`/mcp` Streamable HTTP，`kb_search`、`kb_outline`、`kb_read`、`kb_list`
+- Web UI：搜索、文档列表/详情、新建/编辑、发布、可见性、治理面板
+- 评测：`cmd/kbeval`、按 bucket 的 Hit/Recall/MRR/nDCG/section/leak/no-answer
+- Glean 基础兜底：本地 0 结果触发、`X-Glean-ActAs`、外部来源标记
+- 运维：`cmd/kbadmin` 初始化管理员、Dockerfile、Dockerfile.embed、`deploy/k8s/` 最小单副本清单
+- 负载测试：`cmd/kbload`、201 docs / 802 chunks 结果保存在 [loadtest/](loadtest/README.md)
+
+## 验证状态
+
+`go test ./...`、`go vet ./...`、`npm run build`、PostgreSQL 全量集成测试通过。
+201 docs 负载：lexical-only 约 98.7 QPS（p95 35 ms）；hybrid 冷查询约 53 QPS（MPS + batching），
+query-vector 热缓存约 98 QPS（p95 47 ms）。
+
+## 仍待外部输入 / 决策
+
+- 真实 GitHub pilot repo + 只读 token，做一次 live sync 抽查
+- 真实 Glean 实例与 token（目前 mock contract tests）
+- 真实 golden queries 标注与 baseline
+- hybrid 任意新查询 100 QPS：需要 GPU / 横向扩展 embedding worker，或接受较低容量
+- Okta OIDC / 标准 MCP OAuth（当前 dev identity + personal access token）
+- K8s 清单尚未在真实 Docker/集群 build、apply；浏览器 UI 自动化未做

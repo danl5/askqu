@@ -1,0 +1,81 @@
+package eval
+
+import (
+	"context"
+	"strings"
+	"testing"
+
+	"teamkb/internal/domain"
+	"teamkb/internal/retrieval"
+	"teamkb/internal/store"
+)
+
+type fakeSearcher map[string]retrieval.Response
+
+func (f fakeSearcher) Search(_ context.Context, _ domain.Principal, req retrieval.Request) (retrieval.Response, error) {
+	return f[req.Query], nil
+}
+
+func resp(ids ...string) retrieval.Response {
+	var r retrieval.Response
+	for _, id := range ids {
+		r.Results = append(r.Results, retrieval.Result{Document: store.DocumentRecord{ID: id}, Sections: []retrieval.SectionResult{{Anchor: "a"}}})
+	}
+	r.Count = len(r.Results)
+	return r
+}
+
+func TestRunMetrics(t *testing.T) {
+	cases := []Case{
+		{ID: "q1", Query: "first", Bucket: "exact", Gold: []Gold{{DocID: "d1", Anchor: "a"}}},
+		{ID: "q2", Query: "second", Bucket: "fuzzy", Gold: []Gold{{DocID: "d2"}}},
+		{ID: "q3", Query: "leak", Bucket: "permission", Gold: []Gold{{DocID: "d3"}}, MustNotReturn: []string{"secret"}},
+		{ID: "q4", Query: "none", Bucket: "no_answer"},
+	}
+	s := fakeSearcher{
+		"first":  resp("d1", "x"),
+		"second": resp("x", "d2"),
+		"leak":   resp("secret"),
+		"none":   resp("something"),
+	}
+	rep, err := Run(context.Background(), s, domain.Principal{}, cases, 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	byID := map[string]CaseResult{}
+	for _, c := range rep.Cases {
+		byID[c.ID] = c
+	}
+	if !byID["q1"].Hit || byID["q1"].MRR != 1 || byID["q1"].Recall != 1 || byID["q1"].NDCG != 1 {
+		t.Fatalf("q1 metrics wrong: %+v", byID["q1"])
+	}
+	if byID["q2"].MRR != 0.5 || byID["q2"].Recall != 1 {
+		t.Fatalf("q2 metrics wrong: %+v", byID["q2"])
+	}
+	if !byID["q3"].Leak || len(byID["q3"].LeakedDocs) != 1 {
+		t.Fatalf("q3 leak not detected: %+v", byID["q3"])
+	}
+	if !byID["q4"].NoAnswer || byID["q4"].NoAnswerCorrect {
+		t.Fatalf("q4 no-answer should be false-positive: %+v", byID["q4"])
+	}
+	if rep.Overall.LeakCount != 1 {
+		t.Fatalf("overall leak count = %d", rep.Overall.LeakCount)
+	}
+	if rep.Overall.Answerable != 3 || rep.Overall.HitRate < 0.66 || rep.Overall.HitRate > 0.67 {
+		t.Fatalf("no-answer must not dilute hit rate: %+v", rep.Overall)
+	}
+	if rep.Buckets["exact"].HitRate != 1 || rep.Buckets["fuzzy"].NDCG <= 0 {
+		t.Fatalf("bucket metrics wrong: %+v", rep.Buckets)
+	}
+}
+
+func TestLoadJSONLValidation(t *testing.T) {
+	input := `{"id":"1","query":"q","bucket":"exact","gold":[{"doc_id":"d"}]}` + "\n\n"
+	cases, err := LoadJSONL(strings.NewReader(input))
+	if err != nil || len(cases) != 1 || cases[0].ID != "1" {
+		t.Fatalf("load: %+v err=%v", cases, err)
+	}
+	if _, err := LoadJSONL(strings.NewReader(`{"id":"1","query":"q","bucket":"exact"}`)); err == nil {
+		t.Fatal("empty gold for non-no_answer must be rejected")
+	}
+}

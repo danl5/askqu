@@ -1,0 +1,6 @@
+.git
+.cache
+.tmp
+web/node_modules
+*.log
+loadtest/results

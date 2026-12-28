@@ -1,0 +1,20 @@
+{
+  "target_qps": 100,
+  "concurrency": 20,
+  "duration_seconds": 10,
+  "requests": 359,
+  "successes": 359,
+  "non_2xx": 0,
+  "errors": 0,
+  "achieved_qps": 34.30770603040717,
+  "success_qps": 34.30770603040717,
+  "p50_ms": 481.739,
+  "p90_ms": 495.62,
+  "p95_ms": 1432.406,
+  "p99_ms": 2028.163,
+  "max_ms": 2098.298,
+  "status_codes": {
+    "200": 359
+  },
+  "query_count": 8
+}

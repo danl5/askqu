@@ -1,0 +1,203 @@
+# Team Knowledge Base
+
+“团队大脑”第一阶段：一个可被不同 Agent 和团队成员共同使用、权限可信、由 owner 治理的共享知识库。
+
+完整设计见 [docs/team-knowledge-base-design.md](docs/team-knowledge-base-design.md)（v0.4，已吸收三轮评审）。
+最新验收结论见 [docs/mvp-acceptance.md](docs/mvp-acceptance.md)；负载测试数据见 [loadtest/README.md](loadtest/README.md)。
+
+## 当前状态
+
+设计已取消所有阻塞性问题，进入 Phase 0/1 实现。已完成的第一批基础内核：
+
+- Go 项目骨架；
+- 领域模型与授权求值：`source ACL ∩ KB policy`、`restricted` 覆盖默认 ACL、fail-closed、admin superuser、draft 可见性（`internal/domain`）；
+- 精确 token 提取与 RRF 融合、按文档聚合（`internal/search`）；
+- PostgreSQL schema migration：`0001_init.sql`（文档/版本/ACL/owner、KBGroup、全文 GIN、audit、outbox）与独立的 `0002_embeddings.sql`（pgvector HNSW）；
+- 存储层：migration runner、身份/KBGroup 解析、ACL 读取与 `AuthorizeGet`、原生文档 draft/发布、可见性更新、审计与 outbox 写入（`internal/store`）。
+- HTTP API server（`internal/httpapi`，`cmd/kb`）：dev auth、`GET /api/me`、文档列表/详情、KB 原生文档创建、发布、文档级可见性更新。
+- 检索链路：Markdown heading-aware chunker、索引重建（原子替换 chunks + embeddings）、PostgreSQL 全文检索、pgvector dense 检索、RRF 融合、`GET/POST /api/search`。
+- GitHub connector：只读 GitHub REST API + tarball 导入 Markdown/MDX；frontmatter seed 元数据；首次/更新/删除/游标语义；source ACL 快照（`allow_all` 或 `reader_group`）；启动时同步并每 30 分钟 reconcile。
+- MCP server（`internal/mcpserver`）：Streamable HTTP，端点 `/mcp`；工具 `kb_search`、`kb_outline`、`kb_read`、`kb_list`；每次调用按 HTTP 身份求值 ACL，只读。
+- Web UI（`web/`，React + TypeScript + Vite）：搜索、文档列表、文档详情、新建/编辑 KB 原生文档、发布、可见性、标签/领域/受众/适用范围、开发身份切换；生产构建内嵌进 Go 二进制。
+- Glean 基础兜底：本地 0 结果时使用 Glean Client API 搜索；用户级身份通过 `X-Glean-ActAs`；结果标记为外部来源、不写本地索引。
+- 评测 harness：`cmd/kbeval` + `internal/eval`，按 bucket 统计 Hit/Recall/MRR/nDCG/section hit/leak/no-answer，并支持权限泄漏门禁。
+- 本地语义检索：`tools/embed_server.py` 运行真实 `BAAI/bge-m3`（1024 维，归一化）；Go `HTTPEmbedder` 调用内部 embedding 服务；pgvector HNSW + 两通道 RRF 已实际验证。
+
+尚未实现：Okta OIDC / 标准 MCP OAuth 动态客户端流程（目前有 dev header 身份 + per-user personal access token）、100 QPS / 20 并发负载验证、完整自动化 E2E 回归。
+
+## 本地运行
+
+```bash
+KB_DATABASE_URL="postgres://postgres@localhost:5432/kb?sslmode=disable" \
+KB_DEV_AUTH=1 KB_ADDR=127.0.0.1:8080 go run ./cmd/kb
+
+curl -H 'X-KB-Dev-User: alice' http://127.0.0.1:8080/api/me
+curl -H 'X-KB-Dev-User: alice' http://127.0.0.1:8080/api/docs
+```
+
+开发身份 `X-KB-Dev-User` 只有在 `KB_DEV_AUTH=1` 时才生效，生产必须接 Okta OIDC。
+浏览器打开 `http://127.0.0.1:8080/`，在开发身份页输入用户名。当前 API：`GET /healthz`、`GET /api/me`、`GET /api/docs`、`POST /api/docs`、`GET /api/docs/{id}`、`PATCH /api/docs/{id}`、`POST /api/docs/{id}/publish`、`PUT /api/docs/{id}/visibility`、`POST /api/docs/{id}/owner`、`POST /api/docs/{id}/status`、`GET /api/groups`、`GET/POST /api/tokens`、`DELETE /api/tokens/{id}`、`GET/POST /api/search`。
+
+### 用户级访问令牌（API / MCP）
+
+用已登录的开发身份创建个人令牌（raw token 只在创建响应中出现一次，数据库只存 SHA-256）：
+
+```bash
+curl -X POST http://127.0.0.1:8080/api/tokens \
+  -H 'X-KB-Dev-User: alice' -H 'Content-Type: application/json' \
+  -d '{"name":"mcp-laptop","expires_in_days":30}'
+
+curl -H 'Authorization: Bearer kb_…' http://127.0.0.1:8080/api/me
+curl -H 'Authorization: Bearer kb_…' http://127.0.0.1:8080/api/tokens
+```
+
+- 同一 token 可用于 REST API 和 MCP `/mcp` 的 `Authorization: Bearer` 头；权限按 token 用户的当前 `KBGroup` 每次请求重新求值。
+- UI 登录页也支持粘贴访问令牌；`DELETE /api/tokens/{id}` 可撤销。过期/撤销/错误 token 一律 401。
+- 这替代了“所有个人 Agent 共用一个 Token”的风险；Okta OIDC / 标准 OAuth 流程仍留待后续。
+
+生产/K8s 没有 `KB_DEV_AUTH` 时，用一次性运维命令创建首位管理员和 Token：
+
+```bash
+KB_DATABASE_URL=... go run ./cmd/kbadmin \
+  -user admin -email admin@example.com -admin -groups compute,storage \
+  -token-name bootstrap -token-days 30
+
+# 之后管理员可用 Bearer Token 创建用户与其 Token：
+# POST /api/admin/users               {"id":"alice","email":"...","groups":["compute"]}
+# POST /api/admin/users/alice/tokens  {"name":"agent-laptop"}
+```
+
+容器镜像与 Kubernetes 最小单副本部署见 `Dockerfile`、`Dockerfile.embed`、`deploy/k8s/README.md`
+（API 1 副本、embedding 1 副本、PVC 缓存 BGE-M3；生产不要设 `KB_DEV_AUTH`）。
+
+### 构建 Web UI
+
+```bash
+cd web
+npm install
+npm run build
+cd ..
+go run ./cmd/kb
+```
+
+Web UI 的构建产物在 `web/dist`，由 `web/embed.go` 嵌入 Go 服务；路由型 URL（如 `/docs/{id}`）会回退到 `index.html`。
+
+搜索使用 `q` / JSON `{"query":"...", "limit":8}`。目前本地 PostgreSQL 未安装 pgvector 时 `KB_EMBEDDING_MODE` 留空即可使用 lexical-only 检索；设置 `KB_EMBEDDING_MODE=hash` 会启用仅用于开发的 hashing 向量（需要先应用 `0002_embeddings.sql`），不代表真实语义质量。
+
+### 本地语义检索（BGE-M3 + pgvector）
+
+```bash
+# one-time (workspace-local Python packages; model cache stays in .cache/hf)
+python3 -m pip install --target .cache/py sentence-transformers
+
+PYTHONPATH=.cache/py HF_HOME=.cache/hf TOKENIZERS_PARALLELISM=false \
+  python3 tools/embed_server.py --model BAAI/bge-m3 --port 8090
+```
+
+另一个终端启动服务并启用 HTTP embedding：
+
+```bash
+KB_DATABASE_URL="postgres://postgres@localhost:5432/kb?sslmode=disable" \
+KB_DEV_AUTH=1 \
+KB_EMBEDDING_MODE=http \
+KB_EMBEDDING_URL=http://127.0.0.1:8090/embed \
+KB_EMBEDDING_MODEL=BAAI/bge-m3 \
+KB_EMBEDDING_DIM=1024 \
+go run ./cmd/kb
+```
+
+需要 PostgreSQL 安装 `pgvector` 扩展（0002 迁移建立 HNSW 索引）。模型第一次运行从 HuggingFace 下载到 `HF_HOME`，之后可预下载/离线部署。本地 `tools/embed_server.py` 只在进程内推理，不调用外部 embedding API。首次运行模型加载可能需要几十秒。
+
+### GitHub 导入配置
+
+```bash
+KB_GITHUB_TOKEN=<read-only token> \
+KB_GITHUB_REPOS_JSON='[
+  {"owner":"acme","repo":"compute","owner_group":"compute","space_name":"compute","domain":"compute"},
+  {"owner":"acme","repo":"storage","owner_group":"storage","space_name":"storage","domain":"storage"}
+]' \
+go run ./cmd/kb
+```
+
+- `owner_group` 必填，是导入文档的初始 owner（`KBGroup`）；`default_group` 默认 `all-employees`。
+- `reader_group` 可选：设置后源 ACL 只允许该 `KBGroup`；不设置则按题设的 pilot 假设 `allow_all`（源 repo 对全公司可读）。repo 有独立访问限制时应设置它。
+- `include` / `exclude` 是路径前缀数组；`branch` 省略时取默认分支。
+- 每 30 分钟巡检；可用 `KB_GITHUB_SYNC_INTERVAL` 改时长（Go duration）。同 commit 跳过；内容更新写新版本并重索引；源文件消失标 `source_deleted` 并移除 chunks。
+
+### MCP 接入
+
+MCP 端点：`http://<kb-host>:8080/mcp`（Streamable HTTP）。
+
+开发模式（`KB_DEV_AUTH=1`）下客户端需发送 `X-KB-Dev-User: <id>`；当前返回 401 否则拒绝。生产环境的 Okta OIDC / OAuth Resource Server 接入尚未实现，不能直接把这个 dev 身份头暴露到不受信任网络。
+
+工具：
+
+- `kb_search` → 文档级结果 + 章节 anchor + match reason；
+- `kb_outline(doc_id)` → 章节目录、heading path、token 数；
+- `kb_read(doc_id, anchor)` → 指定章节正文与 source/version；
+- `kb_list(doc_type?, domain?, space?)` → 浏览可见文档。
+
+每次工具调用都从请求头解析具体 principal，再走同一套 ACL 求值；没有共享超级 Token。
+
+### Glean 兜底（基础版）
+
+```bash
+KB_GLEAN_API_BASE="https://your-instance-be.glean.com" \
+KB_GLEAN_TOKEN="<glean token>" \
+go run ./cmd/kb
+```
+
+- 默认按 global token + `X-Glean-ActAs: <当前用户邮箱>` 调用普通 `POST /rest/api/v1/search`（绝不用 admin search）；`KB_GLEAN_GLOBAL_TOKEN=0` 时可使用 user-scoped token。
+- 触发条件：本地知识库返回 0 个结果；或在 UI/API 搜索时显式带 `glean=1`。低相关分数阈值尚未自动放开，需先用评测集校准。
+- 外部结果在搜索响应 `fallback.results` 中返回，UI 显示为“Glean 外部结果”，不进入本地索引、不参与本地 ACL 模型；Glean 自己按代表用户身份过滤权限。
+- Glean 超时/失败不影响本地检索。
+
+### 评测
+
+```bash
+KB_DATABASE_URL="postgres://postgres@localhost:5432/kb?sslmode=disable" \
+go run ./cmd/kbeval -queries eval/queries.jsonl -user alice -k 10 -json eval/report.json
+```
+
+JSONL 字段、分桶与标注规范见 `eval/README.md`；示例模板见 `eval/queries.example.jsonl`。`must_not_return` 命中默认导致非零退出（权限门禁）。
+
+### 负载测试
+
+```bash
+KB_LOAD_TOKEN=kb_… go run ./cmd/kbload -base http://127.0.0.1:8080 \
+  -qps 100 -concurrency 20 -duration 15s -json load-report.json
+```
+
+2026-12-28 的 201 篇 / 802 chunks 实测：词法-only 达到 98.7 QPS（p95 35ms）；完整 BGE-M3 hybrid 在单机 MPS + dynamic batching 下约 53 QPS（p95 843ms），加入有界 query-vector cache 后，重复查询组合的热缓存可达 98.0 QPS（p95 47ms）。任意新查询的冷路径仍需 GPU 或水平扩展 embedding worker。详见 `loadtest/README.md`。
+
+## 目录
+
+```
+docs/                 详细设计文档
+internal/domain/      核心领域类型与 ACL 求值
+internal/search/      精确查找/RRF 等确定性检索组件
+migrations/           PostgreSQL schema
+```
+
+## 测试
+
+```bash
+GOCACHE=$PWD/.cache/go-build go test ./...
+```
+
+PostgreSQL 集成测试（会重置测试库的 public schema，只能指向一次性测试库）：
+
+```bash
+KB_TEST_DATABASE_URL="postgres://postgres@localhost:5432/kb_test?sslmode=disable" \
+KB_TEST_RESET_SCHEMA=1 go test ./internal/store
+```
+
+本地没有 pgvector 时，集成测试只应用 `0001_init.sql`；`0002_embeddings.sql` 需在安装 pgvector 的 PostgreSQL 上验证。
+
+## 下一步（Phase 0/1）
+
+1. 补评测集和仓库配置；
+2. GitHub 读取 connector（GitHub App）+ 文档版本/outbox；
+3. 原生文档写入 API 与 UI；
+4. 本地 embedding/检索服务（PostgreSQL + pgvector + FTS）；
+5. MCP server（OAuth / 用户身份）与基础 Glean 兜底。

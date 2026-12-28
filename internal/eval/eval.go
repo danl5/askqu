@@ -1,0 +1,316 @@
+// Package eval implements the small, dependency-free golden-query evaluation
+// harness for retrieval. It measures per-bucket hit/recall/MRR/nDCG, section
+// accuracy, permission leaks and no-answer behavior.
+package eval
+
+import (
+	"bufio"
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"math"
+	"sort"
+	"strings"
+
+	"teamkb/internal/domain"
+	"teamkb/internal/retrieval"
+)
+
+type Gold struct {
+	DocID  string   `json:"doc_id"`
+	Anchor string   `json:"anchor,omitempty"`
+	Facts  []string `json:"facts,omitempty"`
+}
+
+type Case struct {
+	ID             string   `json:"id"`
+	Query          string   `json:"query"`
+	Bucket         string   `json:"bucket"`
+	Gold           []Gold   `json:"gold,omitempty"`
+	AcceptableDocs []string `json:"acceptable_docs,omitempty"`
+	MustNotReturn  []string `json:"must_not_return,omitempty"`
+	Notes          string   `json:"notes,omitempty"`
+}
+
+func (c Case) validate() error {
+	if strings.TrimSpace(c.ID) == "" || strings.TrimSpace(c.Query) == "" {
+		return fmt.Errorf("case needs id and query")
+	}
+	if strings.TrimSpace(c.Bucket) == "" {
+		return fmt.Errorf("case %s needs bucket", c.ID)
+	}
+	if len(c.Gold) == 0 && c.Bucket != "no_answer" && len(c.AcceptableDocs) == 0 {
+		return fmt.Errorf("case %s has no gold docs (bucket %s)", c.ID, c.Bucket)
+	}
+	return nil
+}
+
+func LoadJSONL(r io.Reader) ([]Case, error) {
+	sc := bufio.NewScanner(r)
+	sc.Buffer(make([]byte, 64*1024), 4*1024*1024)
+	var out []Case
+	line := 0
+	for sc.Scan() {
+		line++
+		text := strings.TrimSpace(sc.Text())
+		if text == "" || strings.HasPrefix(text, "#") {
+			continue
+		}
+		var c Case
+		if err := json.Unmarshal([]byte(text), &c); err != nil {
+			return nil, fmt.Errorf("line %d: %w", line, err)
+		}
+		if err := c.validate(); err != nil {
+			return nil, fmt.Errorf("line %d: %w", line, err)
+		}
+		out = append(out, c)
+	}
+	return out, sc.Err()
+}
+
+type Searcher interface {
+	Search(context.Context, domain.Principal, retrieval.Request) (retrieval.Response, error)
+}
+
+type CaseResult struct {
+	ID              string   `json:"id"`
+	Bucket          string   `json:"bucket"`
+	Query           string   `json:"query"`
+	ReturnedDocIDs  []string `json:"returned_doc_ids"`
+	Hit             bool     `json:"hit"`
+	Recall          float64  `json:"recall"`
+	MRR             float64  `json:"mrr"`
+	NDCG            float64  `json:"ndcg"`
+	SectionHit      bool     `json:"section_hit,omitempty"`
+	SectionChecked  bool     `json:"section_checked,omitempty"`
+	NoAnswer        bool     `json:"no_answer,omitempty"`
+	NoAnswerCorrect bool     `json:"no_answer_correct,omitempty"`
+	Leak            bool     `json:"leak,omitempty"`
+	LeakedDocs      []string `json:"leaked_docs,omitempty"`
+	Error           string   `json:"error,omitempty"`
+}
+
+type Summary struct {
+	Cases               int     `json:"cases"`
+	Answerable          int     `json:"answerable_cases"`
+	HitRate             float64 `json:"hit_rate"`
+	MeanRecall          float64 `json:"mean_recall"`
+	MRR                 float64 `json:"mrr"`
+	NDCG                float64 `json:"ndcg"`
+	SectionHitRate      float64 `json:"section_hit_rate"`
+	SectionChecked      int     `json:"section_checked"`
+	LeakCount           int     `json:"leak_count"`
+	NoAnswerCases       int     `json:"no_answer_cases"`
+	NoAnswerCorrectRate float64 `json:"no_answer_correct_rate,omitempty"`
+}
+
+type Report struct {
+	K       int                `json:"k"`
+	Total   int                `json:"total"`
+	Overall Summary            `json:"overall"`
+	Buckets map[string]Summary `json:"buckets"`
+	Cases   []CaseResult       `json:"cases"`
+}
+
+type agg struct {
+	cases, answerable, hits, leaks, noAnswer, noAnswerCorrect int
+	sectionChecked, sectionHits                               int
+	recallSum, mrrSum, ndcgSum                                float64
+}
+
+func (a *agg) add(r CaseResult) {
+	a.cases++
+	if !r.NoAnswer {
+		a.answerable++
+		if r.Hit {
+			a.hits++
+		}
+		a.recallSum += r.Recall
+		a.mrrSum += r.MRR
+		a.ndcgSum += r.NDCG
+	}
+	if r.Leak {
+		a.leaks++
+	}
+	if r.NoAnswer {
+		a.noAnswer++
+		if r.NoAnswerCorrect {
+			a.noAnswerCorrect++
+		}
+	}
+	if r.SectionChecked {
+		a.sectionChecked++
+		if r.SectionHit {
+			a.sectionHits++
+		}
+	}
+}
+
+func (a agg) summary() Summary {
+	s := Summary{
+		Cases: a.cases, Answerable: a.answerable, LeakCount: a.leaks, SectionChecked: a.sectionChecked,
+		NoAnswerCases: a.noAnswer,
+	}
+	if a.answerable > 0 {
+		s.HitRate = float64(a.hits) / float64(a.answerable)
+		s.MeanRecall = a.recallSum / float64(a.answerable)
+		s.MRR = a.mrrSum / float64(a.answerable)
+		s.NDCG = a.ndcgSum / float64(a.answerable)
+	}
+	if a.sectionChecked > 0 {
+		s.SectionHitRate = float64(a.sectionHits) / float64(a.sectionChecked)
+	}
+	if a.noAnswer > 0 {
+		s.NoAnswerCorrectRate = float64(a.noAnswerCorrect) / float64(a.noAnswer)
+	}
+	return s
+}
+
+// Run executes all cases with the same principal and returns a JSON-friendly
+// report. A non-nil error only means the search backend failed; per-case
+// tool errors are recorded in CaseResult.Error.
+func Run(ctx context.Context, searcher Searcher, p domain.Principal, cases []Case, k int) (Report, error) {
+	if k <= 0 {
+		k = 10
+	}
+	rep := Report{K: k, Total: len(cases), Buckets: make(map[string]Summary)}
+	overall := agg{}
+	buckets := make(map[string]*agg)
+	for _, c := range cases {
+		if err := c.validate(); err != nil {
+			return rep, err
+		}
+		res, err := searcher.Search(ctx, p, retrieval.Request{Query: c.Query, Limit: k})
+		if err != nil {
+			rep.Cases = append(rep.Cases, CaseResult{ID: c.ID, Bucket: c.Bucket, Query: c.Query, Error: err.Error()})
+			continue
+		}
+		cr := scoreCase(c, res, k)
+		rep.Cases = append(rep.Cases, cr)
+		overall.add(cr)
+		if buckets[c.Bucket] == nil {
+			buckets[c.Bucket] = &agg{}
+		}
+		buckets[c.Bucket].add(cr)
+	}
+	rep.Overall = overall.summary()
+	for name, a := range buckets {
+		rep.Buckets[name] = a.summary()
+	}
+	return rep, nil
+}
+
+func scoreCase(c Case, res retrieval.Response, k int) CaseResult {
+	if k > len(res.Results) {
+		k = len(res.Results)
+	}
+	docIDs := make([]string, 0, k)
+	seen := map[string]bool{}
+	for i := 0; i < k; i++ {
+		id := res.Results[i].Document.ID
+		if !seen[id] {
+			seen[id] = true
+			docIDs = append(docIDs, id)
+		}
+	}
+	r := CaseResult{ID: c.ID, Bucket: c.Bucket, Query: c.Query, ReturnedDocIDs: docIDs}
+	rel := map[string]bool{}
+	for _, g := range c.Gold {
+		if g.DocID != "" {
+			rel[g.DocID] = true
+		}
+	}
+	for _, d := range c.AcceptableDocs {
+		rel[d] = true
+	}
+	if len(rel) == 0 {
+		r.NoAnswer = true
+		r.NoAnswerCorrect = len(docIDs) == 0
+	}
+
+	for i, id := range docIDs {
+		if rel[id] && r.MRR == 0 {
+			r.MRR = 1.0 / float64(i+1)
+		}
+	}
+	found := 0
+	for id := range rel {
+		if seen[id] {
+			found++
+		}
+	}
+	if len(rel) > 0 {
+		r.Hit = found > 0
+		r.Recall = float64(found) / float64(len(rel))
+		// Binary nDCG@k against the relevant document set.
+		var dcg float64
+		for i := 0; i < k; i++ {
+			if rel[docIDs[i]] {
+				dcg += 1 / math.Log2(float64(i+2))
+			}
+		}
+		ideal := len(rel)
+		if ideal > k {
+			ideal = k
+		}
+		var idcg float64
+		for i := 0; i < ideal; i++ {
+			idcg += 1 / math.Log2(float64(i+2))
+		}
+		if idcg > 0 {
+			r.NDCG = dcg / idcg
+		}
+	}
+	// Section-level accuracy is checked only when the annotation gives an
+	// explicit anchor (otherwise "correct doc" is the only claim made).
+	goldAnchors := map[string]map[string]bool{}
+	for _, g := range c.Gold {
+		if g.Anchor == "" {
+			continue
+		}
+		if goldAnchors[g.DocID] == nil {
+			goldAnchors[g.DocID] = map[string]bool{}
+		}
+		goldAnchors[g.DocID][g.Anchor] = true
+	}
+	if len(goldAnchors) > 0 {
+		r.SectionChecked = true
+		for i := 0; i < k && i < len(res.Results); i++ {
+			id := res.Results[i].Document.ID
+			if goldAnchors[id] == nil {
+				continue
+			}
+			for _, s := range res.Results[i].Sections {
+				if goldAnchors[id][s.Anchor] {
+					r.SectionHit = true
+				}
+			}
+		}
+	}
+	for _, id := range c.MustNotReturn {
+		if seen[id] {
+			r.Leak = true
+			r.LeakedDocs = append(r.LeakedDocs, id)
+		}
+	}
+	return r
+}
+
+// FormatSummary renders a compact human-readable report for CLI output.
+func (r Report) FormatSummary() string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "k=%d cases=%d hit=%.3f recall=%.3f mrr=%.3f ndcg=%.3f leaks=%d\n",
+		r.K, r.Total, r.Overall.HitRate, r.Overall.MeanRecall, r.Overall.MRR, r.Overall.NDCG, r.Overall.LeakCount)
+	names := make([]string, 0, len(r.Buckets))
+	for n := range r.Buckets {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	for _, n := range names {
+		s := r.Buckets[n]
+		fmt.Fprintf(&b, "  %-12s n=%-3d hit=%.3f recall=%.3f mrr=%.3f ndcg=%.3f section=%.3f leaks=%d no_answer=%.3f\n",
+			n, s.Cases, s.HitRate, s.MeanRecall, s.MRR, s.NDCG, s.SectionHitRate, s.LeakCount, s.NoAnswerCorrectRate)
+	}
+	return b.String()
+}

@@ -1,0 +1,299 @@
+// Package retrieval orchestrates the two-channel search:
+//
+//	authorize candidates → lexical search + dense search → RRF → document groups
+//
+// Both channels use the same allowed-document set and the same ACL decision;
+// no raw score from one channel is compared with the other channel's score.
+package retrieval
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+	"sync"
+
+	"teamkb/internal/domain"
+	"teamkb/internal/embedding"
+	"teamkb/internal/glean"
+	"teamkb/internal/search"
+	"teamkb/internal/store"
+)
+
+type Service struct {
+	Store    *store.Store
+	Embedder embedding.Embedder // nil means lexical-only (dev fallback)
+	Glean    *glean.Client      // nil means external fallback is not configured
+
+	cacheMu    sync.Mutex
+	queryCache map[string][]float32
+	cacheOrder []string
+}
+
+type Request struct {
+	Query      string
+	Limit      int
+	ForceGlean bool
+}
+
+type SectionResult struct {
+	Anchor      string   `json:"anchor"`
+	HeadingPath []string `json:"heading_path"`
+	Snippet     string   `json:"snippet"`
+	MatchReason string   `json:"match_reason"`
+}
+
+type Result struct {
+	Document    store.DocumentRecord `json:"document"`
+	Sections    []SectionResult      `json:"sections"`
+	MatchReason string               `json:"match_reason"`
+	RRFScore    float64              `json:"-"`
+}
+
+type Response struct {
+	Results  []Result      `json:"results"`
+	Count    int           `json:"count"`
+	Channels []string      `json:"channels"`
+	Degraded bool          `json:"degraded,omitempty"`
+	Fallback *FallbackInfo `json:"fallback,omitempty"`
+}
+
+// FallbackInfo reports the optional external fallback. Results from a
+// provider are never mixed into local results or the local ACL model.
+type FallbackInfo struct {
+	Provider  string         `json:"provider"`
+	Available bool           `json:"available"`
+	Triggered bool           `json:"triggered"`
+	Reason    string         `json:"reason,omitempty"`
+	Results   []glean.Result `json:"results,omitempty"`
+	Error     string         `json:"error,omitempty"`
+}
+
+func (s *Service) Search(ctx context.Context, p domain.Principal, req Request) (Response, error) {
+	var resp Response
+	q := strings.TrimSpace(req.Query)
+	if q == "" {
+		return resp, errors.New("query is required")
+	}
+	limit := req.Limit
+	if limit <= 0 {
+		limit = 8
+	}
+	if limit > 50 {
+		limit = 50
+	}
+	allowed, err := s.Store.SearchableDocIDs(ctx, p)
+	if err != nil {
+		return resp, fmt.Errorf("authorize search candidates: %w", err)
+	}
+	if len(allowed) == 0 {
+		resp.Results = []Result{}
+		s.attachFallback(ctx, p, q, req, &resp)
+		return resp, nil
+	}
+
+	lex, err := s.Store.SearchLexical(ctx, q, allowed, 40)
+	if err != nil {
+		return resp, err
+	}
+	resp.Channels = append(resp.Channels, "lexical")
+	chunkToDoc := make(map[string]string, len(lex))
+	hitByChunk := make(map[string]store.SearchHit, len(lex))
+	lexIDs := make([]string, 0, len(lex))
+	for _, h := range lex {
+		chunkToDoc[h.ChunkID] = h.DocID
+		hitByChunk[h.ChunkID] = h
+		lexIDs = append(lexIDs, h.ChunkID)
+	}
+	lists := []search.RankedList{{Name: "lexical", IDs: lexIDs}}
+
+	if s.Embedder != nil {
+		vec, eerr := s.embedQueryCached(ctx, q)
+		if eerr == nil && len(vec) == s.Embedder.Dimension() {
+			dense, derr := s.Store.SearchDense(ctx, vec, s.Embedder.Model(), allowed, 40)
+			if derr != nil {
+				// Dense failures should not make the lexical result unusable.
+				resp.Degraded = true
+			} else {
+				resp.Channels = append(resp.Channels, "dense")
+				denseIDs := make([]string, 0, len(dense))
+				for _, h := range dense {
+					chunkToDoc[h.ChunkID] = h.DocID
+					hitByChunk[h.ChunkID] = h
+					denseIDs = append(denseIDs, h.ChunkID)
+				}
+				lists = append(lists, search.RankedList{Name: "dense", IDs: denseIDs})
+			}
+		} else if eerr != nil {
+			resp.Degraded = true
+		}
+	} else {
+		resp.Degraded = true // dense disabled: lexical-only result is explicit
+	}
+
+	fused := search.RRF(lists, 60)
+	groups := search.GroupByDocument(fused, chunkToDoc, 2)
+
+	exactTerms := search.ExtractExactTerms(q)
+	for _, g := range groups {
+		if len(resp.Results) >= limit {
+			break
+		}
+		rec, err := s.Store.GetDocument(ctx, g.DocID)
+		if err != nil {
+			continue
+		}
+		// Defense-in-depth: re-evaluate current policy for the returned doc.
+		access, src, err := s.Store.GetDocumentAccess(ctx, g.DocID)
+		if err != nil {
+			continue
+		}
+		if !domain.EvaluateRead(p, access, src).Allowed {
+			continue
+		}
+		res := Result{Document: rec, RRFScore: g.TopScore}
+		var reasons []string
+		for _, chunkID := range g.ChunkIDs {
+			h := hitByChunk[chunkID]
+			f, _ := fusedByID(fused, chunkID)
+			_, hasLex := f.Ranks["lexical"]
+			_, hasDense := f.Ranks["dense"]
+			reason := "semantic"
+			if hasLex && hasDense {
+				reason = "both"
+			} else if hasLex {
+				reason = "exact"
+			}
+			if len(exactTerms) > 0 {
+				low := strings.ToLower(h.Snippet)
+				for _, t := range exactTerms {
+					if strings.Contains(low, t) {
+						reason = "both"
+						if !hasDense {
+							reason = "exact"
+						}
+						break
+					}
+				}
+			}
+			res.Sections = append(res.Sections, SectionResult{
+				Anchor: h.Anchor, HeadingPath: h.HeadingPath, Snippet: h.Snippet, MatchReason: reason,
+			})
+			reasons = append(reasons, reason)
+		}
+		res.MatchReason = mergeReasons(reasons)
+		resp.Results = append(resp.Results, res)
+	}
+	resp.Count = len(resp.Results)
+	if resp.Results == nil {
+		resp.Results = []Result{}
+	}
+	s.attachFallback(ctx, p, q, req, &resp)
+	return resp, nil
+}
+
+// embedQueryCached avoids paying for the same query embedding on every repeat
+// (a common agent pattern). Only the query vector is cached; search results
+// are never cached because authorization must be evaluated per principal.
+// The cache is bounded and in-process.
+func (s *Service) embedQueryCached(ctx context.Context, query string) ([]float32, error) {
+	const maxCache = 256
+	key := s.Embedder.Model() + "\x00" + query
+	s.cacheMu.Lock()
+	if vec, ok := s.queryCache[key]; ok {
+		s.cacheMu.Unlock()
+		return vec, nil
+	}
+	s.cacheMu.Unlock()
+	vecs, err := s.Embedder.Embed(ctx, []string{query})
+	if err != nil {
+		return nil, err
+	}
+	if len(vecs) != 1 {
+		return nil, fmt.Errorf("embedder returned %d vectors for one query", len(vecs))
+	}
+	s.cacheMu.Lock()
+	defer s.cacheMu.Unlock()
+	if s.queryCache == nil {
+		s.queryCache = make(map[string][]float32)
+	}
+	if len(s.cacheOrder) >= maxCache {
+		old := s.cacheOrder[0]
+		s.cacheOrder = s.cacheOrder[1:]
+		delete(s.queryCache, old)
+	}
+	s.queryCache[key] = vecs[0]
+	s.cacheOrder = append(s.cacheOrder, key)
+	return vecs[0], nil
+}
+
+// attachFallback implements the basic Glean fallback: only when the local
+// result set is empty, or when the caller explicitly forces an external
+// search. A "low relevance" threshold is intentionally not hard-coded here;
+// it must be calibrated on the annotated evaluation set before automatic
+// low-score fallback is enabled.
+func (s *Service) attachFallback(ctx context.Context, p domain.Principal, q string, req Request, resp *Response) {
+	if s.Glean == nil {
+		return
+	}
+	fb := &FallbackInfo{Provider: "glean", Available: true}
+	if len(resp.Results) > 0 && !req.ForceGlean {
+		fb.Reason = "local_results_found"
+		resp.Fallback = fb
+		return
+	}
+	fb.Triggered = true
+	if len(resp.Results) == 0 {
+		fb.Reason = "no_local_results"
+	} else {
+		fb.Reason = "forced"
+	}
+	if strings.TrimSpace(p.Email) == "" {
+		fb.Error = "user email unavailable"
+		resp.Fallback = fb
+		return
+	}
+	results, err := s.Glean.Search(ctx, p.Email, q, 5)
+	if err != nil {
+		// Never fail the local search because an optional external service is
+		// down. Do not echo upstream bodies/credentials to the client.
+		fb.Error = "external search unavailable"
+		resp.Fallback = fb
+		return
+	}
+	fb.Results = results
+	resp.Fallback = fb
+}
+
+func fusedByID(fused []search.FusedHit, id string) (search.FusedHit, bool) {
+	for _, f := range fused {
+		if f.ID == id {
+			return f, true
+		}
+	}
+	return search.FusedHit{}, false
+}
+
+func mergeReasons(reasons []string) string {
+	if len(reasons) == 0 {
+		return "semantic"
+	}
+	hasBoth, hasExact, hasSemantic := false, false, false
+	for _, r := range reasons {
+		switch r {
+		case "both":
+			hasBoth = true
+		case "exact":
+			hasExact = true
+		case "semantic":
+			hasSemantic = true
+		}
+	}
+	if hasBoth || (hasExact && hasSemantic) {
+		return "both"
+	}
+	if hasExact {
+		return "exact"
+	}
+	return "semantic"
+}

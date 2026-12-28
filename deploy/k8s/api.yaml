@@ -1,0 +1,81 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kb-config
+data:
+  KB_ADDR: ":8080"
+  KB_EMBEDDING_MODE: "http"
+  KB_EMBEDDING_URL: "http://kb-embedding:8090/embed"
+  KB_EMBEDDING_MODEL: "BAAI/bge-m3"
+  KB_EMBEDDING_DIM: "1024"
+  # Fill in your two GitHub repos; owner_group must be an existing/created KBGroup name.
+  # KB_GITHUB_REPOS_JSON: |
+  #   [{"owner":"YOUR_ORG","repo":"compute","owner_group":"compute","space_name":"compute","domain":"compute"}]
+  # KB_GLEAN_API_BASE: ""
+  # KB_GITHUB_SYNC_INTERVAL: "30m"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kb-api
+  labels:
+    app: kb-api
+spec:
+  # MCP currently uses stateful Streamable HTTP sessions. Keep one replica
+  # unless you configure sticky sessions / shared session storage.
+  replicas: 1
+  selector:
+    matchLabels:
+      app: kb-api
+  template:
+    metadata:
+      labels:
+        app: kb-api
+    spec:
+      containers:
+        - name: kb
+          image: ghcr.io/REPLACE_ME/teamkb:0.1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: kb-config
+            - secretRef:
+                name: kb-secrets
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 1
+              memory: 512Mi
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kb-api
+spec:
+  selector:
+    app: kb-api
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

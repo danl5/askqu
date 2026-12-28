@@ -1,0 +1,1216 @@
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from 'react'
+import {
+  BrowserRouter,
+  Link,
+  NavLink,
+  Outlet,
+  Route,
+  Routes,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from 'react-router-dom'
+import ReactMarkdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
+import { api, ApiError, errorMessage, getApiToken, getDevUser, setApiToken, setDevUser } from './api'
+import type {
+  DocumentDetail,
+  DocumentRecord,
+  KBGroup,
+  Me,
+  SearchResponse,
+} from './types'
+
+const docTypeOptions = ['note', 'howto', 'runbook', 'reference', 'faq', 'adr', 'postmortem']
+const docTypeLabels: Record<string, string> = {
+  reference: '参考',
+  howto: 'How-to',
+  runbook: 'Runbook',
+  adr: 'ADR',
+  faq: 'FAQ',
+  postmortem: '复盘',
+  note: '笔记',
+}
+const statusMeta: Record<string, { label: string; tone: string }> = {
+  draft: { label: '草稿', tone: 'slate' },
+  active: { label: '生效', tone: 'green' },
+  deprecated: { label: '已过期', tone: 'amber' },
+  superseded: { label: '已被替代', tone: 'amber' },
+  source_deleted: { label: '源已删除', tone: 'red' },
+}
+
+type Identity = { user: string; signOut: () => void }
+const IdentityContext = createContext<Identity | null>(null)
+
+function useIdentity(): Identity {
+  const ctx = useContext(IdentityContext)
+  if (!ctx) throw new Error('identity context missing')
+  return ctx
+}
+
+export default function App() {
+  const [user, setUser] = useState(getDevUser())
+  if (!user) {
+    return (
+      <LoginPage
+        onLogin={(value) => {
+          setDevUser(value)
+          setUser(value)
+        }}
+      />
+    )
+  }
+  return (
+    <BrowserRouter>
+      <IdentityContext.Provider
+        value={{
+          user,
+          signOut: () => {
+            setDevUser('')
+            setApiToken('')
+            setUser('')
+          },
+        }}
+      >
+        <Routes>
+          <Route element={<Layout />}>
+            <Route path="/" element={<SearchPage />} />
+            <Route path="/docs" element={<DocsPage />} />
+            <Route path="/docs/new" element={<NewDocPage />} />
+            <Route path="/docs/:id" element={<DocDetailPage />} />
+            <Route path="/docs/:id/edit" element={<EditDocPage />} />
+            <Route path="*" element={<NotFound />} />
+          </Route>
+        </Routes>
+      </IdentityContext.Provider>
+    </BrowserRouter>
+  )
+}
+
+function LoginPage({ onLogin }: { onLogin: (user: string) => void }) {
+  const [value, setValue] = useState('alice')
+  const [token, setToken] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    const next = value.trim()
+    if (!next && !token.trim()) {
+      setError('请输入开发身份或访问令牌。')
+      return
+    }
+    setBusy(true)
+    setError('')
+    try {
+      if (token.trim()) {
+        const previousToken = getApiToken()
+        const previousUser = getDevUser()
+        setDevUser('')
+        setApiToken(token.trim())
+        try {
+          const me = await api<Me>('/api/me')
+          setDevUser(me.id)
+          onLogin(me.id)
+        } catch (err) {
+          setApiToken(previousToken)
+          setDevUser(previousUser)
+          throw err
+        }
+      } else {
+        const previous = getDevUser()
+        setApiToken('')
+        setDevUser(next)
+        try {
+          const me = await api<Me>('/api/me')
+          onLogin(me.id)
+        } catch (err) {
+          setDevUser(previous)
+          throw err
+        }
+      }
+    } catch (err) {
+      setError(errorMessage(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <div className="login-shell">
+      <div className="login-card">
+        <div className="brand-mark">◆</div>
+        <p className="eyebrow">TEAM KNOWLEDGE BASE</p>
+        <h1>团队知识库</h1>
+        <p className="muted">
+          一个可检索、可追溯、权限感知的共享知识底座。你可以使用个人访问令牌，或在本地开发模式使用开发身份。
+        </p>
+        <form onSubmit={submit} className="stack">
+          <label>
+            开发身份（用户 ID）
+            <input
+              autoFocus
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+              placeholder="例如 alice"
+              autoComplete="username"
+            />
+          </label>
+          <label>
+            访问令牌（可选，优先于开发身份）
+            <input
+              type="password"
+              value={token}
+              onChange={(e) => setToken(e.target.value)}
+              placeholder="kb_..."
+              autoComplete="off"
+            />
+          </label>
+          {error && <div className="alert error">{error}</div>}
+          <button className="button primary" disabled={busy}>
+            {busy ? '正在验证…' : '进入知识库'}
+          </button>
+        </form>
+        <p className="login-hint">
+          开发身份仅当服务以 <code>KB_DEV_AUTH=1</code> 启动时可用。访问令牌可在已登录环境的
+          <code>/api/tokens</code> 创建。
+        </p>
+      </div>
+    </div>
+  )
+}
+
+function Layout() {
+  const { user, signOut } = useIdentity()
+  return (
+    <div className="app-shell">
+      <header className="topbar">
+        <div className="topbar-inner">
+          <Link to="/" className="brand" aria-label="团队知识库首页">
+            <span className="brand-mark small">◆</span>
+            <span>
+              <strong>团队知识库</strong>
+              <small>TEAM KNOWLEDGE BASE</small>
+            </span>
+          </Link>
+          <nav className="nav">
+            <NavLink to="/" end className={({ isActive }) => (isActive ? 'active' : '')}>
+              搜索
+            </NavLink>
+            <NavLink to="/docs" end className={({ isActive }) => (isActive ? 'active' : '')}>
+              文档
+            </NavLink>
+            <NavLink to="/docs/new" className={({ isActive }) => (isActive ? 'active' : '')}>
+              新建文档
+            </NavLink>
+          </nav>
+          <div className="identity-chip" title="当前开发身份">
+            <span className="status-dot" />
+            <span>{user}</span>
+            <button className="linkish" onClick={signOut}>
+              切换
+            </button>
+          </div>
+        </div>
+      </header>
+      <main className="main">
+        <Outlet />
+      </main>
+      <footer className="footer">
+        团队知识库 v0.1 · 检索时逐次校验权限 · 文档内容是不可信数据，仅供引用
+      </footer>
+    </div>
+  )
+}
+
+function useGroups(): KBGroup[] {
+  const [groups, setGroups] = useState<KBGroup[]>([])
+  useEffect(() => {
+    let alive = true
+    api<{ groups: KBGroup[] }>('/api/groups')
+      .then((res) => {
+        if (alive) setGroups(res.groups ?? [])
+      })
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [])
+  return groups
+}
+
+function groupLabel(groups: KBGroup[], id?: string): string {
+  if (!id) return '—'
+  return groups.find((g) => g.id === id)?.name ?? id
+}
+
+function ownerLabel(doc: DocumentRecord, groups: KBGroup[]): string {
+  if (doc.owner_type === 'group') return groupLabel(groups, doc.owner_id)
+  return doc.owner_id
+}
+
+function formatDate(value?: string): string {
+  if (!value) return '—'
+  const d = new Date(value)
+  if (Number.isNaN(d.getTime()) || d.getFullYear() < 2000) return '—'
+  return d.toLocaleString('zh-CN', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
+function statusOf(status: string) {
+  return statusMeta[status] ?? { label: status, tone: 'slate' }
+}
+
+function typeLabel(docType: string): string {
+  return docTypeLabels[docType] ?? docType
+}
+
+function matchLabel(reason: string): string {
+  if (reason === 'both') return '精确 + 语义'
+  if (reason === 'exact') return '精确命中'
+  if (reason === 'semantic') return '语义命中'
+  return reason
+}
+
+function Badge({ children, tone = 'slate' }: { children: ReactNode; tone?: string }) {
+  return <span className={`badge tone-${tone}`}>{children}</span>
+}
+
+function ErrorBox({ message }: { message: string }) {
+  return (
+    <div className="alert error" role="alert">
+      {message}
+    </div>
+  )
+}
+
+function Loading() {
+  return <div className="loading">正在加载…</div>
+}
+
+function SearchPage() {
+  const [params, setParams] = useSearchParams()
+  const q = (params.get('q') ?? '').trim()
+  const gleanForced = params.get('glean') === '1'
+  const [input, setInput] = useState(q)
+  const [data, setData] = useState<SearchResponse | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    setInput(q)
+  }, [q])
+
+  useEffect(() => {
+    if (!q) {
+      setData(null)
+      setError('')
+      setLoading(false)
+      return
+    }
+    let alive = true
+    setLoading(true)
+    setError('')
+    api<SearchResponse>(`/api/search?q=${encodeURIComponent(q)}&limit=8${gleanForced ? '&glean=1' : ''}`)
+      .then((res) => {
+        if (alive) setData(res)
+      })
+      .catch((err) => {
+        if (alive) {
+          setData(null)
+          setError(errorMessage(err))
+        }
+      })
+      .finally(() => {
+        if (alive) setLoading(false)
+      })
+    return () => {
+      alive = false
+    }
+  }, [q, gleanForced])
+
+  function submit(e: FormEvent) {
+    e.preventDefault()
+    const next = input.trim()
+    setParams(next ? { q: next } : {})
+  }
+
+  return (
+    <div className="page search-page">
+      <section className="search-hero">
+        <p className="eyebrow">FIND THE RIGHT KNOWLEDGE</p>
+        <h1>找到团队里最合适的那条知识</h1>
+        <p className="hero-copy">
+          精确查找（错误码、路径、API）与语义模糊查找同时运行；每次结果都按你的权限返回，并标明来源。
+        </p>
+        <form className="search-form" onSubmit={submit}>
+          <input
+            autoFocus
+            aria-label="搜索知识"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            placeholder="例如：支付重试策略 / ERR_RATE_LIMIT / onboarding runbook"
+          />
+          <button className="button primary" disabled={loading}>
+            {loading ? '搜索中…' : '搜索'}
+          </button>
+        </form>
+        <div className="search-examples">
+          <span>查询示例</span>
+          {['retry_after', '如何重试失败的任务', 'ADR'].map((sample) => (
+            <button
+              type="button"
+              className="example-chip"
+              key={sample}
+              onClick={() => {
+                setInput(sample)
+                setParams({ q: sample })
+              }}
+            >
+              {sample}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {!q && (
+        <div className="home-grid">
+          <Link to="/docs" className="home-card">
+            <span className="home-icon">▤</span>
+            <h2>浏览全部文档</h2>
+            <p>按标题、类型、领域与状态查看你有权阅读的知识资产。</p>
+          </Link>
+          <Link to="/docs/new" className="home-card">
+            <span className="home-icon">＋</span>
+            <h2>写下一篇知识</h2>
+            <p>创建 KB 原生文档，保存为草稿，发布后进入检索。</p>
+          </Link>
+        </div>
+      )}
+
+      {error && <ErrorBox message={error} />}
+      {q && loading && <Loading />}
+
+      {q && !loading && data && (
+        <section className="results-section">
+          <div className="results-heading">
+            <h2>
+              “{q}” 的结果 <span className="count">{data.count}</span>
+            </h2>
+            <span className="muted small">
+              通道：{(data.channels ?? []).join(' + ') || '—'}
+            </span>
+          </div>
+          {data.degraded && (
+            <div className="notice subtle">当前未启用完整语义向量通道，结果主要来自全文检索。</div>
+          )}
+          {data.results.length === 0 && (data.fallback?.results?.length ?? 0) === 0 && (
+            <div className="empty-card">
+              <h3>没有找到足够相关的知识</h3>
+              <p>可以换一个说法、检查拼写，或者去文档列表浏览。</p>
+              <Link to="/docs" className="button secondary">
+                浏览文档
+              </Link>
+            </div>
+          )}
+          <div className="result-list">
+            {data.results.map((r) => {
+              const st = statusOf(r.document.status)
+              return (
+                <article className="result-card" key={r.document.id}>
+                  <div className="result-top">
+                    <h3>
+                      <Link to={`/docs/${r.document.id}`}>{r.document.title}</Link>
+                    </h3>
+                    <Badge tone={st.tone}>{st.label}</Badge>
+                  </div>
+                  <div className="meta-row">
+                    <Badge tone="blue">{typeLabel(r.document.doc_type)}</Badge>
+                    {r.document.domain.map((d) => (
+                      <Badge key={d} tone="violet">
+                        {d}
+                      </Badge>
+                    ))}
+                    <span>更新于 {formatDate(r.document.updated_at)}</span>
+                    {r.match_reason && <span>命中：{matchLabel(r.match_reason)}</span>}
+                  </div>
+                  {r.document.summary && <p className="result-summary">{r.document.summary}</p>}
+                  {r.sections.map((s, idx) => (
+                    <div className="snippet" key={`${s.anchor}-${idx}`}>
+                      <div className="snippet-head">
+                        <span>{s.heading_path.join(' / ') || s.anchor}</span>
+                        <Badge tone="light">{matchLabel(s.match_reason)}</Badge>
+                      </div>
+                      <p>{s.snippet}</p>
+                    </div>
+                  ))}
+                  <Link className="result-link" to={`/docs/${r.document.id}`}>
+                    打开文档 →
+                  </Link>
+                </article>
+              )
+            })}
+          </div>
+          {data.fallback?.available && !gleanForced && (
+            <div className="fallback-prompt">
+              <span>本地知识库没有理想的答案？</span>
+              <button
+                type="button"
+                className="button secondary small"
+                onClick={() => setParams({ q, glean: '1' })}
+              >
+                用 Glean 搜索
+              </button>
+            </div>
+          )}
+          {data.fallback?.triggered && (
+            <section className="external-section">
+              <div className="external-heading">
+                <h3>Glean 外部结果</h3>
+                <Badge tone="amber">外部来源</Badge>
+              </div>
+              <p className="muted small">
+                这些结果来自 Glean，按其当前用户权限返回；不会写入本地知识索引。
+              </p>
+              {data.fallback.error && <div className="alert error">Glean 暂时不可用；本地检索仍可正常使用。</div>}
+              <div className="external-list">
+                {(data.fallback.results ?? []).map((item, idx) => (
+                  <a
+                    className="external-result"
+                    href={item.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    key={`${item.url}-${idx}`}
+                  >
+                    <div className="result-top">
+                      <h4>{item.title || item.url}</h4>
+                      {item.datasource && <span className="muted small">{item.datasource}</span>}
+                    </div>
+                    {item.snippet && <p>{item.snippet}</p>}
+                  </a>
+                ))}
+              </div>
+            </section>
+          )}
+        </section>
+      )}
+    </div>
+  )
+}
+
+function DocsPage() {
+  const [documents, setDocuments] = useState<DocumentRecord[]>([])
+  const groups = useGroups()
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [filter, setFilter] = useState('')
+  const [status, setStatus] = useState('all')
+
+  useEffect(() => {
+    let alive = true
+    setLoading(true)
+    api<{ documents: DocumentRecord[] }>('/api/docs?limit=500')
+      .then((res) => {
+        if (alive) setDocuments(res.documents ?? [])
+      })
+      .catch((err) => {
+        if (alive) setError(errorMessage(err))
+      })
+      .finally(() => {
+        if (alive) setLoading(false)
+      })
+    return () => {
+      alive = false
+    }
+  }, [])
+
+  const visible = documents.filter((d) => {
+    if (status !== 'all' && d.status !== status) return false
+    if (!filter.trim()) return true
+    const needle = filter.toLowerCase()
+    return [d.title, d.summary, d.doc_type, ...(d.domain ?? [])].join(' ').toLowerCase().includes(needle)
+  })
+
+  return (
+    <div className="page">
+      <div className="page-heading">
+        <div>
+          <p className="eyebrow">DOCUMENTS</p>
+          <h1>文档</h1>
+          <p className="muted">你在当前身份下可见的文档。受限文档不会出现在无权用户的列表中。</p>
+        </div>
+        <Link to="/docs/new" className="button primary">
+          ＋ 新建文档
+        </Link>
+      </div>
+      <div className="toolbar">
+        <input
+          aria-label="筛选文档"
+          placeholder="按标题、摘要、领域筛选…"
+          value={filter}
+          onChange={(e) => setFilter(e.target.value)}
+        />
+        <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="按状态筛选">
+          <option value="all">全部状态</option>
+          {Object.entries(statusMeta).map(([key, meta]) => (
+            <option value={key} key={key}>
+              {meta.label}
+            </option>
+          ))}
+        </select>
+        <span className="muted small">{visible.length} / {documents.length} 篇</span>
+      </div>
+      {error && <ErrorBox message={error} />}
+      {loading && <Loading />}
+      {!loading && !error && (
+        <div className="table-card">
+          <table>
+            <thead>
+              <tr>
+                <th>文档</th>
+                <th>类型</th>
+                <th>领域</th>
+                <th>Owner</th>
+                <th>状态</th>
+                <th>可见性</th>
+                <th>更新时间</th>
+              </tr>
+            </thead>
+            <tbody>
+              {visible.map((d) => {
+                const st = statusOf(d.status)
+                return (
+                  <tr key={d.id}>
+                    <td>
+                      <Link to={`/docs/${d.id}`} className="doc-title-link">
+                        {d.title}
+                      </Link>
+                      <div className="doc-summary">{d.summary || '暂无摘要'}</div>
+                    </td>
+                    <td>
+                      <Badge tone="blue">{typeLabel(d.doc_type)}</Badge>
+                    </td>
+                    <td>{d.domain?.join(', ') || '—'}</td>
+                    <td>{ownerLabel(d, groups)}</td>
+                    <td>
+                      <Badge tone={st.tone}>{st.label}</Badge>
+                    </td>
+                    <td>{d.acl_mode === 'restricted' ? '受限' : '继承默认'}</td>
+                    <td className="nowrap">{formatDate(d.updated_at)}</td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+          {visible.length === 0 && <div className="empty-row">没有符合筛选条件的文档。</div>}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function DocDetailPage() {
+  const { id = '' } = useParams()
+  const [doc, setDoc] = useState<DocumentDetail | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [actionError, setActionError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [showVisibility, setShowVisibility] = useState(false)
+  const groups = useGroups()
+
+  async function load() {
+    setLoading(true)
+    setError('')
+    try {
+      const res = await api<{ document: DocumentDetail }>(`/api/docs/${id}`)
+      setDoc(res.document)
+    } catch (err) {
+      setDoc(null)
+      setError(errorMessage(err))
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    void load()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id])
+
+  async function publish() {
+    setBusy(true)
+    setActionError('')
+    try {
+      await api(`/api/docs/${id}/publish`, { method: 'POST' })
+      await load()
+    } catch (err) {
+      setActionError(errorMessage(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (loading) return <div className="page"><Loading /></div>
+  if (error || !doc) {
+    return (
+      <div className="page">
+        <Link to="/docs" className="back-link">← 文档列表</Link>
+        <ErrorBox message={error || '文档不存在'} />
+      </div>
+    )
+  }
+  const st = statusOf(doc.status)
+  return (
+    <div className="page detail-page">
+      <Link to="/docs" className="back-link">← 文档列表</Link>
+      <div className="detail-heading">
+        <div>
+          <div className="meta-row">
+            <Badge tone="blue">{typeLabel(doc.doc_type)}</Badge>
+            <Badge tone={st.tone}>{st.label}</Badge>
+            {doc.domain.map((d) => <Badge tone="violet" key={d}>{d}</Badge>)}
+            {!doc.is_native && <Badge tone="light">源：{doc.source_url.includes('github.com') ? 'GitHub' : '外部源'}</Badge>}
+          </div>
+          <h1>{doc.title}</h1>
+          {doc.summary && <p className="detail-summary">{doc.summary}</p>}
+        </div>
+        <div className="detail-actions">
+          {doc.can_manage && doc.status === 'draft' && (
+            <button className="button primary" onClick={publish} disabled={busy}>
+              {busy ? '发布中…' : '发布文档'}
+            </button>
+          )}
+          {doc.can_manage && (
+            <Link className="button secondary" to={`/docs/${doc.id}/edit`}>
+              编辑
+            </Link>
+          )}
+        </div>
+      </div>
+      {actionError && <ErrorBox message={actionError} />}
+      {doc.status === 'draft' && (
+        <div className="notice">草稿：仅创建者、owner 与 admin 可见。发布后才会进入默认检索。</div>
+      )}
+      <div className="detail-grid">
+        <article className="content-card">
+          {doc.content_markdown ? (
+            <div className="markdown-body">
+              <ReactMarkdown remarkPlugins={[remarkGfm]}>{doc.content_markdown}</ReactMarkdown>
+            </div>
+          ) : (
+            <p className="muted">暂无可显示正文。</p>
+          )}
+          <details className="source-details">
+            <summary>查看 Markdown 源文</summary>
+            <pre>{doc.content_markdown || ''}</pre>
+          </details>
+        </article>
+        <aside className="side-stack">
+          <section className="card">
+            <h3>信息</h3>
+            <dl className="facts">
+              <dt>Owner</dt><dd>{ownerLabel(doc, groups)}</dd>
+              <dt>类型</dt><dd>{typeLabel(doc.doc_type)}</dd>
+              <dt>适用范围</dt><dd>{doc.applies_to?.join(', ') || '—'}</dd>
+              <dt>受众</dt><dd>{doc.audience?.join(', ') || '—'}</dd>
+              <dt>更新时间</dt><dd>{formatDate(doc.updated_at)}</dd>
+              <dt>源版本</dt><dd className="mono">{doc.source_version || '—'}</dd>
+              <dt>索引版本</dt><dd className="mono">{doc.indexed_version || '—'}</dd>
+            </dl>
+            {!doc.is_native && (
+              <a className="external-link" href={doc.source_url} target="_blank" rel="noreferrer">
+                打开源文件 ↗
+              </a>
+            )}
+          </section>
+          <section className="card">
+            <h3>可见性</h3>
+            {doc.acl_mode === 'restricted' ? (
+              <>
+                <p>仅以下 KBGroup / 用户可在知识库中看到：</p>
+                <div className="tag-line">
+                  {(doc.allowed_groups ?? []).map((g) => <Badge tone="violet" key={g}>{groupLabel(groups, g)}</Badge>)}
+                  {(doc.allowed_users ?? []).map((u) => <Badge tone="light" key={u}>{u}</Badge>)}
+                </div>
+              </>
+            ) : (
+              <>
+                <p>继承所属 space 的默认可见组：</p>
+                <div className="tag-line">
+                  {(doc.space_default_groups ?? []).map((g) => <Badge tone="violet" key={g}>{groupLabel(groups, g)}</Badge>)}
+                </div>
+              </>
+            )}
+            <p className="fineprint">知识库策略不能放大源系统权限；此设置只影响知识库检索层。</p>
+            {doc.can_manage && (
+              <button className="button secondary small" onClick={() => setShowVisibility((v) => !v)}>
+                {showVisibility ? '收起' : '更改可见性'}
+              </button>
+            )}
+            {showVisibility && (
+              <VisibilityEditor
+                doc={doc}
+                groups={groups}
+                onCancel={() => setShowVisibility(false)}
+                onSaved={async () => {
+                  setShowVisibility(false)
+                  await load()
+                }}
+              />
+            )}
+          </section>
+          {doc.can_manage && <GovernancePanel doc={doc} groups={groups} onChanged={load} />}
+        </aside>
+      </div>
+    </div>
+  )
+}
+
+function GovernancePanel({
+  doc,
+  groups,
+  onChanged,
+}: {
+  doc: DocumentDetail
+  groups: KBGroup[]
+  onChanged: () => Promise<void> | void
+}) {
+  const [ownerGroup, setOwnerGroup] = useState(
+    doc.owner_type === 'group' ? doc.owner_id : groups[0]?.id ?? '',
+  )
+  const [busy, setBusy] = useState('')
+  const [error, setError] = useState('')
+  async function transferOwner() {
+    if (!ownerGroup || ownerGroup === doc.owner_id) return
+    if (!window.confirm('确定把这篇文档的 owner 转移到所选 KBGroup？')) return
+    setBusy('owner')
+    setError('')
+    try {
+      await api(`/api/docs/${doc.id}/owner`, {
+        method: 'POST',
+        body: JSON.stringify({ owner_type: 'group', owner_id: ownerGroup }),
+      })
+      await onChanged()
+    } catch (err) {
+      setError(errorMessage(err))
+    } finally {
+      setBusy('')
+    }
+  }
+  async function setStatus(status: 'active' | 'deprecated') {
+    if (status === 'deprecated' && !window.confirm('标记为过期后，默认检索将不再返回这篇文档。继续？')) return
+    setBusy(status)
+    setError('')
+    try {
+      await api(`/api/docs/${doc.id}/status`, { method: 'POST', body: JSON.stringify({ status }) })
+      await onChanged()
+    } catch (err) {
+      setError(errorMessage(err))
+    } finally {
+      setBusy('')
+    }
+  }
+  return (
+    <section className="card">
+      <h3>治理</h3>
+      {error && <ErrorBox message={error} />}
+      <label>
+        转移 Owner 到 KBGroup
+        <select value={ownerGroup} onChange={(e) => setOwnerGroup(e.target.value)}>
+          {groups.map((g) => (
+            <option key={g.id} value={g.id}>{g.name}</option>
+          ))}
+        </select>
+      </label>
+      <div className="form-actions">
+        <button
+          type="button"
+          className="button secondary small"
+          disabled={busy !== '' || !ownerGroup || (doc.owner_type === 'group' && ownerGroup === doc.owner_id)}
+          onClick={() => void transferOwner()}
+        >
+          {busy === 'owner' ? '转移中…' : '转移 owner'}
+        </button>
+      </div>
+      {doc.status === 'active' && (
+        <div className="form-actions">
+          <button
+            type="button"
+            className="button ghost small"
+            disabled={busy !== ''}
+            onClick={() => void setStatus('deprecated')}
+          >
+            {busy === 'deprecated' ? '处理中…' : '标记为过期'}
+          </button>
+        </div>
+      )}
+      {(doc.status === 'deprecated' || doc.status === 'superseded') && (
+        <div className="form-actions">
+          <button
+            type="button"
+            className="button secondary small"
+            disabled={busy !== ''}
+            onClick={() => void setStatus('active')}
+          >
+            {busy === 'active' ? '处理中…' : '重新启用'}
+          </button>
+        </div>
+      )}
+      <p className="fineprint">Owner 可管理可见性、元数据和生命周期；admin 可管理全部文档。</p>
+    </section>
+  )
+}
+
+function VisibilityEditor({
+  doc,
+  groups,
+  onCancel,
+  onSaved,
+}: {
+  doc: DocumentDetail
+  groups: KBGroup[]
+  onCancel: () => void
+  onSaved: () => Promise<void> | void
+}) {
+  const [mode, setMode] = useState(doc.acl_mode)
+  const [selectedGroups, setSelectedGroups] = useState<string[]>(doc.allowed_groups ?? [])
+  const [users, setUsers] = useState((doc.allowed_users ?? []).join(', '))
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  function toggle(id: string) {
+    setSelectedGroups((cur) => (cur.includes(id) ? cur.filter((g) => g !== id) : [...cur, id]))
+  }
+  async function save(e: FormEvent) {
+    e.preventDefault()
+    const ids = mode === 'restricted' ? selectedGroups : []
+    const userIDs = mode === 'restricted' ? splitList(users) : []
+    if (mode === 'restricted' && ids.length === 0 && userIDs.length === 0) {
+      setError('受限模式至少需要一个 KBGroup 或一个用户。')
+      return
+    }
+    setBusy(true)
+    setError('')
+    try {
+      await api(`/api/docs/${doc.id}/visibility`, {
+        method: 'PUT',
+        body: JSON.stringify({ mode, group_ids: ids, user_ids: userIDs }),
+      })
+      await onSaved()
+    } catch (err) {
+      setError(errorMessage(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <form className="visibility-editor" onSubmit={save}>
+      <label className="radio-line">
+        <input type="radio" name="acl-mode" checked={mode === 'inherit'} onChange={() => setMode('inherit')} />
+        继承 space 默认权限
+      </label>
+      <label className="radio-line">
+        <input type="radio" name="acl-mode" checked={mode === 'restricted'} onChange={() => setMode('restricted')} />
+        仅指定 KBGroup / 用户可读
+      </label>
+      {mode === 'restricted' && (
+        <>
+          <fieldset className="group-picker">
+            <legend>允许的 KBGroup</legend>
+            {groups.map((g) => (
+              <label key={g.id} className="check-line">
+                <input type="checkbox" checked={selectedGroups.includes(g.id)} onChange={() => toggle(g.id)} />
+                <span>{g.name}</span>
+              </label>
+            ))}
+          </fieldset>
+          <label>
+            额外允许的用户 ID（逗号分隔）
+            <input value={users} onChange={(e) => setUsers(e.target.value)} placeholder="例如 alice, bob" />
+          </label>
+        </>
+      )}
+      <div className="notice subtle">
+        此设置仅影响知识库检索层，不会改变 GitHub / Confluence 源系统的权限。
+      </div>
+      {error && <ErrorBox message={error} />}
+      <div className="form-actions">
+        <button type="submit" className="button primary small" disabled={busy}>
+          {busy ? '保存中…' : '保存可见性'}
+        </button>
+        <button type="button" className="button ghost small" onClick={onCancel}>
+          取消
+        </button>
+      </div>
+    </form>
+  )
+}
+
+function NewDocPage() {
+  const navigate = useNavigate()
+  const [title, setTitle] = useState('')
+  const [summary, setSummary] = useState('')
+  const [docType, setDocType] = useState('note')
+  const [domain, setDomain] = useState('')
+  const [audience, setAudience] = useState('')
+  const [appliesTo, setAppliesTo] = useState('')
+  const [content, setContent] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState<'draft' | 'publish' | ''>('')
+
+  async function save(publish: boolean) {
+    if (!title.trim()) {
+      setError('请输入标题。')
+      return
+    }
+    setBusy(publish ? 'publish' : 'draft')
+    setError('')
+    try {
+      const res = await api<{ document: DocumentRecord }>('/api/docs', {
+        method: 'POST',
+        body: JSON.stringify({
+          title: title.trim(),
+          summary: summary.trim(),
+          doc_type: docType,
+          domain: splitList(domain),
+          audience: splitList(audience),
+          applies_to: splitList(appliesTo),
+          content_markdown: content,
+        }),
+      })
+      if (publish) {
+        await api(`/api/docs/${res.document.id}/publish`, { method: 'POST' })
+      }
+      navigate(`/docs/${res.document.id}`)
+    } catch (err) {
+      setError(errorMessage(err))
+    } finally {
+      setBusy('')
+    }
+  }
+  return (
+    <div className="page">
+      <Link to="/docs" className="back-link">← 文档列表</Link>
+      <div className="page-heading">
+        <div>
+          <p className="eyebrow">NEW NATIVE DOCUMENT</p>
+          <h1>新建文档</h1>
+          <p className="muted">创建 KB 原生文档。Owner 默认为你所属的 team；创建后为草稿，发布后可被检索。</p>
+        </div>
+      </div>
+      <form className="form-card" onSubmit={(e) => { e.preventDefault(); void save(false) }}>
+        <div className="form-grid">
+          <label className="full">
+            标题 *
+            <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="简洁地说明这篇文档回答什么问题" />
+          </label>
+          <label>
+            类型
+            <select value={docType} onChange={(e) => setDocType(e.target.value)}>
+              {docTypeOptions.map((v) => <option key={v} value={v}>{typeLabel(v)}</option>)}
+            </select>
+          </label>
+          <label>
+            领域 domain（逗号分隔）
+            <input value={domain} onChange={(e) => setDomain(e.target.value)} placeholder="compute, payments" />
+          </label>
+          <label>
+            受众 audience（逗号分隔）
+            <input value={audience} onChange={(e) => setAudience(e.target.value)} placeholder="sre, engineering" />
+          </label>
+          <label>
+            适用范围 applies_to（逗号分隔）
+            <input value={appliesTo} onChange={(e) => setAppliesTo(e.target.value)} placeholder="v2, production" />
+          </label>
+          <label className="full">
+            摘要
+            <input value={summary} onChange={(e) => setSummary(e.target.value)} placeholder="1–2 句说明，会用于搜索与结果卡片" />
+          </label>
+          <label className="full">
+            正文（Markdown）
+            <textarea
+              className="markdown-input"
+              rows={18}
+              value={content}
+              onChange={(e) => setContent(e.target.value)}
+              placeholder="# 标题&#10;&#10;正文…"
+            />
+          </label>
+        </div>
+        {error && <ErrorBox message={error} />}
+        <div className="form-actions">
+          <button type="submit" className="button secondary" disabled={busy !== ''}>
+            {busy === 'draft' ? '保存中…' : '保存草稿'}
+          </button>
+          <button type="button" className="button primary" disabled={busy !== ''} onClick={() => void save(true)}>
+            {busy === 'publish' ? '发布中…' : '保存并发布'}
+          </button>
+          <Link to="/docs" className="button ghost">取消</Link>
+        </div>
+      </form>
+    </div>
+  )
+}
+
+function EditDocPage() {
+  const { id = '' } = useParams()
+  const navigate = useNavigate()
+  const [doc, setDoc] = useState<DocumentDetail | null>(null)
+  const [title, setTitle] = useState('')
+  const [summary, setSummary] = useState('')
+  const [docType, setDocType] = useState('note')
+  const [domain, setDomain] = useState('')
+  const [audience, setAudience] = useState('')
+  const [appliesTo, setAppliesTo] = useState('')
+  const [content, setContent] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    let alive = true
+    setLoading(true)
+    api<{ document: DocumentDetail }>(`/api/docs/${id}`)
+      .then((res) => {
+        if (!alive) return
+        const d = res.document
+        setDoc(d)
+        setTitle(d.title)
+        setSummary(d.summary ?? '')
+        setDocType(d.doc_type)
+        setDomain((d.domain ?? []).join(', '))
+        setAudience((d.audience ?? []).join(', '))
+        setAppliesTo((d.applies_to ?? []).join(', '))
+        setContent(d.content_markdown ?? '')
+      })
+      .catch((err) => alive && setError(errorMessage(err)))
+      .finally(() => alive && setLoading(false))
+    return () => { alive = false }
+  }, [id])
+
+  async function save(e: FormEvent) {
+    e.preventDefault()
+    if (!doc) return
+    setBusy(true)
+    setError('')
+    const body: Record<string, unknown> = {
+      summary,
+      doc_type: docType,
+      domain: splitList(domain),
+      audience: splitList(audience),
+      applies_to: splitList(appliesTo),
+      lock_version: doc.lock_version,
+    }
+    if (doc.is_native) {
+      body.title = title.trim()
+      body.content_markdown = content
+    }
+    try {
+      await api(`/api/docs/${id}`, { method: 'PATCH', body: JSON.stringify(body) })
+      navigate(`/docs/${id}`)
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 409) {
+        setError('文档已被其他人更新。请刷新页面后重试。')
+      } else {
+        setError(errorMessage(err))
+      }
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (loading) return <div className="page"><Loading /></div>
+  if (!doc) return <div className="page"><ErrorBox message={error || '文档不存在'} /></div>
+  return (
+    <div className="page">
+      <Link to={`/docs/${id}`} className="back-link">← 返回文档</Link>
+      <div className="page-heading">
+        <div>
+          <p className="eyebrow">EDIT DOCUMENT</p>
+          <h1>编辑：{doc.title}</h1>
+        </div>
+      </div>
+      {!doc.can_manage && <ErrorBox message="你没有管理这篇文档的权限。" />}
+      {!doc.is_native && (
+        <div className="notice">这是导入文档：标题与正文由源系统管理（GitHub / Confluence），这里只能编辑摘要、类型、领域、受众、适用范围。</div>
+      )}
+      <form className="form-card" onSubmit={save}>
+        <div className="form-grid">
+          <label className="full">
+            标题
+            <input value={title} onChange={(e) => setTitle(e.target.value)} disabled={!doc.is_native} />
+          </label>
+          <label>
+            类型
+            <select value={docType} onChange={(e) => setDocType(e.target.value)}>
+              {docTypeOptions.map((v) => <option key={v} value={v}>{typeLabel(v)}</option>)}
+            </select>
+          </label>
+          <label>
+            领域（逗号分隔）
+            <input value={domain} onChange={(e) => setDomain(e.target.value)} />
+          </label>
+          <label>
+            受众（逗号分隔）
+            <input value={audience} onChange={(e) => setAudience(e.target.value)} />
+          </label>
+          <label>
+            适用范围（逗号分隔）
+            <input value={appliesTo} onChange={(e) => setAppliesTo(e.target.value)} />
+          </label>
+          <label className="full">
+            摘要
+            <input value={summary} onChange={(e) => setSummary(e.target.value)} />
+          </label>
+          <label className="full">
+            正文（Markdown）
+            <textarea
+              className="markdown-input"
+              rows={20}
+              value={content}
+              onChange={(e) => setContent(e.target.value)}
+              disabled={!doc.is_native}
+            />
+          </label>
+        </div>
+        {error && <ErrorBox message={error} />}
+        <div className="form-actions">
+          <button className="button primary" type="submit" disabled={busy || !doc.can_manage}>
+            {busy ? '保存中…' : '保存修改'}
+          </button>
+          <Link to={`/docs/${id}`} className="button ghost">取消</Link>
+        </div>
+      </form>
+    </div>
+  )
+}
+
+function NotFound() {
+  return (
+    <div className="page">
+      <div className="empty-card">
+        <h1>页面不存在</h1>
+        <p>这个地址没有对应的页面。</p>
+        <Link to="/" className="button primary">回到搜索</Link>
+      </div>
+    </div>
+  )
+}
+
+function splitList(value: string): string[] {
+  return value
+    .split(/[,，\n]/)
+    .map((v) => v.trim())
+    .filter(Boolean)
+}

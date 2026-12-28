@@ -1,0 +1,3 @@
+{"id":"q-exact-001","query":"ERR_RATE_LIMIT","bucket":"exact","gold":[{"doc_id":"REPLACE_WITH_REAL_DOC_ID","anchor":"backoff","facts":["retry_after","exponential backoff"]}],"must_not_return":["REPLACE_WITH_RESTRICTED_DOC_ID"],"notes":"精确标识符；目标文档与 anchor 必须人工确认"}
+{"id":"q-fuzzy-001","query":"how do I retry a failed payment without hammering the API?","bucket":"fuzzy","gold":[{"doc_id":"REPLACE_WITH_REAL_DOC_ID","anchor":"retry-policy"}],"notes":"换一种说法；gold 可以同时列多个可接受文档"}
+{"id":"q-noanswer-001","query":"what is the address of our office on Venus?","bucket":"no_answer","notes":"语料中不应有答案；返回空结果/不进入检索算正确"}
