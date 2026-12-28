@@ -141,6 +141,33 @@ go run ./cmd/kb
 
 需要 PostgreSQL 安装 `pgvector` 扩展（0002 迁移建立 HNSW 索引）。模型第一次运行从 HuggingFace 下载到 `HF_HOME`，之后可预下载/离线部署。本地 `tools/embed_server.py` 只在进程内推理，不调用外部 embedding API。首次运行模型加载可能需要几十秒。
 
+### 外接 OpenAI-compatible embedding
+
+除了本地 BGE-M3，也可以把 `KB_EMBEDDING_MODE` 设为 `openai`，调用兼容 OpenAI `/embeddings` 协议的外接服务（OpenAI、内部网关、兼容实现均可）：
+
+```bash
+KB_EMBEDDING_MODE=openai \
+KB_EMBEDDING_URL=https://api.openai.com/v1 \
+KB_EMBEDDING_MODEL=text-embedding-3-small \
+KB_EMBEDDING_API_KEY=... \
+KB_EMBEDDING_DIM=1024 \
+KB_EMBEDDING_SEND_DIMENSIONS=1 \
+go run ./cmd/kb
+```
+
+- `KB_EMBEDDING_URL` 可填 base URL（如 `.../v1`，会自动补 `/embeddings`）或完整 endpoint。
+- 当前数据库的 `vector` 列固定为 1024 维，`KB_EMBEDDING_DIM` 必须与真实输出维度一致；OpenAI `text-embedding-3-*` 可用请求参数 `dimensions=1024`。不支持 `dimensions` 参数的兼容服务设 `KB_EMBEDDING_SEND_DIMENSIONS=0`。
+- 同一套索引不能混用两个模型/维度。修改 `KB_EMBEDDING_MODE` / URL / model 后，停止写入并重建向量：
+
+```bash
+go run ./cmd/kbreindex                    # 全部文档
+go run ./cmd/kbreindex -doc <doc-id>      # 单篇文档
+```
+
+Compose 默认启动本地 `embedding` 服务；改用外部 API 时先停掉它：`docker compose stop embedding`，然后 `docker compose up -d postgres && docker compose up -d --no-deps --build kb`（不要执行会拉起 embedding 的完整 `docker compose up -d`）。切换完成后执行 `docker compose exec kb /kbreindex`。
+
+用户和运维文档见 [docs/USER_GUIDE.md](docs/USER_GUIDE.md) 与 [docs/ADMIN_GUIDE.md](docs/ADMIN_GUIDE.md)。
+
 ### GitHub 导入配置
 
 ```bash
@@ -156,6 +183,8 @@ go run ./cmd/kb
 - `reader_group` 可选：设置后源 ACL 只允许该 `KBGroup`；不设置则按题设的 pilot 假设 `allow_all`（源 repo 对全公司可读）。repo 有独立访问限制时应设置它。
 - `include` / `exclude` 是路径前缀数组；`branch` 省略时取默认分支。
 - 每 30 分钟巡检；可用 `KB_GITHUB_SYNC_INTERVAL` 改时长（Go duration）。同 commit 跳过；内容更新写新版本并重索引；源文件消失标 `source_deleted` 并移除 chunks。
+- 导入时的默认元数据：`doc_type=note`（frontmatter 的 `type` 可覆盖）；`domain` 取 frontmatter 的 `domain`，否则用本 repo 配置的 `domain`（配置为空时等于 repo 名）；`audience` / `applies_to` 默认空，可由 frontmatter 提供。frontmatter 只在**首次导入**作为 seed，之后以控制面编辑为准。
+- 当前 `tags` 表还未接入 UI/API；`domain`、`audience`、`applies_to` 是独立元数据字段，不是 ACL。详见管理员手册的“元数据与标签”一节。
 
 ### MCP 接入
 

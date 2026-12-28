@@ -71,10 +71,12 @@ services:
       # Local console default. Set KB_DEV_AUTH=0 before exposing this outside
       # your own machine (use personal tokens / future OIDC instead).
       KB_DEV_AUTH: "${KB_DEV_AUTH:-1}"
-      KB_EMBEDDING_MODE: http
-      KB_EMBEDDING_URL: "http://embedding:8090/embed"
-      KB_EMBEDDING_MODEL: "BAAI/bge-m3"
-      KB_EMBEDDING_DIM: "1024"
+      KB_EMBEDDING_MODE: "${KB_EMBEDDING_MODE:-http}"
+      KB_EMBEDDING_URL: "${KB_EMBEDDING_URL:-http://embedding:8090/embed}"
+      KB_EMBEDDING_MODEL: "${KB_EMBEDDING_MODEL:-BAAI/bge-m3}"
+      KB_EMBEDDING_DIM: "${KB_EMBEDDING_DIM:-1024}"
+      KB_EMBEDDING_API_KEY: "${KB_EMBEDDING_API_KEY:-}"
+      KB_EMBEDDING_SEND_DIMENSIONS: "${KB_EMBEDDING_SEND_DIMENSIONS:-1}"
       KB_GITHUB_REPOS_JSON: "${KB_GITHUB_REPOS_JSON:-}"
       KB_GITHUB_TOKEN: "${KB_GITHUB_TOKEN:-}"
       KB_GITHUB_API_URL: "${KB_GITHUB_API_URL:-}"

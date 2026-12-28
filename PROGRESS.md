@@ -17,6 +17,8 @@
 - Glean 基础兜底：本地 0 结果触发、`X-Glean-ActAs`、外部来源标记
 - 运维：`cmd/kbadmin` 初始化管理员、Dockerfile、Dockerfile.embed、`compose.yaml`（PostgreSQL+pgvector / embedding / API）和 `deploy/k8s/` 最小单副本清单
 - Docker Compose 已实际 build/start 验证：容器内 DNS 互访、宿主机 `127.0.0.1:8080` Web/API、create→publish→同请求返回 lexical+dense 检索
+- Embedding 供应商可选：本地 BGE-M3（`KB_EMBEDDING_MODE=http`）或 OpenAI-compatible 外接 API（`KB_EMBEDDING_MODE=openai`，可配 key/base URL/model/dim），并有 `cmd/kbreindex` 模型切换后的全量重建索引命令
+- 独立文档：`docs/USER_GUIDE.md`（用户手册）与 `docs/ADMIN_GUIDE.md`（管理员手册）
 - 负载测试：`cmd/kbload`、201 docs / 802 chunks 结果保存在 [loadtest/](loadtest/README.md)
 
 ## 验证状态
