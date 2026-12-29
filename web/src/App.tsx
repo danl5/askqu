@@ -2037,7 +2037,7 @@ function AdminPage() {
           </label>
           <label>
             Domain（可选）
-            <input value={summaryDomain} onChange={(e) => setSummaryDomain(e.target.value)} placeholder="例如 luobu-compute" />
+            <input value={summaryDomain} onChange={(e) => setSummaryDomain(e.target.value)} placeholder="例如 compute" />
           </label>
         </div>
         <div className="form-actions">

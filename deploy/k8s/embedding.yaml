@@ -26,7 +26,7 @@ spec:
     spec:
       containers:
         - name: embedding
-          image: ghcr.io/REPLACE_ME/teamkb-embed:0.1.0
+          image: docker.io/askqu/askqu-embed:0.1.0
           imagePullPolicy: IfNotPresent
           ports:
             - name: http

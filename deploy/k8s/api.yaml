@@ -43,7 +43,7 @@ spec:
     spec:
       containers:
         - name: kb
-          image: ghcr.io/REPLACE_ME/teamkb:0.1.0
+          image: docker.io/askqu/askqu:0.1.0
           imagePullPolicy: IfNotPresent
           ports:
             - name: http

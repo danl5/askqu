@@ -1,9 +1,9 @@
 # TEI (text-embeddings-inference) CPU 镜像，内置 BGE-M3 权重，运行时零外网依赖。
 # 在有 HuggingFace 访问权限的环境构建（或构建时加 --build-arg HF_ENDPOINT=https://hf-mirror.com），
-# 然后推送到 luobu artifactory。
+# 然后推送到 Docker Hub（或你自己的镜像仓库）。
 #
-#   docker build -f deploy/k8s/luobu/Dockerfile.tei-bge-m3 \
-#     -t docker.artifactory.rbx.cn/REPLACE_ME/tei-bge-m3:cpu-1.10 deploy/k8s/luobu
+#   docker build -f deploy/k8s/baked/Dockerfile.tei-bge-m3 \
+#     -t docker.io/askqu/askqu-tei-bge-m3:cpu-1.10 deploy/k8s/baked
 #
 # 复现性：建议给 huggingface-cli download 加 --revision <commit-sha> 钉住模型版本。
 FROM python:3.12-slim AS weights

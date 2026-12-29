@@ -9,7 +9,7 @@ system gave for that query (empty for no results).
 Scoring matches kbeval: hit@10 / recall / MRR / nDCG over answerable cases,
 no_answer correct rate (empty returned = correct), per-bucket breakdown.
 
-    python3 tools/bakeoff/score.py -queries eval/queries.luobu.1.1.jsonl \
+    python3 tools/bakeoff/score.py -queries eval/queries.pilot.1.1.jsonl \
         -results /tmp/bakeoff/results.openviking.jsonl
 """
 

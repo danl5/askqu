@@ -57,9 +57,9 @@ query-vector 热缓存约 98 QPS（p95 47 ms）。
 6. **P2 doc_type 推断覆盖有限**：prometheus 文档大多落入默认 "note"，需逐 repo 配 path_tag_rules 才有好的类型覆盖（符合设计，但 pilot 证实配置工作量）。
 7. **P3 运维细节**：启动即自动 sync，紧接着手动 sync 返回 `skipped:true, files:0` 令人困惑（行为正确，提示可改善）；embed_server 默认 CPU，`--device mps` 需显式指定；homebrew PG 超级用户是本机用户而非 `postgres`（README 示例用 postgres role）。
 
-## 真实源 pilot 第二轮：luobu_compute_notes（2026-12-29 下午）
+## 真实源 pilot 第二轮：pilot_compute_notes（2026-12-29 下午）
 
-源：`RobloxChina/luobu_compute_notes`（private，SAML 组织；classic PAT + SSO 授权，token 在 `/tmp/.gh_pilot_token` mode 600，**pilot 结束需吊销**）。配置：`reader_group=compute`（首个非 allow_all 真实源）、`owner_group=compute`、`domain=luobu-compute`、`exclude=[".agents/"]`、24 条 path_tag_rules（按目录打 topic 标签 + CellBringup→postmortem / CellManager·Vault→runbook）。
+源：一个真实私有 pilot 知识库 repo（不记录组织或地址；classic PAT + SSO 授权，token 在 `/tmp/.gh_pilot_token` mode 600，**pilot 结束需吊销**）。配置：`reader_group=compute`（首个非 allow_all 真实源）、`owner_group=compute`、`domain=pilot-compute`、`exclude=[".agents/"]`、24 条 path_tag_rules（按目录打 topic 标签 + CellBringup→postmortem / CellManager·Vault→runbook）。
 
 **导入**：84 docs / 1099 chunks / 1099 embeddings（100%）/ 0 errors，首次全量 87s（含 MPS embedding）。repo 85 篇 md 中 .agents 3 篇正确排除（84 vs 85 差 1 未追查，无 error）。**该 repo 全部文档无 frontmatter**——path_tag_rules 是唯一标签来源，验证通过（标签合并、默认值、doc_type 首命中均正确）；summary 全空（已知 P1，LLM 摘要动机再 +1）。
 
@@ -75,11 +75,11 @@ query-vector 热缓存约 98 QPS（p95 47 ms）。
 
 **环境教训**：Shell 工具前台命令里的 `nohup ... &` / `&!` 会在调用结束时被清理进程组，服务必须用 `block_until_ms:0` 的后台任务方式启动。
 
-**Hillclimb 轮次 1（2026-12-29，keep）**：校准相关性下限修 no_answer。新增 `cmd/kbscore` 分数标定工具；`KB_DENSE_MIN_SCORE=0.58`（仅 env，默认仍 0.50）+ 新增 `KB_LEXICAL_MIN_SCORE`（代码改动：`internal/retrieval/config.go` + `service.go` 过滤 + 两个 cmd 接线，默认关闭）。结果：no_answer 0.25→0.75、MRR 0.848→0.909、ambiguous nDCG 0.673→0.820、hit@10 保持 1.0。残留 noans-002（lex 0.8 与 answerable 冲突，需查询类型识别）。详见 `eval/BASELINE.luobu.md` 轮次 1。运行中 kb 已带阈值重启并 live 验证。
+**Hillclimb 轮次 1（2026-12-29，keep）**：校准相关性下限修 no_answer。新增 `cmd/kbscore` 分数标定工具；`KB_DENSE_MIN_SCORE=0.58`（仅 env，默认仍 0.50）+ 新增 `KB_LEXICAL_MIN_SCORE`（代码改动：`internal/retrieval/config.go` + `service.go` 过滤 + 两个 cmd 接线，默认关闭）。结果：no_answer 0.25→0.75、MRR 0.848→0.909、ambiguous nDCG 0.673→0.820、hit@10 保持 1.0。残留 noans-002（lex 0.8 与 answerable 冲突，需查询类型识别）。详见 `eval/BASELINE.pilot.md` 轮次 1。运行中 kb 已带阈值重启并 live 验证。
 
 **Hillclimb 轮次 2（2026-12-29，keep）**：noans-002 根因是 loose query 单字符词 `'5'` 打满全场（非阈值问题）。`lexicalLooseQuery` 丢弃 rune 长度 <2 的词（共享函数一处修改）；票号类多字符数字词保留。no_answer **0.75→1.00**，hit@10 保持 1.0，其余指标不变；合成语料仅 6 条查询失去 "I"（停用词级，无风险）。测试加两例。LLM 打标/摘要暂缓（内部网关 token 获取困难，待供应解决）。
 
-**调参通用性与自动化（2026-12-29 结论）**：三类改动源特异性不同——单字符丢弃是通用 bug 修复（永久有效）；dense 下限跟随 embedding 模型（换模型才需重调）；lexical 下限弱跟随语料规模。阈值架构上是**部署级全局**（查询跨源混合排序，不存在 per-source 参数），换同类源不用重调，语料量级剧变时复检。自动化流水线：新源导入 → 标注 30-40 条 golden queries（**唯一人工环节**，LLM 辅助标注待网关）→ `cmd/kbscore` dump 分数 → `tools/tune_thresholds.py` 网格搜索（零误伤硬约束 + 最大 no_answer + 最不激进 tie-break，emptiness 由双通道 top 分决定无需重跑检索）→ kbeval 确认排序指标 → 部署 env + CI 门禁（`kbeval -min-hit`）。tune_thresholds 在 luobu 集上复现人工分析（残留 q-noans-002 指向代码修复）；当前部署沿用人工确认的 0.65/0.58（工具建议的 0.5001/0.5709 更保守但未做排序验证）。
+**调参通用性与自动化（2026-12-29 结论）**：三类改动源特异性不同——单字符丢弃是通用 bug 修复（永久有效）；dense 下限跟随 embedding 模型（换模型才需重调）；lexical 下限弱跟随语料规模。阈值架构上是**部署级全局**（查询跨源混合排序，不存在 per-source 参数），换同类源不用重调，语料量级剧变时复检。自动化流水线：新源导入 → 标注 30-40 条 golden queries（**唯一人工环节**，LLM 辅助标注待网关）→ `cmd/kbscore` dump 分数 → `tools/tune_thresholds.py` 网格搜索（零误伤硬约束 + 最大 no_answer + 最不激进 tie-break，emptiness 由双通道 top 分决定无需重跑检索）→ kbeval 确认排序指标 → 部署 env + CI 门禁（`kbeval -min-hit`）。tune_thresholds 在 pilot 集上复现人工分析（残留 q-noans-002 指向代码修复）；当前部署沿用人工确认的 0.65/0.58（工具建议的 0.5001/0.5709 更保守但未做排序验证）。
 
 ## 已决策待实施
 
@@ -95,10 +95,10 @@ query-vector 热缓存约 98 QPS（p95 47 ms）。
 
 ## 仍待外部输入 / 决策
 
-- 内部 LLM 网关（2026-12-29 已确认清单，来源 `Roblox/llm-gateway` 的 `litellm_config*.yaml`）：LiteLLM 网关，prod `https://llm-gateway.simulprod.com/llm-gateway-internal/v1`（`sapi lca-token -a rbx.prod.llm-gateway`），sitetest `https://apis.sitetest3.simulpong.com/llm-gateway/v1`（LCA token / `Roblox-Api-Key`）；OpenAI 兼容 API 面含 `/v1/chat/completions`、`/v1/embeddings`、`/v1/models`。**Embedding**：云端 `text-embedding-3-large/small`、`text-embedding-ada-002`、`gemini-embedding-001`；on-prem TEI/vLLM `intfloat/multilingual-e5-large`、`Alibaba-NLP/gte-large-en-v1.5`、`sentence-transformers/all-MiniLM-L6-v2`、`Qwen/Qwen3-Embedding-0.6B/4B`。**Chat**：Claude opus/sonnet/haiku 4.x–5.x、GPT 4.1–6.3 系列、Gemini 2.0–4.x、grok-4.6、o4-mini；on-prem kimi-k2.6/k2.7/k3/k31、glm-5.3、deepseek-v4.x、Qwen3.x、Llama、Mistral、gpt-oss-120b 等。设计负责人已确认：内部网关不算"外部 API"，embedding 走网关不违反数据安全约束（设计文档 §12.3 修订待回填）。**仍缺**：`sapi lca-token` 获取（本机无 sapi），拿到 token 后实测 `/v1/embeddings` 连通与延迟
-- ~~真实 GitHub pilot repo + 只读 token~~（2026-12-29 完成：luobu_compute_notes 已导入验证，见上节；token 待吊销）
+- 内部 LLM 网关（2026-12-29 已确认，具体内部地址与凭据不写入仓库）：LiteLLM，OpenAI 兼容 API 面含 `/v1/chat/completions`、`/v1/embeddings`、`/v1/models`。候选 embedding 含 `text-embedding-3-large/small`、`text-embedding-ada-002`、`gemini-embedding-001` 及若干 on-prem 模型；chat 含主流闭源与开源模型。设计负责人已确认：内部网关不算“外部 API”，embedding 走网关不违反数据安全约束（设计文档 §12.3 修订待回填）。**仍缺**：内部网关访问 token，拿到后实测 `/v1/embeddings` 连通与延迟。
+- ~~真实 GitHub pilot repo + 只读 token~~（2026-12-29 完成：pilot_compute_notes 已导入验证，见上节；token 待吊销）
 - 真实 Glean 实例与 token（目前 mock contract tests）
-- ~~真实 golden queries 标注与 baseline~~（2026-12-29 完成：luobu 40 条分桶用例 + kbeval baseline，见 `eval/BASELINE.luobu.md`；hit@10=1.0、MRR=0.85、no_answer=0.25、权限零泄露）
+- ~~真实 golden queries 标注与 baseline~~（2026-12-29 完成：pilot 40 条分桶用例 + kbeval baseline，见 `eval/BASELINE.pilot.md`；hit@10=1.0、MRR=0.85、no_answer=0.25、权限零泄露）
 - hybrid 任意新查询 100 QPS：需要 GPU / 横向扩展 embedding worker，或接受较低容量
 - Okta OIDC / 标准 MCP OAuth（当前 dev identity + personal access token）
 - K8s 清单尚未 apply 到真实集群；浏览器 UI 自动化未做

@@ -108,7 +108,7 @@ POST /api/admin/summaries/jobs/{id}/retry-failed
 4. Summary prompt + 校验 + 写回 + `summary_source`/hash。
 5. 管理台“摘要”标签 + 管理 API。
 6. L0 summary 索引构建与检索融合（独立 summary 向量 + FTS 通道）。
-7. 用 synthetic 51-case 和 luobu v1.1 baseline 做回归，实测 CPU 吞吐/并发。
+7. 用 synthetic 51-case 和 pilot v1.1 baseline 做回归，实测 CPU 吞吐/并发。
 
 ## 实现后的校准记录
 
@@ -127,7 +127,7 @@ POST /api/admin/summaries/jobs/{id}/retry-failed
 - 本地默认按 10 vCPU / 8GB Docker VM 调参：`ctx-size=8192`、`parallel=1`、`threads=6`、`threads-batch=6`、`batch-size=1024`、`ubatch-size=256`、`cache-ram=256MiB`、`ctx-checkpoints=0`、summary CPU=6；embedding 4 CPU/4 线程、max batch 32；worker 本地并发 1。`--reasoning off --no-webui` 同时关闭 thinking 和 Web UI。
 - 这只是本地测试默认值。生产容量仍按前面的 16 vCPU / 32GB 参考；实测结果与调参见 `docs/ADMIN_GUIDE.md`。
 
-Kubernetes 部署：通用清单 `deploy/k8s/summary.yaml` 用 initContainer 把 Qwen GGUF 下载到 5Gi PVC；Luobu 的 `deploy/k8s/luobu/summary.yaml` 使用烘焙权重的 `Dockerfile.summary` 镜像，运行时无外网依赖。两套都定义 `kb-summary` Service（`http://kb-summary:8080/v1`），`kb-config` 已接好摘要 worker 配置；默认按 16 vCPU / 32GiB 节点、summary 8 threads / 1 slot / 8192 ctx 配置。
+Kubernetes 默认套件使用 Docker Hub 的 `docker.io/askqu/askqu-summary:0.1.0`（根目录 `Dockerfile.summary` 把 Qwen GGUF 烘进镜像，运行时不需要外网或模型 PVC）。`deploy/k8s/summary.yaml` 定义 `kb-summary` Service（`http://kb-summary:8080/v1`），`kb-config` 已接好摘要 worker 配置；默认按 16 vCPU / 32GiB 节点、summary 8 threads / 1 slot / 8192 ctx 配置。`deploy/k8s/baked/` 还提供一个 embedding 也用 TEI 烘焙镜像的变体，运行时无外网依赖。
 
 ## 资料依据（2026-12-29 查询）
 

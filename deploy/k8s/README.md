@@ -17,20 +17,25 @@ kb-api (Go，含摘要 worker)
 **16 vCPU / 32GiB RAM / 40GB 以上磁盘**（最小 8 vCPU / 16GiB 只适合小规模）。
 两个模型应各自独立容器，不要合并进 API 进程。
 
-## 1. build & push images（替换成你们 registry）
+镜像默认发布到 Docker Hub 的 `askqu` 命名空间（`docker.io/askqu/...`）。若你的
+Docker Hub 用户名/组织不同，把下面 build 命令和 YAML 里的前缀一起替换掉。
+
+## 1. build & push images
 
 ```bash
-docker build -t ghcr.io/REPLACE_ME/teamkb:0.1.0 .
-docker build -f Dockerfile.embed -t ghcr.io/REPLACE_ME/teamkb-embed:0.1.0 .
-docker push ghcr.io/REPLACE_ME/teamkb:0.1.0
-docker push ghcr.io/REPLACE_ME/teamkb-embed:0.1.0
+docker build -t docker.io/askqu/askqu:0.1.0 .
+docker build -f Dockerfile.embed -t docker.io/askqu/askqu-embed:0.1.0 .
+# 把 Qwen3.5-4B Q4_K_M GGUF 烘进 llama.cpp server 镜像（约 2.74GB 下载）
+docker build -f Dockerfile.summary -t docker.io/askqu/askqu-summary:0.1.0 .
+
+docker push docker.io/askqu/askqu:0.1.0
+docker push docker.io/askqu/askqu-embed:0.1.0
+docker push docker.io/askqu/askqu-summary:0.1.0
 ```
 
-`summary.yaml` 使用官方的 `ghcr.io/ggml-org/llama.cpp` server 镜像（digest 已固定）并在
-initContainer 中从 HuggingFace 下载 `Qwen3.5-4B-Q4_K_M.gguf`（2.74GB，校验
-sha256）到 5Gi PVC。如果节点不能访问 GHCR/HuggingFace，请把镜像同步到内部
-registry，并修改 `kb-summary-tuning` ConfigMap 的 `QWEN_GGUF_URL` 为内部镜像；
-模型文件不变时 sha256 也不需要改。
+`Dockerfile.summary` 在构建时从 Hugging Face 下载并校验 sha256 的
+`Qwen3.5-4B-Q4_K_M.gguf`；运行时从镜像读取，不需要外网，也不需要模型 PVC。
+构建环境可加 `--build-arg QWEN_GGUF_URL=<内部镜像>`。
 
 ## 2. secrets（不要 apply secret.example.yaml 到共享环境）
 
@@ -59,10 +64,13 @@ kubectl apply -f deploy/k8s/api.yaml
 kubectl rollout status deployment/kb-api
 ```
 
-首次启动 embedding 会下载约 2.3GB；`kb-summary` 的 initContainer 会下载并校验
-2.74GB GGUF，随后 llama-server 加载模型。下载阶段 pod 显示 `Init:0/1`，模型
-load 完成前 `/health` 返回 503；`startupProbe` 给 300s 加载窗口。`kb-summary`
-是 `Recreate`（RWO PVC + 约 3GB 内存），不要改 RollingUpdate。
+首次启动 embedding 会下载约 2.3GB weights；`kb-summary` 启动时加载约 2.74GB
+GGUF。`kb-summary` 用 `Recreate`（模型加载占约 3GB 内存，避免滚动时双份）；
+`/health` 在模型 load 完成前返回 503，`startupProbe` 给 300s 加载窗口。
+
+如果节点不能直接访问 Docker Hub，请将三个镜像镜像到自己的 registry 并替换
+YAML 里的 `docker.io/askqu/...` 引用。也可以用烘焙好的 TEI embedding + summary
+变体，见 [baked/README.md](baked/README.md)（运行时无外网依赖）。
 
 ### 摘要模型调整
 

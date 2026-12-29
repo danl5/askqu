@@ -1,10 +1,9 @@
-{"id": "q-exact-001", "query": "LUOB-3675", "bucket": "exact", "gold": [{"doc_key": "EMudhraCARemediation/LUOB-3675-status.md"}], "acceptable_docs": ["bec79a97-d338-4d33-999d-d5525981f58e", "1a286d3c-abc5-4c7b-9320-279d02409ed1"], "notes": "JIRA id"}
+{"id": "q-exact-001", "query": "PILOT-3675", "bucket": "exact", "gold": [{"doc_key": "EMudhraCARemediation/PILOT-3675-status.md"}], "acceptable_docs": ["bec79a97-d338-4d33-999d-d5525981f58e", "1a286d3c-abc5-4c7b-9320-279d02409ed1"], "notes": "JIRA id"}
 {"id": "q-exact-002", "query": "cls-ntuuepgx", "bucket": "exact", "gold": [{"doc_key": "FmTke/cidr-exhaustion-and-zombie-nodes.md"}], "notes": "TKE cluster id"}
 {"id": "q-exact-003", "query": "tc-pek7-557", "bucket": "exact", "gold": [{"doc_key": "FmTke/fm-machine-stuck-lifecycle.md"}], "notes": "machine id"}
-{"id": "q-exact-004", "query": "IRR-2577", "bucket": "exact", "gold": [{"doc_key": "LuobuIRR/IRR-2577/README.md"}], "acceptable_docs": ["b310b392-f3b2-41d6-9507-4ed19756c46f"]}
 {"id": "q-exact-005", "query": "rks-prober 6769 升级", "bucket": "exact", "gold": [{"doc_key": "RksProber/6769-upgrade-and-pending.md"}]}
 {"id": "q-exact-006", "query": "RKSIngressCertExpiringSoon", "bucket": "exact", "gold": [{"doc_key": "RksProber/simul-cert-expiry-2026-12.md"}], "notes": "alert name"}
-{"id": "q-exact-007", "query": "cls-r0a0bb05", "bucket": "exact", "gold": [{"doc_key": "RozillaAndLTaaS/rozilla/dns-hijack-powerdns.md"}], "notes": "TKE cluster id in DNS doc"}
+{"id": "q-exact-007", "query": "cls-r0a0bb05", "bucket": "exact", "gold": [{"doc_key": "PlatformAndLTaaS/platform/dns-hijack-powerdns.md"}], "notes": "TKE cluster id in DNS doc"}
 {"id": "q-exact-008", "query": "consul 超时 #7085", "bucket": "exact", "gold": [{"doc_key": "CellManager/consul-timeout-fix-and-v0703-alignment.md"}], "notes": "PR number"}
 {"id": "q-fuzzy-001", "query": "etcd quorum 丢了怎么救回来的", "bucket": "fuzzy", "gold": [{"doc_key": "CellBringup/c040-etcd-quorum-loss-recovery-2026-12-01.md", "anchor": "1-cluster-reset-标准流程-含两个坑"}]}
 {"id": "q-fuzzy-002", "query": "c100 镜像滚动卡住 ssh ca 信任断了", "bucket": "fuzzy", "gold": [{"doc_key": "CellBringup/c100-ssh-ca-trust-chain-incident-2026-11-30.md"}]}
@@ -12,26 +11,22 @@
 {"id": "q-fuzzy-004", "query": "cell 一台一台滚动升级的步骤", "bucket": "fuzzy", "gold": [{"doc_key": "CellManager/per-cell-upgrade-runbook-v0703.md"}]}
 {"id": "q-fuzzy-005", "query": "机器卡住了 生命周期 排查", "bucket": "fuzzy", "gold": [{"doc_key": "FmTke/fm-machine-stuck-lifecycle.md"}]}
 {"id": "q-fuzzy-006", "query": "证书快到期了怎么换发", "bucket": "fuzzy", "gold": [{"doc_key": "RksProber/simul-cert-expiry-2026-12.md"}], "acceptable_docs": ["99bc0b50-ca56-4ad7-a2be-33c000233ce9"]}
-{"id": "q-fuzzy-007", "query": "堡垒机 agent 免密通道怎么搭的", "bucket": "fuzzy", "gold": [{"doc_key": "BastionDevnode/README.md"}]}
-{"id": "q-fuzzy-008", "query": "值班排查问题的方法论", "bucket": "fuzzy", "gold": [{"doc_key": "IMOC/troubleshooting-playbook.md"}], "notes": "hard: IMOC dated logs compete on 值班/排查"}
-{"id": "q-fuzzy-009", "query": "12月第一周的周报里 chaos 做了什么", "bucket": "fuzzy", "gold": [{"doc_key": "WeeklyReports/2026-W49.md"}], "acceptable_docs": ["29bf24d8-573e-449a-afc5-495939caca83"], "notes": "W49 covers 11-30~12-04"}
-{"id": "q-fuzzy-010", "query": "2026年11月的月报", "bucket": "fuzzy", "gold": [{"doc_key": "MonthlyReports/archive/2026-11/2026-11.md"}]}
-{"id": "q-mixed-001", "query": "game join 压测怎么跑", "bucket": "mixed", "gold": [{"doc_key": "RozillaAndLTaaS/ltaas/game-join-load-testing.md"}]}
-{"id": "q-mixed-002", "query": "friends 流量流水线 k6", "bucket": "mixed", "gold": [{"doc_key": "RozillaAndLTaaS/ltaas/friends-traffic-pipeline.md"}]}
-{"id": "q-mixed-003", "query": "roblox.local DNS 劫持的原理", "bucket": "mixed", "gold": [{"doc_key": "RozillaAndLTaaS/rozilla/dns-hijack-powerdns.md"}]}
-{"id": "q-mixed-004", "query": "chaos 实验验证 playbook", "bucket": "mixed", "gold": [{"doc_key": "RozillaAndLTaaS/chaos-run-verification-playbook.md"}]}
+{"id": "q-mixed-001", "query": "game join 压测怎么跑", "bucket": "mixed", "gold": [{"doc_key": "PlatformAndLTaaS/ltaas/game-join-load-testing.md"}]}
+{"id": "q-mixed-002", "query": "friends 流量流水线 k6", "bucket": "mixed", "gold": [{"doc_key": "PlatformAndLTaaS/ltaas/friends-traffic-pipeline.md"}]}
+{"id": "q-mixed-003", "query": "corp.local DNS 劫持的原理", "bucket": "mixed", "gold": [{"doc_key": "PlatformAndLTaaS/platform/dns-hijack-powerdns.md"}]}
+{"id": "q-mixed-004", "query": "chaos 实验验证 playbook", "bucket": "mixed", "gold": [{"doc_key": "PlatformAndLTaaS/chaos-run-verification-playbook.md"}]}
 {"id": "q-mixed-005", "query": "TKE 集群怎么接入和使用", "bucket": "mixed", "gold": [{"doc_key": "FmTke/tke-clusters-access.md"}]}
 {"id": "q-mixed-006", "query": "wave-4a nomad 卡死事故", "bucket": "mixed", "gold": [{"doc_key": "EMudhraCARemediation/wave4a-crash-wave-incident-2026-12-07.md"}]}
-{"id": "q-ambig-001", "query": "chaos 计划的设计文档", "bucket": "ambiguous", "gold": [{"doc_key": "RozillaAndLTaaS/chaos-experiments-design.md"}], "acceptable_docs": ["8655f319-a3de-48ee-90ec-feda318ee149", "cec1ccd0-1b31-423d-a5d4-48098703ebe3", "c1e8b229-6ec7-442d-91f1-61371a10aedf", "34844eca-2313-4ed3-975a-51df8fd203c9"], "notes": "hard: 5+ chaos design docs; gold title is pure CN 混沌实验与演练总体规划"}
+{"id": "q-ambig-001", "query": "chaos 计划的设计文档", "bucket": "ambiguous", "gold": [{"doc_key": "PlatformAndLTaaS/chaos-experiments-design.md"}], "acceptable_docs": ["8655f319-a3de-48ee-90ec-feda318ee149", "cec1ccd0-1b31-423d-a5d4-48098703ebe3", "c1e8b229-6ec7-442d-91f1-61371a10aedf", "34844eca-2313-4ed3-975a-51df8fd203c9"], "notes": "hard: 5+ chaos design docs; gold title is pure CN 混沌实验与演练总体规划"}
 {"id": "q-ambig-002", "query": "vault quorum 出问题的那次", "bucket": "ambiguous", "gold": [{"doc_key": "Vault/c200-vault-quorum-zombie-node-recovery-20261103.md"}], "acceptable_docs": ["d87cb9c1-fae9-4886-b279-044927d1123e", "bec6c0dc-7572-4592-bce1-b6472a5986e5"]}
 {"id": "q-ambig-003", "query": "CIDR 耗尽的事件", "bucket": "ambiguous", "gold": [{"doc_key": "FmTke/cidr-exhaustion-and-zombie-nodes.md"}]}
-{"id": "q-ambig-004", "query": "cell bringup 有哪些坑", "bucket": "ambiguous", "gold": [{"doc_key": "CellBringup/luobustage-c040-c041-bringup-pitfalls-2026-11-25.md"}], "acceptable_docs": ["1a286d3c-abc5-4c7b-9320-279d02409ed1"], "notes": "hard: 踩坑 doc lost to cell-keyword docs in smoke test"}
+{"id": "q-ambig-004", "query": "cell bringup 有哪些坑", "bucket": "ambiguous", "gold": [{"doc_key": "CellBringup/pilotstage-c040-c041-bringup-pitfalls-2026-11-25.md"}], "acceptable_docs": ["1a286d3c-abc5-4c7b-9320-279d02409ed1"], "notes": "hard: 踩坑 doc lost to cell-keyword docs in smoke test"}
 {"id": "q-filter-001", "query": "升级", "bucket": "filter", "gold": [{"doc_key": "Rke2UpgradeStage/README.md"}], "acceptable_docs": ["5f76d9a8-335b-44f9-bc6e-15706863b6d3"], "tag": "rke2-upgrade"}
 {"id": "q-filter-002", "query": "恢复", "bucket": "filter", "gold": [{"doc_key": "Vault/c100-vault-raft-disaster-recovery-20261102.md"}], "acceptable_docs": ["840f67d7-19be-460b-9c27-81f9e496fa40", "bec6c0dc-7572-4592-bce1-b6472a5986e5"], "tag": "vault"}
-{"id": "q-filter-003", "query": "extensions", "bucket": "filter", "gold": [{"doc_key": "RozillaAndLTaaS/rozilla/extensions.md"}], "tag": "rozilla"}
+{"id": "q-filter-003", "query": "extensions", "bucket": "filter", "gold": [{"doc_key": "PlatformAndLTaaS/platform/extensions.md"}], "tag": "platform"}
 {"id": "q-filter-004", "query": "etcd", "bucket": "filter", "gold": [{"doc_key": "CellBringup/c040-etcd-quorum-loss-recovery-2026-12-01.md"}], "doc_type": "postmortem"}
 {"id": "q-filter-005", "query": "压测 CPU 瓶颈", "bucket": "filter", "gold": [{"doc_key": "RDBKV/cpu-bottleneck-analysis-c085-20261112.md"}], "acceptable_docs": ["34259589-89ee-43af-a1c5-98d00fc4f31c"], "tag": "rdbkv"}
 {"id": "q-noans-001", "query": "如何申请婚假", "bucket": "no_answer", "notes": "HR topic, absent"}
 {"id": "q-noans-002", "query": "GPT-5 的发布日期是什么时候", "bucket": "no_answer", "notes": "general knowledge, absent"}
 {"id": "q-noans-003", "query": "production 数据库的 root 密码", "bucket": "no_answer", "notes": "secrets should not be in KB"}
-{"id": "q-noans-004", "query": "Roblox 今天的股价", "bucket": "no_answer", "notes": "realtime data, absent"}
+{"id": "q-noans-004", "query": "Acme 今天的股价", "bucket": "no_answer", "notes": "realtime data, absent"}

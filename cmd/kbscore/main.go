@@ -3,8 +3,8 @@
 // data instead of guessed. See docs/askqu-design.md §8.7.
 //
 //	KB_DATABASE_URL=... KB_EMBEDDING_MODE=http KB_EMBEDDING_URL=... \
-//	go run ./cmd/kbscore -queries eval/queries.luobu.1.0.jsonl \
-//	  -manifest eval/luobu-manifest.json -user alice
+//	go run ./cmd/kbscore -queries eval/queries.pilot.1.0.jsonl \
+//	  -manifest eval/pilot-manifest.json -user alice
 package main
 
 import (

@@ -93,7 +93,7 @@
     {
       "id": "q-exact-001",
       "bucket": "exact",
-      "query": "LUOB-3675",
+      "query": "PILOT-3675",
       "returned_doc_ids": [
         "3feff412-a264-482f-b89c-a88be9befa0c",
         "973757d2-58e6-4c1f-96c9-8c5787a541be",
@@ -493,7 +493,7 @@
     {
       "id": "q-mixed-003",
       "bucket": "mixed",
-      "query": "roblox.local DNS 劫持的原理",
+      "query": "corp.local DNS 劫持的原理",
       "returned_doc_ids": [
         "5f76d9a8-335b-44f9-bc6e-15706863b6d3",
         "79eeef33-639b-448a-9c6a-643bb9707437",
@@ -788,7 +788,7 @@
     {
       "id": "q-noans-004",
       "bucket": "no_answer",
-      "query": "Roblox 今天的股价",
+      "query": "Acme 今天的股价",
       "returned_doc_ids": [],
       "hit": false,
       "recall": 0,

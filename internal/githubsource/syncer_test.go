@@ -5,7 +5,7 @@ import "testing"
 func TestIsIgnoredPath(t *testing.T) {
 	ignored := []string{
 		"node_modules/left-pad/README.md",
-		"MonthlyReports/pipeline/node_modules/yargs/README.md", // nested junk tree (luobu pilot, 2026-12)
+		"MonthlyReports/pipeline/node_modules/yargs/README.md", // nested junk tree (pilot, 2026-12)
 		"vendor/github.com/foo/bar/README.md",
 		"sub/vendor/pkg/doc.md",
 		".git/hooks/README.md",

@@ -1,13 +1,13 @@
-# luobu_compute_notes 真实语料 baseline（2026-12-29）
+# pilot_compute_notes 真实语料 baseline（2026-12-29）
 
 首个**真实私有源**检索 baseline，与 `queries.1.0.jsonl`（合成语料）互补：合成语料可控可复现，本集衡量真实笔记语料（无 frontmatter、中英混排、日志/报告混杂）下的表现。
 
 ## 语料与配置
 
-- 源：`RobloxChina/luobu_compute_notes`@main（commit `7d91642`），84 docs / 1099 chunks / 100% embedded
-- 导入配置：`reader_group=compute`、`domain=luobu-compute`、24 条 path_tag_rules（见 PROGRESS.md）
+- 源：一个真实私有 pilot 知识库 repo@main（commit `7d91642`；不记录组织或地址），84 docs / 1099 chunks / 100% embedded
+- 导入配置：`reader_group=compute`、`domain=pilot-compute`、24 条 path_tag_rules（见 PROGRESS.md）
 - 检索：lexical + BGE-M3 dense（本地 MPS），RRF k=60，`KB_DENSE_MIN_SCORE` 默认 0.50
-- 用例：`queries.luobu.1.0.jsonl` 37 条（exact 8 / fuzzy 10 / mixed 6 / ambiguous 4 / filter 5 / no_answer 4），`queries.luobu.permission.jsonl` 3 条；`luobu-manifest.json` 以 external_id（路径）为 doc_key，重导入后可复用
+- 用例：`queries.pilot.1.0.jsonl` 37 条（exact 8 / fuzzy 10 / mixed 6 / ambiguous 4 / filter 5 / no_answer 4），`queries.pilot.permission.jsonl` 3 条；`pilot-manifest.json` 以 external_id（路径）为 doc_key，重导入后可复用
 - 标注来自人工读文档标题/结构，hard case 在 notes 列注明（chaos 多设计文档、踩坑 vs cell 词频、IMOC 日报竞争）
 
 ## 运行
@@ -15,12 +15,12 @@
 ```bash
 KB_DATABASE_URL="postgres://dli@localhost:5432/kb?sslmode=disable" \
 KB_EMBEDDING_MODE=http KB_EMBEDDING_URL=http://localhost:8090/embed \
-go run ./cmd/kbeval -queries eval/queries.luobu.1.0.jsonl \
-  -manifest eval/luobu-manifest.json -user alice -k 10 -json eval/luobu-baseline-report.json
+go run ./cmd/kbeval -queries eval/queries.pilot.1.0.jsonl \
+  -manifest eval/pilot-manifest.json -user alice -k 10 -json eval/pilot-baseline-report.json
 
 # 权限集（bob 不在 compute 组）
-go run ./cmd/kbeval -queries eval/queries.luobu.permission.jsonl \
-  -manifest eval/luobu-manifest.json -user bob -k 10 -json eval/luobu-permission-report.json
+go run ./cmd/kbeval -queries eval/queries.pilot.permission.jsonl \
+  -manifest eval/pilot-manifest.json -user bob -k 10 -json eval/pilot-permission-report.json
 ```
 
 ## 结果（k=10）
@@ -41,7 +41,7 @@ go run ./cmd/kbeval -queries eval/queries.luobu.permission.jsonl \
 1. **top-10 召回完好**（hit=1.0），问题在**排序精度**：MRR 0.85 意味着 gold 常落在 2-4 位；ambiguous 的 nDCG 0.67 最差。方向：title 字段加权、日期/日志类文档降权。
 2. **no_answer 是最差的桶**（0.250）：无答案查询静默返回低相关结果且无信号——与 pilot 第一轮 P1 一致，是 `fallback_recommended` 未实现 + dense 阈值过松的复合问题。注意 q-noans-001（婚假）正确返回空而股价/密码没有，说明阈值在纯无关查询上有效、在含领域词查询上失效。
 3. section 指标本集仅 1 条带 anchor，不具统计意义，后续补充。
-4. 权限零泄露（bob 对 84 篇 luobu 文档全不可见）。
+4. 权限零泄露（bob 对 84 篇 pilot 文档全不可见）。
 
 ## 轮次 1：校准相关性下限（2026-12-29，keep）
 
@@ -72,14 +72,14 @@ noans-002 根因不是阈值而是查询构造："GPT-5 的发布日期" 的 loo
 
 合成语料（queries.1.0.jsonl）回归检查：仅 6 条查询丢失 "I"（停用词级噪音，均有充足剩余词），无风险。测试：`TestLexicalLooseQuery` 新增两例（单字符丢弃 / 票号保留）。
 
-## 通道消融（2026-12-29，luobu 37 例 k=10）
+## 通道消融（2026-12-29，pilot 37 例 k=10）
 
 回答"纯向量索引够不够"：同一语料同一 harness，dense-only ≈ 纯向量索引行为（lexical floor=999 关闭词法通道）。
 
 | 配置 | hit@10 | MRR | nDCG | no_answer | 致命伤 |
 |---|---|---|---|---|---|
 | **hybrid + 校准下限（本系统）** | **1.000** | **0.909** | **0.904** | **1.000** | — |
-| dense-only，floor 0.58 | 0.818 | 0.818 | 0.801 | 1.000 | exact 桶崩（5/8 标识符查询 dense 分低于下限：LUOB-3675、cls-ntuuepgx、tc-pek7-557、IRR-2577、cls-r0a0bb05） |
+| dense-only，floor 0.58 | 0.818 | 0.818 | 0.801 | 1.000 | exact 桶崩（5/8 标识符查询 dense 分低于下限：PILOT-3675、cls-ntuuepgx、tc-pek7-557、IRR-2577、cls-r0a0bb05） |
 | dense-only，无下限（naive 纯向量） | 0.970 | 0.970 | 0.944 | **0.000** | 无答案查询全部返回貌似合理的垃圾（agent 场景的幻觉燃料）；q-exact-007 仍未中 |
 | lexical-only，floor 0.65 | 0.636 | 0.440 | 0.476 | 1.000 | fuzzy/mixed 崩（中文 paraphrase 命中率为半，语义必须靠 dense） |
 
@@ -89,7 +89,7 @@ noans-002 根因不是阈值而是查询构造："GPT-5 的发布日期" 的 loo
 
 下午复跑发现 hit 跌到 0.848。根因**不是系统回归**：上游仓库在 f746715b→0f47b22e 之间大改——删除 30 篇真实文档（含 5 条金标的 gold：IRR-2577、堡垒机免密、值班方法论、W49 周报、2026-11 月报，内容已全仓库确认不存在，非移动），并**误提交 `MonthlyReports/pipeline/node_modules/`（336 个 md）**。sync 行为本身正确（source_deleted + 级联清 chunks/embeddings），但暴露一个真 bug：`isIgnoredPath` 只匹配仓库根前缀，嵌套 `node_modules/` 漏网。已修为路径段匹配（`internal/githubsource/syncer.go` + `TestIsIgnoredPath`），重同步后 deleted=336，语料回到 54 篇真实文档。
 
-处置：金标 v1.1（`queries.luobu.1.1.jsonl`，32 例：退役 5 条内容已消失的用例；exact 7 / fuzzy 6 / mixed 6 / ambiguous 4 / filter 5 / no_answer 4）；manifest 与 permission 集的 must_not_return 按当前 54 篇重新生成。**阈值 0.58/0.65 未重校准**（同模型、语料主体未变，v1.1 全套通过视为仍成立；语料再大改需重跑 tune_thresholds）。
+处置：金标 v1.1（`queries.pilot.1.1.jsonl`，32 例：退役 5 条内容已消失的用例；exact 7 / fuzzy 6 / mixed 6 / ambiguous 4 / filter 5 / no_answer 4）；manifest 与 permission 集的 must_not_return 按当前 54 篇重新生成。**阈值 0.58/0.65 未重校准**（同模型、语料主体未变，v1.1 全套通过视为仍成立；语料再大改需重跑 tune_thresholds）。
 
 **v1.1 基线（corpus@0f47b22e，54 docs）**：hit=1.000 recall=0.926 MRR=0.940 nDCG=0.912 no_answer=1.000 leaks=0。MRR 比 v1.0 语料还高 0.03——node_modules 垃圾树此前一直在稀释排序，noans-003 的假命中也来自其中。
 

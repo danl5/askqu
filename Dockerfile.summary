@@ -1,12 +1,12 @@
 # Qwen3.5-4B summary model image (llama.cpp server + Q4_K_M GGUF baked in).
-# Build in an environment with Hugging Face access, then push to luobu artifactory;
-# the runtime Pod then needs no egress and no model PVC.
+# Build in an environment with Hugging Face access, then push the image to
+# Docker Hub; the runtime Pod then needs no egress and no model PVC.
 #
-#   docker build -f deploy/k8s/luobu/Dockerfile.summary \
-#     -t docker.artifactory.rbx.cn/REPLACE_ME/askqu-qwen3.5-4b:cpu-0.1 .
+#   docker build -f Dockerfile.summary -t docker.io/askqu/askqu-summary:0.1.0 .
+#   docker push docker.io/askqu/askqu-summary:0.1.0
 #
-# Override QWEN_GGUF_URL for an internal mirror or LLAMA_CPP_IMAGE for an
-# artifactory mirror of the llama.cpp server image.
+# Override QWEN_GGUF_URL for a model mirror or LLAMA_CPP_IMAGE for a mirror of
+# the upstream llama.cpp server image.
 ARG LLAMA_CPP_IMAGE=ghcr.io/ggml-org/llama.cpp@sha256:f4f011fbe563d864a1cac994d9f12962c58ce6b2cc62eaf75da758a85e2fb6b2
 FROM ${LLAMA_CPP_IMAGE}
 

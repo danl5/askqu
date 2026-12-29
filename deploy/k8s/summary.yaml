@@ -1,7 +1,7 @@
 # Qwen3.5-4B summary model (CPU-only, llama.cpp OpenAI-compatible /v1).
-# This is the generic K8s variant: an initContainer downloads the sha256-pinned
-# Qwen3.5-4B Q4_K_M GGUF into a small PVC on first start. For air-gapped
-# clusters, override QWEN_GGUF_URL with an internal mirror or pre-seed the PVC.
+# Build the baked image with the repository's Dockerfile.summary and publish it
+# to Docker Hub as askqu/askqu-summary:0.1.0 (see README). Runtime needs no
+# HuggingFace download and no model PVC.
 #
 # Sizing assumes a >=16 vCPU / 32GiB node with kb-embedding. Summary CPU is
 # capped at 12 and uses 8 threads, leaving room for embedding, API and OS.
@@ -10,9 +10,7 @@ kind: ConfigMap
 metadata:
   name: kb-summary-tuning
 data:
-  QWEN_GGUF_FILENAME: "Qwen3.5-4B-Q4_K_M.gguf"
-  QWEN_GGUF_URL: "https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/main/Qwen3.5-4B-Q4_K_M.gguf"
-  QWEN_GGUF_SHA256: "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4"
+  SUMMARY_MODEL_PATH: "/models/Qwen3.5-4B-Q4_K_M.gguf"
   SUMMARY_CTX_SIZE: "8192"
   SUMMARY_PARALLEL: "1"
   SUMMARY_THREADS: "8"
@@ -21,16 +19,6 @@ data:
   SUMMARY_UBATCH_SIZE: "256"
   SUMMARY_CACHE_RAM: "256"
   SUMMARY_CTX_CHECKPOINTS: "0"
----
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: kb-summary-models
-spec:
-  accessModes: ["ReadWriteOnce"]
-  resources:
-    requests:
-      storage: 5Gi
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -52,56 +40,16 @@ spec:
     spec:
       securityContext:
         fsGroup: 10001
-        fsGroupChangePolicy: OnRootMismatch
-      initContainers:
-        - name: model-download
-          image: ghcr.io/ggml-org/llama.cpp@sha256:f4f011fbe563d864a1cac994d9f12962c58ce6b2cc62eaf75da758a85e2fb6b2
-          imagePullPolicy: IfNotPresent
-          command: ["/bin/sh", "-c"]
-          args:
-            - |
-              set -eu
-              target="/models/$QWEN_GGUF_FILENAME"
-              if [ -f "$target" ] && printf '%s  %s\n' "$QWEN_GGUF_SHA256" "$target" | sha256sum -c - >/dev/null 2>&1; then
-                echo "summary model present and verified: $target"
-                exit 0
-              fi
-              tmp="$target.part"
-              echo "downloading Qwen3.5-4B Q4_K_M GGUF (~2.74GB)"
-              curl -fL --retry 5 --retry-delay 5 --retry-all-errors --continue-at - -o "$tmp" "$QWEN_GGUF_URL"
-              printf '%s  %s\n' "$QWEN_GGUF_SHA256" "$tmp" | sha256sum -c -
-              mv "$tmp" "$target"
-          envFrom:
-            - configMapRef:
-                name: kb-summary-tuning
-          resources:
-            requests:
-              cpu: 100m
-              memory: 128Mi
-            limits:
-              cpu: "1"
-              memory: 256Mi
-          securityContext:
-            allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
-            runAsNonRoot: true
-            runAsUser: 10001
-            runAsGroup: 10001
-            capabilities:
-              drop: ["ALL"]
-          volumeMounts:
-            - name: models
-              mountPath: /models
       containers:
         - name: summary
-          image: ghcr.io/ggml-org/llama.cpp@sha256:f4f011fbe563d864a1cac994d9f12962c58ce6b2cc62eaf75da758a85e2fb6b2
+          image: docker.io/askqu/askqu-summary:0.1.0
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
               containerPort: 8080
           args:
             - --model
-            - /models/$(QWEN_GGUF_FILENAME)
+            - $(SUMMARY_MODEL_PATH)
             - --alias
             - Qwen3.5-4B-Q4_K_M
             - --host
@@ -169,15 +117,9 @@ spec:
             capabilities:
               drop: ["ALL"]
           volumeMounts:
-            - name: models
-              mountPath: /models
-              readOnly: true
             - name: tmp
               mountPath: /tmp
       volumes:
-        - name: models
-          persistentVolumeClaim:
-            claimName: kb-summary-models
         - name: tmp
           emptyDir: {}
 ---

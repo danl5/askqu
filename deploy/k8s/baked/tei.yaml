@@ -20,7 +20,7 @@ spec:
     spec:
       containers:
         - name: tei
-          image: docker.artifactory.rbx.cn/REPLACE_ME/tei-bge-m3:cpu-1.10
+          image: docker.io/askqu/askqu-tei-bge-m3:cpu-1.10
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
