@@ -34,11 +34,12 @@ AskQu（问渠）是“团队大脑”第一阶段：一个可被不同 Agent �
 
 ## Docker Compose 本地启动
 
-需要 Docker Engine + Compose v2。Compose 会启动三个服务并通过内部 DNS 互访：
+需要 Docker Engine + Compose v2。Compose 会通过内部 DNS 互访启动 API、PostgreSQL 和两个模型服务（另有一个一次性模型下载器）：
 
 ```
 宿主机 :8080 ──▶ kb (Go API + Web UI) ──▶ postgres:5432   (pgvector/pgvector:pg16)
-                                       └─▶ embedding:8090 (BAAI/bge-m3, HTTP)
+                                       ├─▶ embedding:8090 (BAAI/bge-m3, HTTP)
+                                       └─▶ summary-model:8080 (Qwen3.5-4B Q4_K_M, llama.cpp /v1)
 ```
 
 ```bash
@@ -50,7 +51,8 @@ curl http://127.0.0.1:8080/healthz
 ```
 
 - 浏览器打开 <http://127.0.0.1:8080>：全新数据库会自动创建默认管理员 **`admin` / 初始密码 `admin`**；首次登录会强制修改密码（至少 8 个字符），改密成功前除 `/api/me` 外的 API 都会被 403 拦截。本地开发模式也仍可用开发身份 `alice` 登录。
-- `embedding` 第一次启动会下载 `BAAI/bge-m3`（约 2.3GB）到 `hf_cache` 卷，可能等待数分钟；`kb` 会等 postgres 和 embedding 都 healthy 后才启动。
+- `embedding` 第一次启动会下载 `BAAI/bge-m3`（约 2.3GB）到 `hf_cache` 卷；`summary-model-download` 一次性下载并做 sha256 校验 Qwen3.5-4B Q4_K_M GGUF（约 2.74GB）到 `summary_models` 卷，随后才启动 `summary-model`。首次启动可能等待数分钟；`kb` 会等 postgres、embedding 和 summary-model 都 healthy 后才启动。
+- Compose 的本地默认参数按当前 10 vCPU / 8GB Docker VM 调过：summary ctx 8192、parallel 1、threads 6、worker 并发 1，embedding 4 核/4 线程、max batch 32；summary-model 限制 6 CPU，给在线检索留 4 核。换成更大的机器可调 `KB_SUMMARY_THREADS` / `KB_SUMMARY_CPUS` / `KB_SUMMARY_CTX_SIZE` 等，见 `.env.example`。
 - 宿主机只暴露 API/Web 的 `127.0.0.1:8080`；DB 和 embedding 只在 Compose 网络内。需要改端口时在 `.env` 设置 `KB_PORT=8081`；要让局域网访问 Web，设 `KB_HTTP_BIND=0.0.0.0`（默认开启的 `KB_DEV_AUTH=1` 只适合本机，先看下面安全提示）。
 - 内部地址分别是 `http://embedding:8090/embed` 和 `postgres:5432`，不需要在宿主机安装 PostgreSQL、pgvector 或 Python 依赖。
 - 查看日志：`docker compose logs -f kb`；停止：`docker compose down`（保留数据卷）；要连数据卷一起删除：`docker compose down -v`。
@@ -185,7 +187,7 @@ go run ./cmd/kbreindex                    # 全部文档
 go run ./cmd/kbreindex -doc <doc-id>      # 单篇文档
 ```
 
-Compose 默认启动本地 `embedding` 服务；改用外部 API 时先停掉它：`docker compose stop embedding`，然后 `docker compose up -d postgres && docker compose up -d --no-deps --build kb`（不要执行会拉起 embedding 的完整 `docker compose up -d`）。切换完成后执行 `docker compose exec kb /kbreindex`。
+Compose 默认启动本地 `embedding` 和 `summary-model`；改用外部 embedding API 时先停掉它：`docker compose stop embedding`，然后 `docker compose up -d postgres && docker compose up -d --no-deps --build kb`（不要执行会拉起 embedding 的完整 `docker compose up -d`）。切换完成后执行 `docker compose exec kb /kbreindex`。改用外部 summary endpoint 则覆盖 `KB_SUMMARY_LLM_BASE_URL` / `KB_SUMMARY_LLM_MODEL`。
 
 用户和运维文档见 [docs/USER_GUIDE.md](docs/USER_GUIDE.md) 与 [docs/ADMIN_GUIDE.md](docs/ADMIN_GUIDE.md)。
 
@@ -223,25 +225,26 @@ go run ./cmd/kb
 - 标签 `tags` 来源：frontmatter `tags` → repo 配置 `default_tags` 与匹配的 `path_tag_rules.tags` 的并集 → 内置确定性兜底（有意义的目录段 + 标题关键词）。不会调用 LLM，也不会凭空捏造；第一版没有 `frontmatter`/配置的 repo 也能得到比如 `runbook`、`payment`、`retry` 这样的默认 tags。`path_tag_rules` 示例：`{"prefix":"docs/adr/","tags":["architecture"],"doc_type":"adr"}`。之后以控制面编辑为准。
 - 新建/编辑页面可修改 tags，搜索支持 `doc_type`、`domain`、`tag` 过滤。`domain`、`audience`、`applies_to` 仍是独立元数据，不是 ACL。详见管理员手册。
 
-### 批量生成摘要（可选）
+### 批量生成摘要（Compose 默认托管）
 
 管理台 → **摘要** 可为缺少 summary 的文档手动创建异步任务。默认只选 `coalesce(btrim(summary),'')=''` 的文档，不覆盖已有摘要、人工摘要或 stale 的 LLM 摘要；LLM 生成的摘要会标记 `summary_source='llm'`、模型和输入 hash，人工修改后转为 `human`。任务队列在 PostgreSQL 中（`summary_jobs`/`summary_job_items`），支持进度、取消、失败重试和租约恢复。
 
-摘要服务走 OpenAI-compatible chat completions（默认关闭，配置后启用）。CPU 生产建议 16 vCPU / 32GB RAM 以上，Qwen3.5-4B Q4_K_M + llama.cpp，关闭 thinking。例如：
+摘要服务走 OpenAI-compatible chat completions。Docker Compose 默认会托管本地 `summary-model`（Qwen3.5-4B-Q4_K_M GGUF + llama.cpp，已关闭 thinking）；纯后端/外部部署不设置 `KB_SUMMARY_LLM_BASE_URL` / `KB_SUMMARY_LLM_MODEL` 时仍默认关闭。CPU 生产建议 16 vCPU / 32GB RAM 以上，例如：
 
 ```bash
 # 将 KB_SUMMARY_LLM_BASE_URL 指向这个服务（通常以 /v1 结尾）
 llama-server -m Qwen3.5-4B-Q4_K_M.gguf --host 0.0.0.0 --port 8000 \
-  --ctx-size 8192 --parallel 2
+  --ctx-size 8192 --parallel 1 --threads 6 --reasoning off
 ```
 
 ```bash
 KB_SUMMARY_LLM_BASE_URL=http://127.0.0.1:8000/v1
 KB_SUMMARY_LLM_MODEL=Qwen3.5-4B-Q4_K_M
-KB_SUMMARY_CONCURRENCY=2
+KB_SUMMARY_CONCURRENCY=1
+KB_SUMMARY_TIMEOUT=300s
 ```
 
-不设置 `KB_SUMMARY_LLM_BASE_URL` / `KB_SUMMARY_LLM_MODEL` 时不会启动 worker，管理台会显示“未配置”。其它参数和设计取舍见 [docs/summary-design.md](docs/summary-design.md)。摘要另建文档级 L0 索引（向量 + FTS），`/api/search` 的 `channels` 会出现 `summary`；LLM 摘要不再塞进每个 chunk 的检索文本，已有/frontmatter 摘要保留原有 chunk 上下文以兼容旧索引。
+配置后管理台“摘要”会显示模型名；未配置时不会启动 worker，地址不可达时任务会失败并在管理台显示错误。本地双模型冒烟可运行 `bash tools/smoke_models.sh`。其它参数和设计取舍见 [docs/summary-design.md](docs/summary-design.md)。摘要另建文档级 L0 索引（向量 + FTS），`/api/search` 的 `channels` 会出现 `summary`；LLM 摘要不再塞进每个 chunk 的检索文本，已有/frontmatter 摘要保留原有 chunk 上下文以兼容旧索引。
 
 ### MCP 接入
 
@@ -280,7 +283,7 @@ go run ./cmd/kbeval -queries eval/queries.jsonl -user alice -k 10 -json eval/rep
 
 JSONL 字段、分桶与标注规范见 `eval/README.md`；示例模板见 `eval/queries.example.jsonl`。`must_not_return` 命中默认导致非零退出（权限门禁）。
 
-1.0 固定 baseline 在 [eval/BASELINE.md](eval/BASELINE.md)：16 篇 fixture 文档、45 chunks、51 条查询，覆盖 exact/fuzzy/mixed/ambiguous/filter/no_answer/permission/lifecycle；当前 hybrid 结果 Hit@10=1.0、Recall=1.0、MRR=0.972、section hit=41/41、leak=0、expected-empty=10/10。`kbevalseed` 生成由 doc_key 派生的稳定 UUID，运行 `cmd/kbevalseed` + `cmd/kbeval` 可重复生成同一报告。
+1.0 固定 baseline 在 [eval/BASELINE.md](eval/BASELINE.md)：16 篇 fixture 文档、45 chunks、51 条查询，覆盖 exact/fuzzy/mixed/ambiguous/filter/no_answer/permission/lifecycle；当前 hybrid 结果 Hit@10=1.0、Recall=1.0、MRR=0.984、nDCG=0.982、section hit=41/41、leak=0、expected-empty=10/10。`kbevalseed` 生成由 doc_key 派生的稳定 UUID，运行 `cmd/kbevalseed` + `cmd/kbeval` 可重复生成同一报告。
 
 ### 负载测试
 

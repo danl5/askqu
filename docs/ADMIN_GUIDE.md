@@ -138,6 +138,8 @@ KB_GITHUB_SYNC_INTERVAL=30m
 python3 tools/embed_server.py --port 8090 --device mps --max-batch 64
 ```
 
+Compose 默认把 embedding 限到 4 CPU / 4 线程、`--max-batch 32`，给同机摘要模型留 CPU；直接运行 `embed_server.py` 的示例不受这个限制。
+
 ### 外接 OpenAI-compatible API
 
 设置 `KB_EMBEDDING_MODE=openai`、`KB_EMBEDDING_URL`（base URL 或完整 endpoint）、`KB_EMBEDDING_MODEL`、`KB_EMBEDDING_API_KEY`、`KB_EMBEDDING_DIM=1024`。请求形如标准 `/embeddings` 的 `model/input/dimensions`；`KB_EMBEDDING_SEND_DIMENSIONS=0` 可不传 dimensions。当前 `vector` 列固定为 1024 维，模型输出必须匹配。
@@ -158,15 +160,40 @@ docker compose exec kb /kbreindex -doc <uuid>
 
 ## 5. 批量生成摘要
 
-摘要生成默认关闭。先在部署环境配置 OpenAI-compatible chat endpoint，然后重启 kb：
+Docker Compose 本地环境默认把两个模型一起托管：`embedding` 用 BGE-M3，`summary-model` 用 llama.cpp + Qwen3.5-4B Q4_K_M。一次性容器 `summary-model-download` 会从 Hugging Face 下载 Qwen3.5-4B Q4_K_M GGUF（约 2.74GB）到 `summary_models` 卷并验证 sha256，成功后 `summary-model` 才启动；`kb` 的 `KB_SUMMARY_LLM_BASE_URL` 默认指向 `http://summary-model:8080/v1`。纯后端/外部部署未设置 `KB_SUMMARY_LLM_BASE_URL` / `KB_SUMMARY_LLM_MODEL` 时仍默认关闭。
+
+本地完整双模型验收可直接运行 `bash tools/smoke_models.sh`（等待下载完成，验证 BGE-M3 `/embed` 返回 1024 维，验证 Qwen `/v1/chat/completions` 返回非空摘要且没有 `reasoning_content`）。首次启动查看：
+
+```bash
+docker compose ps              # 等 summary-model healthy；summary-model-download 应 exited 0
+docker compose logs -f summary-model
+```
+
+当前 Compose 默认参数按 10 vCPU / 8GB Docker VM 调过，避免两个模型同时吃满内存/CPU：
+
+```text
+KB_SUMMARY_CTX_SIZE=8192          KB_SUMMARY_PARALLEL=1
+KB_SUMMARY_THREADS=6              KB_SUMMARY_THREADS_BATCH=6
+KB_SUMMARY_BATCH_SIZE=1024        KB_SUMMARY_UBATCH_SIZE=256
+KB_SUMMARY_CACHE_RAM=256          KB_SUMMARY_CTX_CHECKPOINTS=0
+KB_SUMMARY_CPUS=6                 KB_SUMMARY_CONCURRENCY=1
+KB_EMBEDDING_THREADS=4            KB_EMBEDDING_CPUS=4
+KB_EMBEDDING_MAX_BATCH=32
+```
+
+如果换更大的机器，提升 `KB_SUMMARY_THREADS` 时也要提升 `KB_SUMMARY_CPUS`，并给在线 embedding/API 留 4–6 核。`KB_SUMMARY_PARALLEL` 和 `KB_SUMMARY_CONCURRENCY` 要一起考虑；本地先用 1，避免 KV slot 平分 8192 ctx 后单篇 prompt 放不下。`summary-model` 还关闭了 webui 和 thinking，`--cache-ram 256` 限制 prompt cache 内存。
+
+本机 16GB M4、Docker VM 10 CPU / 7.65GiB 可用内存实测：两模型 healthy 且常驻时 `docker stats` 约 embedding 1.5GiB + summary 3.1GiB（embedding 请求峰值约 2.7GiB，总和仍低于 7.65GiB）；Qwen 首次冷加载约 30s、重载约 6s。用 `docs/summary-design.md` 这类 9.5k 字符文档做真实 job：发布索引约 17s，prompt 1746 tokens 的 prefill 21.98s（79.45 tok/s），生成 75 tokens 4.07s（17.95 tok/s），模型总耗时 26.04s、job 28.2s，生成 117 字摘要并写入 L0 索引，搜索 `channels` 出现 `summary`。
+
+要在非 Compose 的部署里接外部 OpenAI-compatible chat endpoint，设置并重启 kb：
 
 ```bash
 KB_SUMMARY_LLM_BASE_URL=http://summary-host:8000/v1
 KB_SUMMARY_LLM_MODEL=Qwen3.5-4B-Q4_K_M
-# 可选：KB_SUMMARY_LLM_API_KEY、KB_SUMMARY_CONCURRENCY=2、KB_SUMMARY_TIMEOUT=90s
+# 可选：KB_SUMMARY_LLM_API_KEY、KB_SUMMARY_CONCURRENCY=1、KB_SUMMARY_TIMEOUT=90s
 ```
 
-推荐 Qwen3.5-4B Q4_K_M + llama.cpp CPU-only，使用非 thinking 模式。16 vCPU / 32GB RAM 起步，embedding 与摘要应是独立服务；摘要 worker 初始并发 1–2，给在线检索留 CPU。配置在管理台 → **摘要** 中应显示模型名；若显示“未配置”，检查 env 是否注入 kb 容器并重启。
+生产/独立部署仍推荐 Qwen3.5-4B Q4_K_M + llama.cpp CPU-only，非 thinking；16 vCPU / 32GB RAM 起步，embedding 与摘要应是独立服务，摘要 worker 初始并发 1–2，给在线检索留 CPU。配置在管理台 → **摘要** 中应显示模型名；若显示“未配置”，检查 env 是否注入 kb 容器并重启。
 
 管理台 → **摘要** → 选择来源范围（可选）/ domain（可选）→ **开始批量生成摘要**。任务异步运行并自动刷新进度；可取消，失败项可重试。默认只选择 `coalesce(btrim(summary),'')=''` 且非 `source_deleted` 的文档。已有摘要、frontmatter 摘要和 `summary_source='llm'` 的 stale 摘要都不在默认范围；同一文档不能同时处于两个 queued/running 任务项。
 
@@ -187,7 +214,7 @@ POST /api/admin/summaries/jobs/{id}/retry-failed
 ## 6. 运行与维护
 
 - 日志：`docker compose logs -f kb`；健康检查：`GET /healthz`。
-- `docker compose down` 保留 `pgdata` / `hf_cache`；`down -v` 会清空数据库和模型缓存。
+- `docker compose down` 保留 `pgdata` / `hf_cache` / `summary_models`；`down -v` 会清空数据库和两个模型的缓存（重新下载 Qwen 约 2.74GB）。
 - 备份：`docker compose exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' > kb-backup.sql`（恢复前停止 kb，用 `psql` 导入）。
 - 修改 Go 代码后：`docker compose up -d --build kb`；改前端后先 `cd web && npm run build`。
 - 文档删除：**KB 原生文档**的 owner / owner group / admin 可在正文页点“删除”，永久删除文档、版本、chunks 和 embedding；没有回收站。GitHub 导入文档不能从 KB 硬删除（源同步会再导入），请把状态标为 `deprecated`/`superseded` 或在源仓库删除。管理员页有“重建全部索引”；单篇可用 CLI `/kbreindex -doc <id>`；`POST /api/admin/reindex` 和 `/admin` 的“立即同步”均可使用。

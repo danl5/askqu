@@ -33,12 +33,14 @@ services:
       - --device
       - cpu
       - --max-batch
-      - "64"
+      - "${KB_EMBEDDING_MAX_BATCH:-32}"
       - --batch-wait-ms
       - "8"
     environment:
       HF_HOME: /models/huggingface
       TOKENIZERS_PARALLELISM: "false"
+      OMP_NUM_THREADS: "${KB_EMBEDDING_THREADS:-4}"
+      MKL_NUM_THREADS: "${KB_EMBEDDING_THREADS:-4}"
     volumes:
       - hf_cache:/models/huggingface
     healthcheck:
@@ -53,6 +55,89 @@ services:
       # First start downloads the BGE-M3 weights (~2.3 GB) into hf_cache.
       start_period: 600s
     restart: unless-stopped
+    cpus: "${KB_EMBEDDING_CPUS:-4}"
+    networks:
+      - kbnet
+
+  # One-shot model fetch into a named volume. It resumes partial downloads and
+  # refuses to start llama-server unless the file matches the pinned LFS sha256.
+  summary-model-download:
+    image: ${LLAMA_CPP_IMAGE:-ghcr.io/ggml-org/llama.cpp@sha256:f4f011fbe563d864a1cac994d9f12962c58ce6b2cc62eaf75da758a85e2fb6b2}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -eu
+        target="/models/$$QWEN_GGUF_FILENAME"
+        if [ -f "$$target" ] && printf '%s  %s\n' "$$QWEN_GGUF_SHA256" "$$target" | sha256sum -c - >/dev/null 2>&1; then
+          echo "summary model present and verified: $$target"
+          exit 0
+        fi
+        mkdir -p /models
+        tmp="$$target.part"
+        echo "downloading Qwen3.5-4B Q4_K_M GGUF (~2.74 GB) to $$target"
+        curl -fL --retry 5 --retry-delay 5 --retry-all-errors --continue-at - -o "$$tmp" "$$QWEN_GGUF_URL"
+        printf '%s  %s\n' "$$QWEN_GGUF_SHA256" "$$tmp" | sha256sum -c -
+        mv "$$tmp" "$$target"
+    environment:
+      QWEN_GGUF_URL: "${KB_SUMMARY_GGUF_URL:-https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/main/Qwen3.5-4B-Q4_K_M.gguf}"
+      QWEN_GGUF_SHA256: "${KB_SUMMARY_GGUF_SHA256:-00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4}"
+      QWEN_GGUF_FILENAME: "${KB_SUMMARY_GGUF_FILENAME:-Qwen3.5-4B-Q4_K_M.gguf}"
+    volumes:
+      - summary_models:/models
+    healthcheck:
+      disable: true
+    restart: "no"
+    networks:
+      - kbnet
+
+  # CPU-only Qwen3.5-4B via llama.cpp's OpenAI-compatible /v1 endpoint.
+  # Defaults target a 10 vCPU / 8GB Docker VM (leave 4 cores for embedding/API).
+  summary-model:
+    image: ${LLAMA_CPP_IMAGE:-ghcr.io/ggml-org/llama.cpp@sha256:f4f011fbe563d864a1cac994d9f12962c58ce6b2cc62eaf75da758a85e2fb6b2}
+    depends_on:
+      summary-model-download:
+        condition: service_completed_successfully
+    command:
+      - --model
+      - /models/${KB_SUMMARY_GGUF_FILENAME:-Qwen3.5-4B-Q4_K_M.gguf}
+      - --alias
+      - ${KB_SUMMARY_LLM_MODEL:-Qwen3.5-4B-Q4_K_M}
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8080"
+      - --ctx-size
+      - "${KB_SUMMARY_CTX_SIZE:-8192}"
+      - --parallel
+      - "${KB_SUMMARY_PARALLEL:-1}"
+      - --threads
+      - "${KB_SUMMARY_THREADS:-6}"
+      - --threads-batch
+      - "${KB_SUMMARY_THREADS_BATCH:-6}"
+      - --batch-size
+      - "${KB_SUMMARY_BATCH_SIZE:-1024}"
+      - --ubatch-size
+      - "${KB_SUMMARY_UBATCH_SIZE:-256}"
+      - --cache-ram
+      - "${KB_SUMMARY_CACHE_RAM:-256}"
+      - --ctx-checkpoints
+      - "${KB_SUMMARY_CTX_CHECKPOINTS:-0}"
+      - --reasoning
+      - off
+      - --no-webui
+    volumes:
+      - summary_models:/models:ro
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "--max-time", "5", "http://127.0.0.1:8080/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 60
+      # The download is the slow part on first run; loading the GGUF is usually seconds.
+      start_period: 120s
+    restart: unless-stopped
+    cpus: "${KB_SUMMARY_CPUS:-6}"
+    ports:
+      - "${KB_SUMMARY_HTTP_BIND:-127.0.0.1}:${KB_SUMMARY_PORT:-8081}:8080"
     networks:
       - kbnet
 
@@ -64,6 +149,8 @@ services:
       postgres:
         condition: service_healthy
       embedding:
+        condition: service_healthy
+      summary-model:
         condition: service_healthy
     environment:
       KB_ADDR: ":8080"
@@ -79,11 +166,11 @@ services:
       KB_EMBEDDING_SEND_DIMENSIONS: "${KB_EMBEDDING_SEND_DIMENSIONS:-1}"
       KB_DENSE_MIN_SCORE: "${KB_DENSE_MIN_SCORE:-0.50}"
       KB_LEXICAL_MIN_SCORE: "${KB_LEXICAL_MIN_SCORE:-}"
-      KB_SUMMARY_LLM_BASE_URL: "${KB_SUMMARY_LLM_BASE_URL:-}"
-      KB_SUMMARY_LLM_MODEL: "${KB_SUMMARY_LLM_MODEL:-}"
+      KB_SUMMARY_LLM_BASE_URL: "${KB_SUMMARY_LLM_BASE_URL:-http://summary-model:8080/v1}"
+      KB_SUMMARY_LLM_MODEL: "${KB_SUMMARY_LLM_MODEL:-Qwen3.5-4B-Q4_K_M}"
       KB_SUMMARY_LLM_API_KEY: "${KB_SUMMARY_LLM_API_KEY:-}"
-      KB_SUMMARY_CONCURRENCY: "${KB_SUMMARY_CONCURRENCY:-2}"
-      KB_SUMMARY_TIMEOUT: "${KB_SUMMARY_TIMEOUT:-90s}"
+      KB_SUMMARY_CONCURRENCY: "${KB_SUMMARY_CONCURRENCY:-1}"
+      KB_SUMMARY_TIMEOUT: "${KB_SUMMARY_TIMEOUT:-300s}"
       KB_SUMMARY_MAX_INPUT_TOKENS: "${KB_SUMMARY_MAX_INPUT_TOKENS:-4096}"
       KB_SUMMARY_MAX_OUTPUT_TOKENS: "${KB_SUMMARY_MAX_OUTPUT_TOKENS:-256}"
       KB_SUMMARY_MAX_ATTEMPTS: "${KB_SUMMARY_MAX_ATTEMPTS:-3}"
@@ -105,6 +192,7 @@ services:
 volumes:
   pgdata:
   hf_cache:
+  summary_models:
 
 networks:
   kbnet:

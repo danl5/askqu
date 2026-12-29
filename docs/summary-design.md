@@ -120,6 +120,13 @@ POST /api/admin/summaries/jobs/{id}/retry-failed
 
 重跑 synthetic baseline（16 docs / 45 chunks / 51 queries）：hybrid Hit@10=1.0、Recall=1.0、MRR=0.9837、nDCG=0.9817、section 41/41、leak 0、expected-empty 10/10；`channels` 已包含 `summary`。lexical-only 为 Hit=.9268、Recall=.9146、MRR=.8693、nDCG=.8791、section=.9268。数字来自 `eval/baseline-report.json` 与 `eval/ablation-lexical-only-report.json`。
 
+## 本地 Compose 双模型托管
+
+- `summary-model-download` 用固定的 llama.cpp 镜像作为下载器，从 `unsloth/Qwen3.5-4B-GGUF` 取 `Qwen3.5-4B-Q4_K_M.gguf`（2,740,937,888 bytes），按 Hugging Face LFS sha256 校验后写入 `summary_models` 卷；已有且校验通过的模型不会重复下载。
+- `summary-model` 使用 `ghcr.io/ggml-org/llama.cpp` 的 server 镜像（当前 digest 固定为 `f4f011fb…`，可用 `LLAMA_CPP_IMAGE` 覆盖）并暴露 OpenAI-compatible `/v1`。
+- 本地默认按 10 vCPU / 8GB Docker VM 调参：`ctx-size=8192`、`parallel=1`、`threads=6`、`threads-batch=6`、`batch-size=1024`、`ubatch-size=256`、`cache-ram=256MiB`、`ctx-checkpoints=0`、summary CPU=6；embedding 4 CPU/4 线程、max batch 32；worker 本地并发 1。`--reasoning off --no-webui` 同时关闭 thinking 和 Web UI。
+- 这只是本地测试默认值。生产容量仍按前面的 16 vCPU / 32GB 参考；实测结果与调参见 `docs/ADMIN_GUIDE.md`。
+
 ## 资料依据（2026-12-29 查询）
 
 - [Qwen3.5-4B 官方 model card](https://huggingface.co/Qwen/Qwen3.5-4B)
