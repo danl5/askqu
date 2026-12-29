@@ -19,7 +19,7 @@ Compose 内的连接：
 
 首次启动 embedding 容器会下载 BGE-M3（约 2.3GB）到 `hf_cache` 卷，等待时间取决于网络。
 
-![管理员页面：用户、KBGroup、Token 发放、同步状态与重建索引入口](images/admin-console.png)
+![管理台：左侧导航进入，顶部概览 / 用户 / 组与成员 / GitHub 来源四个可点击标签](images/admin-console.png)
 
 ## 2. 第一位管理员与用户
 
@@ -44,19 +44,20 @@ curl -X POST http://127.0.0.1:8080/api/admin/users/alice/tokens \
   -d '{"name":"laptop","expires_in_days":30}'
 ```
 
-管理员登录 Web 后顶部会出现“管理”（`/admin`）：
+管理员登录 Web 后，左侧导航会出现“管理台”（`/admin`）。管理台顶部是四个可点击标签，也支持直接访问 `/admin?tab=...`：
 
+- “概览”：用户、组、来源和文档数；可点击统计卡片或快捷入口进入对应标签。
 - “用户”：列出用户，创建用户并设置 KBGroup / admin；可为用户签发一次性显示的 30 天 Token。
-- “GitHub 同步与索引”：查看来源状态/最近同步/文档数，触发“立即同步”和“重建全部索引”。
-- “创建 KBGroup”与成员下拉：添加/移除组员；最后一个 `kb-admins` 成员不能通过 UI/API 移除（409）。
+- “组与成员”：创建 KBGroup，添加/移除组员；最后一个 `kb-admins` 成员不能通过 UI/API 移除（409）。
+- “GitHub 来源”：查看来源状态/最近同步/文档数，编辑来源配置，触发“立即同步”和“重建全部索引”。
 
-任何用户都能在顶部进入“账户”（`/account`）：列出自己的 Token、创建（30 天有效）并撤销。`POST /api/tokens`、`GET /api/tokens`、`DELETE /api/tokens/{id}` 仍可直接调用。`KBGroup` 成员关系变化影响下一次请求的授权。创建用户、签发 Token、读取管理员列表仍可用 CLI / 管理员 API。
+任何用户都能在左侧导航进入“账户”（`/account`）：列出自己的 Token、创建（30 天有效）并撤销。`POST /api/tokens`、`GET /api/tokens`、`DELETE /api/tokens/{id}` 仍可直接调用。`KBGroup` 成员关系变化影响下一次请求的授权。创建用户、签发 Token、读取管理员列表仍可用 CLI / 管理员 API。
 
 ## 3. GitHub 导入
 
 ### 在控制台配置来源（推荐）
 
-`/admin` → “GitHub 同步与索引” → “添加 / 编辑 GitHub 来源”：
+管理台 → “GitHub 来源” → “添加 / 编辑 GitHub 来源”：
 
 - 仓库 URL 或 `owner/repo`
 - branch（留空取默认分支）
@@ -74,7 +75,7 @@ curl -X POST http://127.0.0.1:8080/api/admin/sources/github \
   -d '{"repo_url":"https://github.com/acme/compute","owner_group":"compute","default_group":"all-employees","include":["docs/","README.md"]}'
 ```
 
-访问仓库的凭据只来自服务端环境变量 `KB_GITHUB_TOKEN`（只读 Token，不入库、不在表单中）；未配置时只能访问公开仓库，`/admin` 会显示 Token 是否已配置。来源配置保存后无需重启；除手动“立即同步”外，服务每 30 分钟从数据库读取最新来源配置。
+访问仓库的凭据只来自服务端环境变量 `KB_GITHUB_TOKEN`（只读 Token，不入库、不在表单中）；未配置时只能访问公开仓库，管理台“GitHub 来源”会显示 Token 是否已配置。来源配置保存后无需重启；除手动“立即同步”外，服务每 30 分钟从数据库读取最新来源配置。
 
 `KB_GITHUB_REPOS_JSON` 仅作为首次启动 bootstrap：只插入尚不存在的 repo，之后的控制台配置优先，不会被 env 覆盖。
 
@@ -88,7 +89,7 @@ KB_GITHUB_SYNC_INTERVAL=30m
 
 `owner_group`、`default_group` 等缺失的 KBGroup 会在保存/同步时自动创建。`reader_group` 不填时按 repo 可读 `allow_all` 处理；设置后源 ACL 限定到该组。
 
-同步会读取默认分支的 tarball、解析 `.md`/`.mdx`、按内容 hash 幂等 upsert；文件删除变 `source_deleted`，错误时本轮不推进 cursor。当前没有 webhook，只有启动时及周期巡检；管理员可在 `/admin` 查看 `source_connections.last_synced_at` / 最近错误状态 / cursor commit，并点击“立即同步”。
+同步会读取默认分支的 tarball、解析 `.md`/`.mdx`、按内容 hash 幂等 upsert；文件删除变 `source_deleted`，错误时本轮不推进 cursor。当前没有 webhook，只有启动时及周期巡检；管理员可在管理台“GitHub 来源”查看 `source_connections.last_synced_at` / 最近错误状态 / cursor commit，并点击“立即同步”。
 
 ### 元数据默认值（当前实现）
 

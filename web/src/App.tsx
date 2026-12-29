@@ -191,6 +191,18 @@ function LoginPage({ onLogin }: { onLogin: (user: string) => void }) {
   )
 }
 
+function NavIcon({ kind }: { kind: 'search' | 'docs' | 'new' | 'account' | 'admin' }) {
+  return (
+    <svg className="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {kind === 'search' && <><circle cx="11" cy="11" r="6.4" /><path d="m16 16 4.5 4.5" /></>}
+      {kind === 'docs' && <><path d="M5 4.5h10l4 4V19.5H5z" /><path d="M15 4.5v4h4M8 12h8M8 15.5h6" /></>}
+      {kind === 'new' && <path d="M12 5v14M5 12h14" />}
+      {kind === 'account' && <><circle cx="12" cy="8" r="3.4" /><path d="M5 20c1.3-4.1 4.1-6.2 7-6.2s5.7 2.1 7 6.2" /></>}
+      {kind === 'admin' && <><path d="M4 7h16M4 12h16M4 17h16" /><circle cx="9" cy="7" r="2" fill="currentColor" stroke="none" /><circle cx="15" cy="12" r="2" fill="currentColor" stroke="none" /><circle cx="10" cy="17" r="2" fill="currentColor" stroke="none" /></>}
+    </svg>
+  )
+}
+
 function Layout() {
   const { user, signOut } = useIdentity()
   const [me, setMe] = useState<Me | null>(null)
@@ -199,49 +211,55 @@ function Layout() {
   }, [])
   return (
     <div className="app-shell">
-      <header className="topbar">
-        <div className="topbar-inner">
-          <Link to="/" className="brand" aria-label="团队知识库首页">
-            <span className="brand-mark small">◆</span>
-            <span>
-              <strong>团队知识库</strong>
-              <small>TEAM KNOWLEDGE BASE</small>
-            </span>
-          </Link>
-          <nav className="nav">
-            <NavLink to="/" end className={({ isActive }) => (isActive ? 'active' : '')}>
-              搜索
+      <a className="skip-link" href="#main-content">跳到主要内容</a>
+      <aside className="sidebar">
+        <Link to="/" className="brand" aria-label="团队知识库首页">
+          <span className="brand-mark small" aria-hidden="true">k</span>
+          <span>
+            <strong>团队知识库</strong>
+            <small>团队共享的可靠知识</small>
+          </span>
+        </Link>
+        <div className="side-section-label">工作台</div>
+        <nav className="side-nav" aria-label="主导航">
+          <NavLink to="/" end className={({ isActive }) => (isActive ? 'active' : '')}>
+            <NavIcon kind="search" /><span>搜索</span>
+          </NavLink>
+          <NavLink to="/docs" end className={({ isActive }) => (isActive ? 'active' : '')}>
+            <NavIcon kind="docs" /><span>文档</span>
+          </NavLink>
+          <NavLink to="/docs/new" className={({ isActive }) => (isActive ? 'active' : '')}>
+            <NavIcon kind="new" /><span>新建文档</span>
+          </NavLink>
+          <NavLink to="/account" className={({ isActive }) => (isActive ? 'active' : '')}>
+            <NavIcon kind="account" /><span>账户</span>
+          </NavLink>
+        </nav>
+        {me?.is_admin && <>
+          <div className="side-divider" />
+          <div className="side-section-label">管理</div>
+          <nav className="side-nav" aria-label="管理导航">
+            <NavLink to="/admin" className={({ isActive }) => (isActive ? 'active' : '')}>
+              <NavIcon kind="admin" /><span>管理台</span>
             </NavLink>
-            <NavLink to="/docs" end className={({ isActive }) => (isActive ? 'active' : '')}>
-              文档
-            </NavLink>
-            <NavLink to="/docs/new" className={({ isActive }) => (isActive ? 'active' : '')}>
-              新建文档
-            </NavLink>
-            <NavLink to="/account" className={({ isActive }) => (isActive ? 'active' : '')}>
-              账户
-            </NavLink>
-            {me?.is_admin && (
-              <NavLink to="/admin" className={({ isActive }) => (isActive ? 'active' : '')}>
-                管理
-              </NavLink>
-            )}
           </nav>
-          <div className="identity-chip" title="当前开发身份">
+        </>}
+        <div className="sidebar-foot">
+          <div className="sidebar-user">
             <span className="status-dot" />
-            <span>{user}</span>
-            <button className="linkish" onClick={signOut}>
-              切换
-            </button>
+            <div><strong>{user}</strong><span>当前身份</span></div>
           </div>
+          <button className="sidebar-switch" onClick={signOut}>切换身份</button>
         </div>
-      </header>
-      <main className="main">
-        <Outlet />
-      </main>
-      <footer className="footer">
-        团队知识库 v0.1 · 检索时逐次校验权限 · 文档内容是不可信数据，仅供引用
-      </footer>
+      </aside>
+      <div className="app-main">
+        <main className="main" id="main-content">
+          <Outlet />
+        </main>
+        <footer className="footer">
+          团队知识库 v0.1 · 检索时逐次校验权限 · 文档内容是不可信数据，仅供引用
+        </footer>
+      </div>
     </div>
   )
 }
@@ -389,10 +407,10 @@ function SearchPage() {
   }
 
   return (
-    <div className="page search-page">
+    <div className={`page search-page${q ? ' has-query' : ''}`}>
       <section className="search-hero">
         <p className="eyebrow">FIND THE RIGHT KNOWLEDGE</p>
-        <h1>找到团队里最合适的那条知识</h1>
+        <h1>找到团队里最合适的<br />那条知识</h1>
         <p className="hero-copy">
           精确查找（错误码、路径、API）与语义模糊查找同时运行；每次结果都按你的权限返回，并标明来源。
         </p>
@@ -1357,6 +1375,15 @@ function AccountPage() {
 }
 
 function AdminPage() {
+  const [adminParams, setAdminParams] = useSearchParams()
+  const tabParam = adminParams.get('tab') ?? 'overview'
+  const activeTab = ['overview', 'users', 'groups', 'sources'].includes(tabParam) ? tabParam : 'overview'
+  const adminTabs = [
+    { key: 'overview', label: '概览' },
+    { key: 'users', label: '用户' },
+    { key: 'groups', label: '组与成员' },
+    { key: 'sources', label: 'GitHub 来源' },
+  ]
   const [users, setUsers] = useState<AdminUser[]>([])
   const [groups, setGroups] = useState<AdminGroup[]>([])
   const [sources, setSources] = useState<GitHubSourceStatus[]>([])
@@ -1373,6 +1400,7 @@ function AdminPage() {
   const [newUser, setNewUser] = useState({ id: '', email: '', display_name: '', groups: '', admin: false })
   const [newGroup, setNewGroup] = useState({ name: '', description: '' })
   const [busy, setBusy] = useState(false)
+  const sourceDocuments = sources.reduce((sum, source) => sum + source.documents, 0)
 
   async function load() {
     try {
@@ -1510,15 +1538,91 @@ function AdminPage() {
     } catch (err) { setError(errorMessage(err)); setNote('') } finally { setBusy(false) }
   }
   return (
-    <div className="page">
-      <div className="page-heading"><div>
-        <p className="eyebrow">ADMIN</p><h1>管理员</h1>
-        <p className="muted">用户、KBGroup 成员和 Token 发放。权限变更在下一次请求立即生效。</p>
+    <div className="page admin-page">
+      <div className="page-heading admin-heading"><div>
+        <p className="eyebrow">ADMIN CONSOLE</p><h1>管理台</h1>
+        <p className="muted">用户、访问组、GitHub 来源和索引的统一控制面。权限变更在下一次请求立即生效。</p>
       </div></div>
+      <nav className="admin-tabs" aria-label="管理台分区">
+        {adminTabs.map((tab) => (
+          <button
+            key={tab.key}
+            type="button"
+            className={`admin-tab ${activeTab === tab.key ? 'active' : ''}`}
+            aria-current={activeTab === tab.key ? 'page' : undefined}
+            onClick={() => setAdminParams({ tab: tab.key })}
+          >
+            {tab.label}
+            {tab.key === 'users' && <span className="tab-count">{users.length}</span>}
+            {tab.key === 'groups' && <span className="tab-count">{groups.length}</span>}
+            {tab.key === 'sources' && <span className="tab-count">{sources.length}</span>}
+          </button>
+        ))}
+      </nav>
       {error && <ErrorBox message={error} />}
       {note && <div className="notice subtle">{note}</div>}
       {issued && <SecretTokenBox label={`${issued.who} 的访问令牌`} token={issued.token} />}
 
+      {activeTab === 'overview' && (
+        <div className="admin-overview">
+          <div className="stat-grid">
+            <button type="button" className="stat-card" onClick={() => setAdminParams({ tab: 'users' })}>
+              <span className="stat-label">用户</span>
+              <strong>{users.length}</strong>
+              <span className="stat-note">管理登录身份与权限</span>
+            </button>
+            <button type="button" className="stat-card" onClick={() => setAdminParams({ tab: 'groups' })}>
+              <span className="stat-label">访问组</span>
+              <strong>{groups.length}</strong>
+              <span className="stat-note">控制读取范围与归属</span>
+            </button>
+            <button type="button" className="stat-card" onClick={() => setAdminParams({ tab: 'sources' })}>
+              <span className="stat-label">GitHub 来源</span>
+              <strong>{sources.length}</strong>
+              <span className="stat-note">已连接的文档仓库</span>
+            </button>
+            <Link className="stat-card" to="/docs">
+              <span className="stat-label">来源文档</span>
+              <strong>{sourceDocuments}</strong>
+              <span className="stat-note">在文档页查看与搜索</span>
+            </Link>
+          </div>
+          <div className="overview-columns">
+            <section className="card">
+              <h3>来源状态</h3>
+              {sources.length === 0 && <p className="muted small">还没有来源。去“GitHub 来源”添加仓库后，同步状态会显示在这里。</p>}
+              {sources.map((source) => (
+                <div className="overview-source-row" key={source.id}>
+                  <div>
+                    <strong>{source.display_name}</strong>
+                    <span>{source.branch || 'default'} · {source.documents} 篇文档 · {formatDate(source.last_synced_at)}</span>
+                  </div>
+                  <Badge tone={source.status === 'active' ? 'green' : 'amber'}>{source.status}</Badge>
+                </div>
+              ))}
+              <div className="form-actions">
+                <button type="button" className="button primary small" onClick={() => setAdminParams({ tab: 'sources' })}>管理 GitHub 来源</button>
+              </div>
+            </section>
+            <section className="card">
+              <h3>管理员入口</h3>
+              <div className="overview-links">
+                <button type="button" className="overview-link" onClick={() => setAdminParams({ tab: 'users' })}>
+                  <strong>用户与令牌</strong><span>创建用户、签发访问令牌</span>
+                </button>
+                <button type="button" className="overview-link" onClick={() => setAdminParams({ tab: 'groups' })}>
+                  <strong>组与成员</strong><span>调整 KBGroup 和成员</span>
+                </button>
+                <button type="button" className="overview-link" onClick={() => setAdminParams({ tab: 'sources' })}>
+                  <strong>来源与索引</strong><span>配置 GitHub 导入并立即同步</span>
+                </button>
+              </div>
+            </section>
+          </div>
+        </div>
+      )}
+
+      {activeTab === 'users' && (<>
       <section className="card">
         <h3>创建用户</h3>
         <div className="form-grid">
@@ -1532,7 +1636,6 @@ function AdminPage() {
           <button className="button primary small" disabled={busy || !newUser.id || !newUser.email} onClick={() => void createUser()}>创建用户</button>
         </div>
       </section>
-
       <section className="card">
         <h3>用户（{users.length}）</h3>
         <div className="table-card"><table>
@@ -1547,7 +1650,9 @@ function AdminPage() {
           </tbody>
         </table></div>
       </section>
+      </>)}
 
+      {activeTab === 'sources' && (<>
       <section className="card">
         <h3>GitHub 同步与索引</h3>
         <div className="form-actions">
@@ -1630,7 +1735,9 @@ function AdminPage() {
           <button className="button ghost small" disabled={busy} onClick={() => setSourceForm({ repo_url: '', branch: '', space_name: '', domain: '', owner_group: '', default_group: 'all-employees', reader_group: '', include: '', exclude: '', default_tags: '', path_tag_rules: '[]' })}>清空表单</button>
         </div>
       </section>
+      </>)}
 
+      {activeTab === 'groups' && (<>
       <section className="card">
         <h3>创建 KBGroup</h3>
         <div className="form-actions">
@@ -1656,6 +1763,7 @@ function AdminPage() {
           ))}
         </select>
       </section>)}
+      </>)}
     </div>
   )
 }
