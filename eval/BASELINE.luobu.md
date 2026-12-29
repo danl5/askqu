@@ -84,3 +84,28 @@ noans-002 根因不是阈值而是查询构造："GPT-5 的发布日期" 的 loo
 | lexical-only，floor 0.65 | 0.636 | 0.440 | 0.476 | 1.000 | fuzzy/mixed 崩（中文 paraphrase 命中率为半，语义必须靠 dense） |
 
 结论：纯向量两条路都走不通——无下限则 no_answer 全灭，有下限则标识符召回崩；词法-only 则语义查询崩。hybrid + 双通道校准下限是唯一同时拿到 hit=1.0 和 no_answer=1.0 的配置。naive 纯向量的 MRR（0.970）高于 hybrid（0.909）——dense 单独排序确实更干净，词法噪音会稀释 RRF——但对 agent 消费者，"错误的答案"比"不完美的排序"代价高得多。
+
+## 语料漂移事件与金标 v1.1（2026-12-29 下午）
+
+下午复跑发现 hit 跌到 0.848。根因**不是系统回归**：上游仓库在 f746715b→0f47b22e 之间大改——删除 30 篇真实文档（含 5 条金标的 gold：IRR-2577、堡垒机免密、值班方法论、W49 周报、2026-11 月报，内容已全仓库确认不存在，非移动），并**误提交 `MonthlyReports/pipeline/node_modules/`（336 个 md）**。sync 行为本身正确（source_deleted + 级联清 chunks/embeddings），但暴露一个真 bug：`isIgnoredPath` 只匹配仓库根前缀，嵌套 `node_modules/` 漏网。已修为路径段匹配（`internal/githubsource/syncer.go` + `TestIsIgnoredPath`），重同步后 deleted=336，语料回到 54 篇真实文档。
+
+处置：金标 v1.1（`queries.luobu.1.1.jsonl`，32 例：退役 5 条内容已消失的用例；exact 7 / fuzzy 6 / mixed 6 / ambiguous 4 / filter 5 / no_answer 4）；manifest 与 permission 集的 must_not_return 按当前 54 篇重新生成。**阈值 0.58/0.65 未重校准**（同模型、语料主体未变，v1.1 全套通过视为仍成立；语料再大改需重跑 tune_thresholds）。
+
+**v1.1 基线（corpus@0f47b22e，54 docs）**：hit=1.000 recall=0.926 MRR=0.940 nDCG=0.912 no_answer=1.000 leaks=0。MRR 比 v1.0 语料还高 0.03——node_modules 垃圾树此前一直在稀释排序，noans-003 的假命中也来自其中。
+
+教训（已发生的成本）：活语料上金标是易碎品，**eval 前必须先确认语料快照**；sync 统计里 created 突增（如 +336）应视为告警信号。
+
+## Reranker 消融：bge-reranker-v2-m3 值不值得上（2026-12-29，v1.1 32 例 k=10）
+
+方法：embed_server 加 `/rerank`（CrossEncoder, MPS），kbeval 加 `-rerank-url`/`-rerank-fetch 30`——hybrid 取 top30（floor 已过滤）→ cross-encoder 重排 → 截回 top10。只重排不改门禁，ACL/no_answer 语义不变。
+
+| 指标 | 无 rerank | + rerank | Δ |
+|---|---|---|---|
+| hit@10 | 1.000 | 1.000 | 0 |
+| recall | 0.926 | 0.926 | 0 |
+| MRR | 0.940 | 0.932 | -0.008 |
+| nDCG | 0.912 | 0.916 | +0.004 |
+| no_answer | 1.000 | 1.000 | 0 |
+| 每桶 MRR | — | ambiguous 1.000→0.833、fuzzy 1.000→0.917 变差；exact 0.833→0.893、mixed 0.917→1.000 变好 | 互相抵消 |
+
+**结论：不上。** 全部差异在 ±1 条用例的噪声内；代价是每查询 +150ms（30 候选 MPS 前向）和线上多一个模型服务。cross-encoder 的价值在大候选集/强噪声场景，54 篇精治理语料 + 校准 floor 已经把噪声挡在门外。这也回答了"业界标配 hybrid+rerank 比我们强多少"：**在这个语料上，不强**。rerank 代码保留在 eval 侧（`cmd/kbeval/rerank.go`、`tools/embed_server.py --reranker-model`），语料上到万级 chunks 后可复测。

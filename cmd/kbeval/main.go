@@ -29,6 +29,8 @@ func main() {
 		minRecall    = flag.Float64("min-recall", 0, "optional minimum mean recall gate (0 disables)")
 		failOnLeak   = flag.Bool("fail-on-leak", true, "exit non-zero when must_not_return is violated")
 		showMisses   = flag.Bool("show-misses", true, "print missed/no-answer-failed case ids")
+		rerankURL    = flag.String("rerank-url", "", "optional cross-encoder rerank endpoint (embed_server /rerank); reorders candidates, keeps ACL/gating")
+		rerankFetch  = flag.Int("rerank-fetch", 30, "candidate depth fetched before reranking (truncated back to -k)")
 	)
 	flag.Parse()
 	if *queriesPath == "" || *userID == "" {
@@ -96,7 +98,11 @@ func main() {
 		fmt.Fprintln(os.Stderr, "dense score configuration:", err)
 		os.Exit(2)
 	}
-	report, err := eval.Run(ctx, svc, p, cases, *k)
+	var searcher eval.Searcher = svc
+	if *rerankURL != "" {
+		searcher = &rerankSearcher{inner: svc, url: *rerankURL, fetchK: *rerankFetch}
+	}
+	report, err := eval.Run(ctx, searcher, p, cases, *k)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "evaluate:", err)
 		os.Exit(1)

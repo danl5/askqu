@@ -13,6 +13,11 @@ Run:
 POST /embed:
     {"model":"BAAI/bge-m3","texts":["..."]}
     -> {"model":"BAAI/bge-m3","dimension":1024,"embeddings":[[...],...]}
+
+With --reranker-model BAAI/bge-reranker-v2-m3, also:
+POST /rerank:
+    {"query":"...","texts":["..."]}
+    -> {"scores":[...]}   # higher = more relevant; eval-side ablation only
 """
 
 from __future__ import annotations
@@ -95,7 +100,8 @@ class Batcher:
 
 
 class App:
-    def __init__(self, model_name: str, device: str, max_batch: int = 64, wait_ms: float = 8.0):
+    def __init__(self, model_name: str, device: str, max_batch: int = 64, wait_ms: float = 8.0,
+                 reranker_model: str | None = None):
         from sentence_transformers import SentenceTransformer
 
         self.model_name = model_name
@@ -103,9 +109,25 @@ class App:
         self.model = SentenceTransformer(model_name, device=device)
         self.dimension = int(self.model.get_sentence_embedding_dimension())
         self.batcher = Batcher(self.model, max_batch=max_batch, wait_ms=wait_ms)
+        # Optional cross-encoder for eval-side rerank ablation (kbeval -rerank-url).
+        self.reranker = None
+        self.reranker_name = reranker_model
+        if reranker_model:
+            from sentence_transformers import CrossEncoder
+            self.reranker = CrossEncoder(reranker_model, device=device)
+            self.rerank_lock = threading.Lock()
 
     def embed(self, texts: list[str]) -> list[list[float]]:
         return self.batcher.submit(texts)
+
+    def rerank(self, query: str, texts: list[str]) -> list[float]:
+        if self.reranker is None:
+            raise ValueError("server started without --reranker-model")
+        # ponytail: single global lock, one cross-encoder forward at a time; fine for
+        # sequential eval runs, upgrade path is a Batcher like the embed path.
+        with self.rerank_lock:
+            scores = self.reranker.predict([(query, t) for t in texts], show_progress_bar=False)
+        return [float(s) for s in scores]
 
 
 def make_handler(app: App):
@@ -129,12 +151,15 @@ def make_handler(app: App):
             if self.path == "/health":
                 self.send_json(200, {
                     "status": "ok", "model": app.model_name, "dimension": app.dimension,
-                    "device": app.device,
+                    "device": app.device, "reranker": app.reranker_name,
                 })
             else:
                 self.send_json(404, {"error": "not found"})
 
         def do_POST(self):
+            if self.path == "/rerank":
+                self.handle_rerank()
+                return
             if self.path != "/embed":
                 self.send_json(404, {"error": "not found"})
                 return
@@ -159,6 +184,24 @@ def make_handler(app: App):
             except Exception as exc:  # local dev server: return concise error
                 self.send_json(400, {"error": str(exc)})
 
+        def handle_rerank(self):
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if length <= 0 or length > 20 * 1024 * 1024:
+                    raise ValueError("invalid request size")
+                req = json.loads(self.rfile.read(length))
+                query = req.get("query")
+                texts = req.get("texts")
+                if not isinstance(query, str) or not query:
+                    raise ValueError("query must be a non-empty string")
+                if not isinstance(texts, list) or not all(isinstance(x, str) for x in texts):
+                    raise ValueError("texts must be a list of strings")
+                if len(texts) > 256:
+                    raise ValueError("too many texts in one request")
+                self.send_json(200, {"scores": app.rerank(query, texts)})
+            except Exception as exc:
+                self.send_json(400, {"error": str(exc)})
+
     return Handler
 
 
@@ -170,9 +213,12 @@ def main():
     p.add_argument("--device", default="cpu", help="cpu, mps (Apple GPU), cuda, ...")
     p.add_argument("--max-batch", type=int, default=64, help="max texts per model forward batch")
     p.add_argument("--batch-wait-ms", type=float, default=8.0, help="small coalescing window")
+    p.add_argument("--reranker-model", default=None,
+                   help="optional cross-encoder (e.g. BAAI/bge-reranker-v2-m3) enabling POST /rerank")
     args = p.parse_args()
 
-    app = App(args.model, args.device, max_batch=args.max_batch, wait_ms=args.batch_wait_ms)
+    app = App(args.model, args.device, max_batch=args.max_batch, wait_ms=args.batch_wait_ms,
+              reranker_model=args.reranker_model)
     server = ThreadingHTTPServer((args.host, args.port), make_handler(app))
     print(json.dumps({
         "listening": f"http://{args.host}:{args.port}",

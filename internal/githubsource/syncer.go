@@ -161,8 +161,11 @@ func (s *Syncer) SyncRepo(ctx context.Context, cfg RepoConfig) (SyncStats, error
 
 func isIgnoredPath(p string) bool {
 	low := strings.ToLower(p)
-	for _, prefix := range []string{"node_modules/", "vendor/", ".git/"} {
-		if strings.HasPrefix(low, prefix) {
+	// Match as a path segment, not only a repo-root prefix: junk trees like
+	// MonthlyReports/pipeline/node_modules/ must be ignored too.
+	// Keep TestIsIgnoredPath in sync when adding segments.
+	for _, seg := range []string{"node_modules/", "vendor/", ".git/"} {
+		if strings.HasPrefix(low, seg) || strings.Contains(low, "/"+seg) {
 			return true
 		}
 	}
