@@ -29,6 +29,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -124,24 +125,40 @@ func main() {
 			"global_token", os.Getenv("KB_GLEAN_GLOBAL_TOKEN") != "0")
 	}
 	api.MCPHandler = mcpserver.NewServer(st, api.Retrieval, devAuth, logger).Handler()
-	if raw := os.Getenv("KB_GITHUB_REPOS_JSON"); raw != "" {
-		cfgs, cerr := githubsource.ParseRepoConfigs(raw)
-		if cerr != nil {
-			logger.Error("parse KB_GITHUB_REPOS_JSON", "err", cerr)
-			os.Exit(2)
+	envCfgs, err := githubsource.ParseRepoConfigs(os.Getenv("KB_GITHUB_REPOS_JSON"))
+	if err != nil {
+		logger.Error("parse KB_GITHUB_REPOS_JSON", "err", err)
+		os.Exit(2)
+	}
+	// Env config is an optional first-run bootstrap only. Persisted source
+	// configs (managed by /admin or POST /api/admin/sources/github) win.
+	for _, cfg := range envCfgs {
+		raw, _ := json.Marshal(cfg)
+		created, serr := st.SeedGitHubSourceIfAbsent(ctx, cfg.Owner+"/"+cfg.Repo, raw)
+		if serr != nil {
+			logger.Error("seed GitHub source from env", "owner", cfg.Owner, "repo", cfg.Repo, "err", serr)
+			os.Exit(1)
 		}
-		if len(cfgs) > 0 {
-			gh := githubsource.NewClient(os.Getenv("KB_GITHUB_TOKEN"))
-			if u := os.Getenv("KB_GITHUB_API_URL"); u != "" {
-				gh.BaseURL = u
-			}
-			syncer := &githubsource.Syncer{Store: st, Indexer: api.Indexer, Client: gh, Logger: logger}
-			api.GitHubSync = func(syncCtx context.Context) []githubsource.SyncStats {
-				return syncer.SyncAll(syncCtx, cfgs)
-			}
-			go runGitHubSync(ctx, syncer, cfgs, logger)
+		if created {
+			logger.Info("seeded GitHub source from env; manage it in /admin from now on", "repo", cfg.Owner+"/"+cfg.Repo)
 		}
 	}
+	gh := githubsource.NewClient(os.Getenv("KB_GITHUB_TOKEN"))
+	if u := os.Getenv("KB_GITHUB_API_URL"); u != "" {
+		gh.BaseURL = u
+	}
+	api.GitHubTokenConfigured = strings.TrimSpace(os.Getenv("KB_GITHUB_TOKEN")) != ""
+	syncer := &githubsource.Syncer{Store: st, Indexer: api.Indexer, Client: gh, Logger: logger}
+	syncGitHub := func(syncCtx context.Context) []githubsource.SyncStats {
+		cfgs, lerr := githubsource.LoadRepoConfigsFromStore(syncCtx, st)
+		if lerr != nil {
+			logger.Error("load GitHub sources", "err", lerr)
+			return []githubsource.SyncStats{{Errors: []string{lerr.Error()}}}
+		}
+		return syncer.SyncAll(syncCtx, cfgs)
+	}
+	api.GitHubSync = syncGitHub
+	go runGitHubSync(ctx, syncGitHub, logger)
 	srv := &http.Server{
 		Addr:              addr,
 		Handler:           api.Handler(),
@@ -166,7 +183,7 @@ func main() {
 	}
 }
 
-func runGitHubSync(ctx context.Context, syncer *githubsource.Syncer, cfgs []githubsource.RepoConfig, logger *slog.Logger) {
+func runGitHubSync(ctx context.Context, sync func(context.Context) []githubsource.SyncStats, logger *slog.Logger) {
 	interval := 30 * time.Minute
 	if raw := os.Getenv("KB_GITHUB_SYNC_INTERVAL"); raw != "" {
 		if d, err := time.ParseDuration(raw); err == nil && d > 0 {
@@ -174,7 +191,7 @@ func runGitHubSync(ctx context.Context, syncer *githubsource.Syncer, cfgs []gith
 		}
 	}
 	for {
-		for _, st := range syncer.SyncAll(ctx, cfgs) {
+		for _, st := range sync(ctx) {
 			logger.Info("github sync finished", "owner", st.Owner, "repo", st.Repo, "commit", st.Commit,
 				"files", st.Files, "created", st.Created, "updated", st.Updated,
 				"unchanged", st.Unchanged, "deleted", st.Deleted, "errors", len(st.Errors))

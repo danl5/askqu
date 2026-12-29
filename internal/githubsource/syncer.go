@@ -31,14 +31,17 @@ type Syncer struct {
 }
 
 type SyncStats struct {
-	Owner, Repo, Branch, Commit string
-	Files                       int
-	Created                     int
-	Updated                     int
-	Unchanged                   int
-	Deleted                     int
-	Skipped                     bool
-	Errors                      []string
+	Owner     string   `json:"owner"`
+	Repo      string   `json:"repo"`
+	Branch    string   `json:"branch"`
+	Commit    string   `json:"commit"`
+	Files     int      `json:"files"`
+	Created   int      `json:"created"`
+	Updated   int      `json:"updated"`
+	Unchanged int      `json:"unchanged"`
+	Deleted   int      `json:"deleted"`
+	Skipped   bool     `json:"skipped"`
+	Errors    []string `json:"errors"`
 }
 
 func (s *Syncer) SyncAll(ctx context.Context, cfgs []RepoConfig) []SyncStats {
@@ -183,10 +186,11 @@ func (s *Syncer) ensureSource(ctx context.Context, cfg RepoConfig, branch string
 			return
 		}
 	}
-	rawCfg, _ := json.Marshal(map[string]any{
-		"branch": branch, "domain": cfg.Domain, "owner_group": cfg.OwnerGroup,
-		"default_group": cfg.DefaultGroup, "reader_group": cfg.ReaderGroup,
-	})
+	storedCfg := cfg
+	if storedCfg.Branch == "" {
+		storedCfg.Branch = branch
+	}
+	rawCfg, _ := json.Marshal(storedCfg)
 	if err = s.Store.Pool.QueryRow(ctx, `
 		insert into source_connections (kind, display_name, config, status, last_acl_synced_at, updated_at)
 		values ('github', $1, $2::jsonb, 'active', now(), now())

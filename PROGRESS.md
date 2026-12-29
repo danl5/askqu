@@ -28,6 +28,8 @@
 - Dense 阈值修复：无阈值时 dense 对任意 query 返回 top neighbors，无答案/权限/生命周期负例全部误报；校准 `KB_DENSE_MIN_SCORE=0.50` 后 10/10 expected-empty 正确、leak 0。lexical-only ablation：Hit .927 / Recall .915 / MRR .881（确认 dense 对 fuzzy 与符号检索的贡献）
 - 未适配 repo 的默认标签：`doc_type` 可从路径推断（runbooks/adr/faq/...）；tags 优先级为 frontmatter → repo `default_tags` + `path_tag_rules` → 内置路径目录/标题关键词（确定、可编辑、无 LLM）。新增单元测试；尝试把 tags 加入 chunk 检索文本会导致 section 命中下降，已回退
 - Baseline 种子使用 doc_key 派生稳定 UUID，重复 seed 报告一致（最终 MRR .972 / nDCG .977 / section 1.0；两条排序弱项保留）
+- 源配置控制面：`/admin` 可添加/编辑 GitHub 来源（repo URL/owner/repo、branch、space、domain、owner/default/reader group、include/exclude、default_tags、path_tag_rules），保存到 `source_connections.config`；`POST /api/admin/sources/github`；周期同步与“立即同步”均从 DB 读取配置，无需重启。`KB_GITHUB_REPOS_JSON` 只作首次 bootstrap，DB 配置优先；`KB_GITHUB_TOKEN` 仅是服务端 env secret
+- 实测通过源配置 API 保存 `danl5/askqu` 并同步 5 篇文档（首次 CPU embedding 约 4 分钟，之后同 commit 返回 skipped）
 - 负载测试：`cmd/kbload`、201 docs / 802 chunks 结果保存在 [loadtest/](loadtest/README.md)
 
 ## 验证状态

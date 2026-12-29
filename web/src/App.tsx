@@ -1361,6 +1361,12 @@ function AdminPage() {
   const [groups, setGroups] = useState<AdminGroup[]>([])
   const [sources, setSources] = useState<GitHubSourceStatus[]>([])
   const [canSync, setCanSync] = useState(false)
+  const [tokenConfigured, setTokenConfigured] = useState(false)
+  const [sourceForm, setSourceForm] = useState({
+    repo_url: '', branch: '', space_name: '', domain: '', owner_group: '',
+    default_group: 'all-employees', reader_group: '', include: '', exclude: '',
+    default_tags: '', path_tag_rules: '[]',
+  })
   const [error, setError] = useState('')
   const [note, setNote] = useState('')
   const [issued, setIssued] = useState<{ who: string; token: string } | null>(null)
@@ -1373,10 +1379,11 @@ function AdminPage() {
       const [u, g, s] = await Promise.all([
         api<{ users: AdminUser[] }>('/api/admin/users'),
         api<{ groups: AdminGroup[] }>('/api/admin/groups'),
-        api<{ sources: GitHubSourceStatus[]; can_sync: boolean }>('/api/admin/sources'),
+        api<{ sources: GitHubSourceStatus[]; can_sync: boolean; token_configured: boolean }>('/api/admin/sources'),
       ])
       setUsers(u.users ?? []); setGroups(g.groups ?? [])
       setSources(s.sources ?? []); setCanSync(Boolean(s.can_sync))
+      setTokenConfigured(Boolean(s.token_configured))
     } catch (err) { setError(errorMessage(err)) }
   }
   useEffect(() => { void load() }, [])
@@ -1436,8 +1443,11 @@ function AdminPage() {
   async function triggerSync() {
     setBusy(true); setError(''); setNote('正在同步 GitHub 仓库…')
     try {
-      const res = await api<{ results: unknown[] }>('/api/admin/sync', { method: 'POST' })
-      setNote(`GitHub 同步完成：${(res.results ?? []).length} 个仓库`)
+      const res = await api<{ results: { errors?: string[] }[] }>('/api/admin/sync', { method: 'POST' })
+      const errs = (res.results ?? []).flatMap((r) => r.errors ?? [])
+      setNote(errs.length > 0
+        ? `GitHub 同步完成但有 ${errs.length} 个错误：${errs[0]}`
+        : `GitHub 同步完成：${(res.results ?? []).length} 个仓库`)
       await load()
     } catch (err) { setError(errorMessage(err)); setNote('') } finally { setBusy(false) }
   }
@@ -1450,6 +1460,53 @@ function AdminPage() {
       })
       setNote(`索引重建完成：${res.reindexed} 成功，${res.failed} 失败`)
       await load()
+    } catch (err) { setError(errorMessage(err)); setNote('') } finally { setBusy(false) }
+  }
+  function editSource(s: GitHubSourceStatus) {
+    const c = s.config ?? {}
+    setSourceForm({
+      repo_url: `https://github.com/${s.display_name}`,
+      branch: c.branch ?? s.branch ?? '',
+      space_name: c.space_name ?? '',
+      domain: c.domain ?? s.domain ?? '',
+      owner_group: c.owner_group ?? s.owner_group ?? '',
+      default_group: c.default_group ?? s.default_group ?? 'all-employees',
+      reader_group: c.reader_group ?? s.reader_group ?? '',
+      include: (c.include ?? []).join(', '), exclude: (c.exclude ?? []).join(', '),
+      default_tags: (c.default_tags ?? []).join(', '),
+      path_tag_rules: JSON.stringify(c.path_tag_rules ?? [], null, 2),
+    })
+    setError(''); setNote('已载入来源配置，修改后点击保存')
+  }
+  async function saveSource(andSync: boolean) {
+    let pathTagRules: unknown
+    try {
+      pathTagRules = JSON.parse(sourceForm.path_tag_rules.trim() || '[]')
+      if (!Array.isArray(pathTagRules)) throw new Error('must be an array')
+    } catch {
+      setError('path_tag_rules 必须是 JSON 数组'); return
+    }
+    setBusy(true); setError(''); setNote('正在保存来源配置…')
+    try {
+      await api('/api/admin/sources/github', {
+        method: 'POST',
+        body: JSON.stringify({
+          repo_url: sourceForm.repo_url.trim(), branch: sourceForm.branch.trim(),
+          space_name: sourceForm.space_name.trim(), domain: sourceForm.domain.trim(),
+          owner_group: sourceForm.owner_group.trim(), default_group: sourceForm.default_group.trim(),
+          reader_group: sourceForm.reader_group.trim(),
+          include: splitList(sourceForm.include), exclude: splitList(sourceForm.exclude),
+          default_tags: splitList(sourceForm.default_tags), path_tag_rules: pathTagRules,
+        }),
+      })
+      setNote(andSync ? '来源已保存，正在同步…' : '来源已保存')
+      await load()
+      if (andSync) {
+        const res = await api<{ results: { errors?: string[] }[] }>('/api/admin/sync', { method: 'POST' })
+        const errs = (res.results ?? []).flatMap((r) => r.errors ?? [])
+        setNote(errs.length > 0 ? `同步完成但有错误：${errs[0]}` : '来源已保存并同步完成')
+        await load()
+      }
     } catch (err) { setError(errorMessage(err)); setNote('') } finally { setBusy(false) }
   }
   return (
@@ -1500,11 +1557,15 @@ function AdminPage() {
           <button className="button secondary small" disabled={busy} onClick={() => void reindexAll()}>
             重建全部索引
           </button>
-          {!canSync && <span className="muted small">未配置 KB_GITHUB_REPOS_JSON，不能立即同步</span>}
+          {!canSync && <span className="muted small">还没有已保存的 GitHub 来源</span>}
         </div>
-        {sources.length === 0 && <p className="muted small">还没有 GitHub 来源。设置 KB_GITHUB_REPOS_JSON 后启动服务。</p>}
+        <p className="muted small">
+          GitHub 访问方式：服务端环境变量 <code>KB_GITHUB_TOKEN</code>{' '}
+          {tokenConfigured ? '已配置（可读取私有仓库）' : '未配置（仅适用于公开仓库）'}。Token 不会存进来源配置。
+        </p>
+        {sources.length === 0 && <p className="muted small">还没有 GitHub 来源，在下方填写仓库地址后保存。</p>}
         {sources.length > 0 && <div className="table-card"><table>
-          <thead><tr><th>来源</th><th>状态</th><th>branch / domain</th><th>文档</th><th>最近同步</th><th>commit</th></tr></thead>
+          <thead><tr><th>来源</th><th>状态</th><th>branch / domain</th><th>文档</th><th>最近同步</th><th>commit</th><th /></tr></thead>
           <tbody>
             {sources.map((s) => <tr key={s.id}>
               <td>{s.display_name}</td>
@@ -1512,9 +1573,62 @@ function AdminPage() {
               <td>{s.branch || 'default'} / {s.domain || '—'}</td>
               <td>{s.documents}</td><td>{formatDate(s.last_synced_at)}</td>
               <td className="mono">{s.last_commit ? s.last_commit.slice(0, 8) : '—'}</td>
+              <td><button className="button ghost small" onClick={() => editSource(s)}>编辑</button></td>
             </tr>)}
           </tbody>
         </table></div>}
+        <h3 style={{ marginTop: 22 }}>添加 / 编辑 GitHub 来源</h3>
+        <div className="form-grid">
+          <label className="full">
+            GitHub 仓库 URL 或 owner/repo *
+            <input value={sourceForm.repo_url} onChange={(e) => setSourceForm({ ...sourceForm, repo_url: e.target.value })} placeholder="https://github.com/acme/compute 或 acme/compute" />
+          </label>
+          <label>
+            分支（留空 = 默认分支）
+            <input value={sourceForm.branch} onChange={(e) => setSourceForm({ ...sourceForm, branch: e.target.value })} placeholder="main" />
+          </label>
+          <label>
+            Space name（留空 = github:owner/repo）
+            <input value={sourceForm.space_name} onChange={(e) => setSourceForm({ ...sourceForm, space_name: e.target.value })} placeholder="compute" />
+          </label>
+          <label>
+            Owner KBGroup *
+            <input value={sourceForm.owner_group} onChange={(e) => setSourceForm({ ...sourceForm, owner_group: e.target.value })} placeholder="compute（不存在时自动创建）" />
+          </label>
+          <label>
+            默认可见组 default_group
+            <input value={sourceForm.default_group} onChange={(e) => setSourceForm({ ...sourceForm, default_group: e.target.value })} placeholder="all-employees" />
+          </label>
+          <label>
+            源 ACL 组 reader_group（留空=allow_all）
+            <input value={sourceForm.reader_group} onChange={(e) => setSourceForm({ ...sourceForm, reader_group: e.target.value })} placeholder="compute-readers" />
+          </label>
+          <label>
+            Domain
+            <input value={sourceForm.domain} onChange={(e) => setSourceForm({ ...sourceForm, domain: e.target.value })} placeholder="留空 = repo 名" />
+          </label>
+          <label>
+            Include 路径前缀（逗号分隔）
+            <input value={sourceForm.include} onChange={(e) => setSourceForm({ ...sourceForm, include: e.target.value })} placeholder="README.md, docs/" />
+          </label>
+          <label>
+            Exclude 路径前缀（逗号分隔）
+            <input value={sourceForm.exclude} onChange={(e) => setSourceForm({ ...sourceForm, exclude: e.target.value })} placeholder="docs/legacy/, drafts/" />
+          </label>
+          <label className="full">
+            Repo 默认标签 default_tags（逗号分隔）
+            <input value={sourceForm.default_tags} onChange={(e) => setSourceForm({ ...sourceForm, default_tags: e.target.value })} placeholder="compute, architecture" />
+          </label>
+          <label className="full">
+            path_tag_rules（JSON 数组）
+            <textarea className="markdown-input" rows={4} value={sourceForm.path_tag_rules} onChange={(e) => setSourceForm({ ...sourceForm, path_tag_rules: e.target.value })} placeholder='[{"prefix":"docs/adr/","tags":["architecture"],"doc_type":"adr"}]' />
+          </label>
+        </div>
+        <div className="form-actions">
+          <button className="button primary small" disabled={busy || !sourceForm.repo_url.trim() || !sourceForm.owner_group.trim()} onClick={() => void saveSource(false)}>保存来源</button>
+          <button className="button secondary small" disabled={busy || !sourceForm.repo_url.trim() || !sourceForm.owner_group.trim()} onClick={() => void saveSource(true)}>保存并同步</button>
+          <button className="button ghost small" disabled={busy} onClick={() => setSourceForm({ repo_url: '', branch: '', space_name: '', domain: '', owner_group: '', default_group: 'all-employees', reader_group: '', include: '', exclude: '', default_tags: '', path_tag_rules: '[]' })}>清空表单</button>
+        </div>
       </section>
 
       <section className="card">

@@ -2,13 +2,16 @@ package httpapi
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
+	"net/url"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
 
 	"teamkb/internal/domain"
+	"teamkb/internal/githubsource"
 	"teamkb/internal/store"
 )
 
@@ -58,7 +61,106 @@ func (s *Server) handleAdminSources(w http.ResponseWriter, r *http.Request, p do
 		s.serverError(w, "list sources", err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"sources": sources, "can_sync": s.GitHubSync != nil})
+	writeJSON(w, http.StatusOK, map[string]any{
+		"sources": sources, "can_sync": s.GitHubSync != nil && len(sources) > 0,
+		"token_configured": s.GitHubTokenConfigured,
+	})
+}
+
+type githubSourceRequest struct {
+	RepoURL      string                     `json:"repo_url,omitempty"`
+	Owner        string                     `json:"owner"`
+	Repo         string                     `json:"repo"`
+	Branch       string                     `json:"branch"`
+	SpaceName    string                     `json:"space_name"`
+	Domain       string                     `json:"domain"`
+	OwnerGroup   string                     `json:"owner_group"`
+	DefaultGroup string                     `json:"default_group"`
+	ReaderGroup  string                     `json:"reader_group"`
+	Include      []string                   `json:"include"`
+	Exclude      []string                   `json:"exclude"`
+	DefaultTags  []string                   `json:"default_tags"`
+	PathTagRules []githubsource.PathTagRule `json:"path_tag_rules"`
+}
+
+func parseGitHubRepoReference(raw string) (string, string, bool) {
+	s := strings.TrimSpace(raw)
+	if s == "" {
+		return "", "", false
+	}
+	if !strings.Contains(s, "://") {
+		parts := strings.Split(strings.Trim(s, "/"), "/")
+		if len(parts) == 2 && parts[0] != "" && parts[1] != "" {
+			return parts[0], strings.TrimSuffix(parts[1], ".git"), true
+		}
+		return "", "", false
+	}
+	u, err := url.Parse(s)
+	if err != nil || !strings.EqualFold(u.Hostname(), "github.com") {
+		return "", "", false
+	}
+	parts := strings.Split(strings.Trim(u.Path, "/"), "/")
+	if len(parts) < 2 || parts[0] == "" || parts[1] == "" {
+		return "", "", false
+	}
+	return parts[0], strings.TrimSuffix(parts[1], ".git"), true
+}
+
+func (s *Server) handleAdminSaveGitHubSource(w http.ResponseWriter, r *http.Request, p domain.Principal) {
+	if !s.requireAdmin(w, p) {
+		return
+	}
+	var req githubSourceRequest
+	if !decodeJSON(w, r, &req) {
+		return
+	}
+	owner, repo := strings.TrimSpace(req.Owner), strings.TrimSpace(req.Repo)
+	if req.RepoURL != "" && (owner == "" || repo == "") {
+		parsedOwner, parsedRepo, ok := parseGitHubRepoReference(req.RepoURL)
+		if !ok {
+			writeError(w, http.StatusBadRequest, "bad_repo_url", "repo_url must be a github.com repository URL or owner/repo")
+			return
+		}
+		if owner == "" {
+			owner = parsedOwner
+		}
+		if repo == "" {
+			repo = parsedRepo
+		}
+	}
+	cfg := githubsource.RepoConfig{
+		Owner: owner, Repo: repo, Branch: strings.TrimSpace(req.Branch),
+		SpaceName: strings.TrimSpace(req.SpaceName), Domain: strings.TrimSpace(req.Domain),
+		OwnerGroup: strings.TrimSpace(req.OwnerGroup), DefaultGroup: strings.TrimSpace(req.DefaultGroup),
+		ReaderGroup: strings.TrimSpace(req.ReaderGroup), Include: req.Include, Exclude: req.Exclude,
+		DefaultTags: req.DefaultTags, PathTagRules: req.PathTagRules,
+	}
+	if err := cfg.Normalize(); err != nil {
+		writeError(w, http.StatusBadRequest, "bad_source", err.Error())
+		return
+	}
+	for _, group := range []string{cfg.OwnerGroup, cfg.DefaultGroup, cfg.ReaderGroup} {
+		if group == "" {
+			continue
+		}
+		if _, err := s.Store.EnsureGroup(r.Context(), group, "GitHub source group"); err != nil {
+			s.serverError(w, "ensure source group", err)
+			return
+		}
+	}
+	raw, err := json.Marshal(cfg)
+	if err != nil {
+		s.serverError(w, "encode source config", err)
+		return
+	}
+	id, err := s.Store.UpsertGitHubSource(r.Context(), cfg.Owner+"/"+cfg.Repo, raw)
+	if err != nil {
+		s.serverError(w, "save GitHub source", err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"source_id": id, "display_name": cfg.Owner + "/" + cfg.Repo,
+	})
 }
 
 func (s *Server) handleAdminSync(w http.ResponseWriter, r *http.Request, p domain.Principal) {

@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"time"
 
@@ -9,18 +10,19 @@ import (
 )
 
 type GitHubSourceStatus struct {
-	ID              string     `json:"id"`
-	DisplayName     string     `json:"display_name"`
-	Status          string     `json:"status"`
-	Branch          string     `json:"branch"`
-	Domain          string     `json:"domain"`
-	OwnerGroup      string     `json:"owner_group"`
-	DefaultGroup    string     `json:"default_group"`
-	ReaderGroup     string     `json:"reader_group"`
-	LastCommit      string     `json:"last_commit"`
-	Documents       int        `json:"documents"`
-	LastSyncedAt    *time.Time `json:"last_synced_at,omitempty"`
-	LastACLSyncedAt *time.Time `json:"last_acl_synced_at,omitempty"`
+	ID              string          `json:"id"`
+	DisplayName     string          `json:"display_name"`
+	Status          string          `json:"status"`
+	Branch          string          `json:"branch"`
+	Domain          string          `json:"domain"`
+	OwnerGroup      string          `json:"owner_group"`
+	DefaultGroup    string          `json:"default_group"`
+	ReaderGroup     string          `json:"reader_group"`
+	LastCommit      string          `json:"last_commit"`
+	Documents       int             `json:"documents"`
+	LastSyncedAt    *time.Time      `json:"last_synced_at,omitempty"`
+	LastACLSyncedAt *time.Time      `json:"last_acl_synced_at,omitempty"`
+	Config          json.RawMessage `json:"config,omitempty"`
 }
 
 func (s *Store) ListGitHubSourceStatuses(ctx context.Context) ([]GitHubSourceStatus, error) {
@@ -33,7 +35,7 @@ func (s *Store) ListGitHubSourceStatuses(ctx context.Context) ([]GitHubSourceSta
 		                 where c.source_connection_id=sc.id order by c.updated_at desc limit 1), ''),
 		       (select count(*)::int from documents d
 		         where d.source_connection_id=sc.id and d.status <> 'source_deleted'),
-		       sc.last_synced_at, sc.last_acl_synced_at
+		       sc.last_synced_at, sc.last_acl_synced_at, sc.config::text
 		from source_connections sc
 		where sc.kind='github'
 		order by sc.display_name`)
@@ -44,14 +46,45 @@ func (s *Store) ListGitHubSourceStatuses(ctx context.Context) ([]GitHubSourceSta
 	out := make([]GitHubSourceStatus, 0)
 	for rows.Next() {
 		var g GitHubSourceStatus
+		var rawConfig string
 		if err := rows.Scan(&g.ID, &g.DisplayName, &g.Status, &g.Branch, &g.Domain,
 			&g.OwnerGroup, &g.DefaultGroup, &g.ReaderGroup, &g.LastCommit, &g.Documents,
-			&g.LastSyncedAt, &g.LastACLSyncedAt); err != nil {
+			&g.LastSyncedAt, &g.LastACLSyncedAt, &rawConfig); err != nil {
 			return nil, err
+		}
+		if rawConfig != "" {
+			g.Config = json.RawMessage(rawConfig)
 		}
 		out = append(out, g)
 	}
 	return out, rows.Err()
+}
+
+// UpsertGitHubSource stores a source configuration without touching secrets or
+// sync history. displayName is owner/repo. The secret KB_GITHUB_TOKEN remains
+// a server-side environment secret, not part of this JSON.
+func (s *Store) UpsertGitHubSource(ctx context.Context, displayName string, config []byte) (string, error) {
+	var id string
+	err := s.Pool.QueryRow(ctx, `
+		insert into source_connections (kind, display_name, config, status, updated_at)
+		values ('github', $1, $2::jsonb, 'active', now())
+		on conflict (kind, display_name) do update
+		  set config=excluded.config, status='active', updated_at=now()
+		returning id::text`, displayName, string(config)).Scan(&id)
+	return id, err
+}
+
+// SeedGitHubSourceIfAbsent is used only for KB_GITHUB_REPOS_JSON at startup:
+// UI edits in the DB must win over a repeated environment seed.
+func (s *Store) SeedGitHubSourceIfAbsent(ctx context.Context, displayName string, config []byte) (bool, error) {
+	tag, err := s.Pool.Exec(ctx, `
+		insert into source_connections (kind, display_name, config, status, updated_at)
+		values ('github', $1, $2::jsonb, 'active', now())
+		on conflict (kind, display_name) do nothing`, displayName, string(config))
+	if err != nil {
+		return false, err
+	}
+	return tag.RowsAffected() > 0, nil
 }
 
 type AdminUserInfo struct {

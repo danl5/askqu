@@ -48,6 +48,28 @@ export interface GitHubSourceStatus {
   documents: number
   last_synced_at?: string
   last_acl_synced_at?: string
+  config?: GitHubSourceConfig
+}
+
+export interface GitHubPathTagRule {
+  prefix: string
+  tags?: string[]
+  doc_type?: string
+}
+
+export interface GitHubSourceConfig {
+  owner?: string
+  repo?: string
+  branch?: string
+  space_name?: string
+  domain?: string
+  owner_group?: string
+  default_group?: string
+  reader_group?: string
+  include?: string[]
+  exclude?: string[]
+  default_tags?: string[]
+  path_tag_rules?: GitHubPathTagRule[]
 }
 
 export interface DocumentRecord {

@@ -38,6 +38,9 @@ type Server struct {
 	// GitHubSync triggers an immediate read-only sync when GitHub repos are
 	// configured. It is nil otherwise (e.g. a native-only deployment).
 	GitHubSync func(context.Context) []githubsource.SyncStats
+	// GitHubTokenConfigured reports whether a server-level read token is set.
+	// Tokens are deliberately never stored in source_connections.config.
+	GitHubTokenConfigured bool
 }
 
 func NewServer(st *store.Store, boot store.BootstrapInfo, devAuth bool, logger *slog.Logger) *Server {
@@ -74,6 +77,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/admin/sources", s.withAuth(s.handleAdminSources))
 	mux.HandleFunc("POST /api/admin/sync", s.withAuth(s.handleAdminSync))
 	mux.HandleFunc("POST /api/admin/reindex", s.withAuth(s.handleAdminReindex))
+	mux.HandleFunc("POST /api/admin/sources/github", s.withAuth(s.handleAdminSaveGitHubSource))
 	mux.HandleFunc("POST /api/search", s.withAuth(s.handleSearch))
 	mux.HandleFunc("GET /api/search", s.withAuth(s.handleSearch))
 	if s.MCPHandler != nil {

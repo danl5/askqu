@@ -70,7 +70,7 @@ curl -H 'X-KB-Dev-User: alice' http://127.0.0.1:8080/api/docs
 ```
 
 开发身份 `X-KB-Dev-User` 只有在 `KB_DEV_AUTH=1` 时才生效，生产必须接 Okta OIDC。
-浏览器打开 `http://127.0.0.1:8080/`，在开发身份页输入用户名。当前 API：`GET /healthz`、`GET /api/me`、`GET /api/docs`、`POST /api/docs`、`GET /api/docs/{id}`、`PATCH /api/docs/{id}`、`POST /api/docs/{id}/publish`、`PUT /api/docs/{id}/visibility`、`POST /api/docs/{id}/owner`、`POST /api/docs/{id}/status`、`GET /api/groups`、`GET/POST /api/tokens`、`DELETE /api/tokens/{id}`、`GET/POST /api/search`。
+浏览器打开 `http://127.0.0.1:8080/`，在开发身份页输入用户名。当前 API：`GET /healthz`、`GET /api/me`、`GET /api/docs`、`POST /api/docs`、`GET /api/docs/{id}`、`PATCH /api/docs/{id}`、`POST /api/docs/{id}/publish`、`PUT /api/docs/{id}/visibility`、`POST /api/docs/{id}/owner`、`POST /api/docs/{id}/status`、`GET /api/groups`、`GET/POST /api/tokens`、`DELETE /api/tokens/{id}`、`POST /api/admin/sources/github`、`GET /api/admin/sources`、`POST /api/admin/sync`、`GET/POST /api/search`。
 
 ### 用户级访问令牌（API / MCP）
 
@@ -172,6 +172,21 @@ Compose 默认启动本地 `embedding` 服务；改用外部 API 时先停掉它
 
 ### GitHub 导入配置
 
+推荐在控制台配置来源：管理员进入 `/admin` → **GitHub 同步与索引** → 填写“添加 / 编辑 GitHub 来源”（仓库 URL、branch、Space、domain、owner/default/reader group、include/exclude、default_tags、JSON path_tag_rules）→“保存并同步”。等价 API：
+
+```bash
+curl -X POST http://127.0.0.1:8080/api/admin/sources/github \
+  -H "Authorization: Bearer kb_..." -H 'Content-Type: application/json' \
+  -d '{"repo_url":"https://github.com/acme/compute","owner_group":"compute","default_group":"all-employees","include":["docs/","README.md"]}'
+```
+
+- `repo_url` 可填 `https://github.com/owner/repo` 或 `owner/repo`。
+- GitHub 访问凭据仍是**服务端环境变量 `KB_GITHUB_TOKEN`**（建议只读），不会存储在 `source_connections.config` 或 UI 表单里；未配置 Token 时只能访问公开仓库。`/admin` 会显示 Token 是否已配置。
+- `reader_group` 是源 ACL 组（留空=按 repo 可读的 `allow_all`）；`owner_group` 必填。缺失的 KBGroup 会在保存时自动创建。
+- 来源配置保存在 PostgreSQL 的 `source_connections.config`；admin 修改后无需重启，点“立即同步”即可使用（周期轮询每 30 分钟也会读取最新配置）。
+
+`KB_GITHUB_REPOS_JSON` 仍保留为**首次启动 bootstrap**：只插入尚不存在的 `owner/repo` 行，不覆盖控制台保存的已有配置。若你想用 env 作为初始配置：
+
 ```bash
 KB_GITHUB_TOKEN=<read-only token> \
 KB_GITHUB_REPOS_JSON='[
@@ -181,7 +196,7 @@ KB_GITHUB_REPOS_JSON='[
 go run ./cmd/kb
 ```
 
-- `owner_group` 必填，是导入文档的初始 owner（`KBGroup`）；`default_group` 默认 `all-employees`。
+- `owner_group` 必填，是导入文档的初始 owner（`KBGroup`）；`default_group` 默认 `all-employees`。缺失组会自动创建。
 - `reader_group` 可选：设置后源 ACL 只允许该 `KBGroup`；不设置则按题设的 pilot 假设 `allow_all`（源 repo 对全公司可读）。repo 有独立访问限制时应设置它。
 - `include` / `exclude` 是路径前缀数组；`branch` 省略时取默认分支。
 - 每 30 分钟巡检；可用 `KB_GITHUB_SYNC_INTERVAL` 改时长（Go duration）。同 commit 跳过；内容更新写新版本并重索引；源文件消失标 `source_deleted` 并移除 chunks。
