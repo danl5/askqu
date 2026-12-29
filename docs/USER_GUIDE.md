@@ -62,6 +62,8 @@ GitHub 导入文档的标题和正文以 GitHub 为准，KB 内只允许改摘�
 - `applies_to`：版本、环境等适用范围
 - `tags`：可选的自由标签，例如 `retry`、`payments`；用于搜索过滤和展示，自动转小写、去重
 
+从 GitHub 首次导入的文档会自动得到一组默认标签（来自前台元数据/仓库配置，或路径目录与标题关键词）；之后可在“编辑”中修改。未做任何配置的 repo 也可能出现 `runbook`、`payment` 这类标签；它们只是在帮助发现和筛选，不代表权限。
+
 `audience` 只是提示，不是权限。权限只由文档可见性（inherit / restricted）决定。
 
 在新建/编辑页面可以填写 `tags`（逗号分隔），或 `PATCH /api/docs/{id}` 传 `"tags":["retry"]`（需要 `lock_version`）。`PATCH` 里的 `tags` 会替换整份标签列表；不传则该字段不变。对导入文档改标签不会改源文件，后续 GitHub 同步也不会覆盖已编辑的控制面元数据。

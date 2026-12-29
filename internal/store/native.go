@@ -15,6 +15,7 @@ import (
 )
 
 type CreateNativeInput struct {
+	ID                 string // optional explicit id for deterministic fixtures
 	SpaceID            string
 	SourceConnectionID string
 	Title              string
@@ -68,9 +69,11 @@ func (s *Store) CreateNativeDocument(ctx context.Context, in CreateNativeInput) 
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	var id string
-	if err := tx.QueryRow(ctx, `select gen_random_uuid()::text`).Scan(&id); err != nil {
-		return rec, v, err
+	id := strings.TrimSpace(in.ID)
+	if id == "" {
+		if err := tx.QueryRow(ctx, `select gen_random_uuid()::text`).Scan(&id); err != nil {
+			return rec, v, err
+		}
 	}
 	_, err = tx.Exec(ctx, `
 		insert into documents

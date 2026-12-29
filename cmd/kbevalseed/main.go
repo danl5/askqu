@@ -9,6 +9,7 @@ package main
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -129,6 +130,7 @@ func main() {
 	m := manifest{Docs: map[string]string{}, Anchors: map[string][]string{}, Titles: map[string]string{}}
 	for _, d := range docs {
 		rec, _, err := st.CreateNativeDocument(ctx, store.CreateNativeInput{
+			ID:      deterministicEvalID(d.Key),
 			SpaceID: boot.NativeSpaceID, SourceConnectionID: boot.NativeConnectionID,
 			Title: d.Title, Summary: d.Summary, DocType: d.DocType,
 			ContentMarkdown: d.ContentMarkdown, Domain: d.Domain, Audience: d.Audience,
@@ -189,4 +191,12 @@ func main() {
 	}
 	fmt.Printf("seeded %d documents; manifest: %s\n", len(docs), *manifestPath)
 	_ = secretGroupID
+}
+
+// deterministicEvalID keeps document UUIDs stable across reseeds so retrieval
+// tie-breaking (and therefore the committed baseline report) is reproducible.
+func deterministicEvalID(key string) string {
+	h := sha256.Sum256([]byte("teamkb-eval-v1:" + key))
+	return fmt.Sprintf("%08x-%04x-%04x-%04x-%012x",
+		h[0:4], h[4:6], h[6:8], h[8:10], h[10:16])
 }

@@ -11,17 +11,24 @@ import (
 // from KB_GITHUB_REPOS_JSON (an array). OwnerGroup is the KBGroup that owns
 // imported documents; DefaultGroup is the explicit space-wide ACL.
 type RepoConfig struct {
-	Owner        string   `json:"owner"`
-	Repo         string   `json:"repo"`
-	Branch       string   `json:"branch,omitempty"`
-	SpaceName    string   `json:"space_name,omitempty"`
-	Domain       string   `json:"domain,omitempty"`
-	OwnerGroup   string   `json:"owner_group"`
-	DefaultGroup string   `json:"default_group,omitempty"` // defaults to all-employees
-	ReaderGroup  string   `json:"reader_group,omitempty"`  // source ACL group; empty => repo assumed allow_all
-	Include      []string `json:"include,omitempty"`       // path prefixes
-	Exclude      []string `json:"exclude,omitempty"`       // path prefixes
-	DefaultTags  []string `json:"default_tags,omitempty"`  // fallback when frontmatter tags is absent
+	Owner        string        `json:"owner"`
+	Repo         string        `json:"repo"`
+	Branch       string        `json:"branch,omitempty"`
+	SpaceName    string        `json:"space_name,omitempty"`
+	Domain       string        `json:"domain,omitempty"`
+	OwnerGroup   string        `json:"owner_group"`
+	DefaultGroup string        `json:"default_group,omitempty"`  // defaults to all-employees
+	ReaderGroup  string        `json:"reader_group,omitempty"`   // source ACL group; empty => repo assumed allow_all
+	Include      []string      `json:"include,omitempty"`        // path prefixes
+	Exclude      []string      `json:"exclude,omitempty"`        // path prefixes
+	DefaultTags  []string      `json:"default_tags,omitempty"`   // fallback when frontmatter tags is absent
+	PathTagRules []PathTagRule `json:"path_tag_rules,omitempty"` // optional prefix-based defaults
+}
+
+type PathTagRule struct {
+	Prefix  string   `json:"prefix"`
+	Tags    []string `json:"tags,omitempty"`
+	DocType string   `json:"doc_type,omitempty"`
 }
 
 func (c *RepoConfig) Normalize() error {

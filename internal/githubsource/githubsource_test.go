@@ -81,6 +81,44 @@ func TestDeriveMetadata(t *testing.T) {
 	}
 }
 
+func TestDefaultTagsAndPathMetadata(t *testing.T) {
+	cfg := RepoConfig{Domain: "compute"}
+	seed := deriveMetadata("docs/runbooks/payment-retry.md", []byte("# Payment retry runbook\nbody"), cfg)
+	if seed.DocType != "runbook" {
+		t.Fatalf("path doc type = %q, want runbook", seed.DocType)
+	}
+	for _, want := range []string{"runbook", "payment", "retry"} {
+		found := false
+		for _, got := range seed.Tags {
+			if got == want {
+				found = true
+			}
+		}
+		if !found {
+			t.Fatalf("auto tags %v missing %q", seed.Tags, want)
+		}
+	}
+
+	seed = deriveMetadata("docs/adr/0007-storage.md", []byte("# Storage choices\nbody"), cfg)
+	if seed.DocType != "adr" || seed.Tags[0] != "adr" {
+		t.Fatalf("ADR path inference: %+v", seed)
+	}
+
+	seed = deriveMetadata("docs/runbooks/retry.md", []byte("---\ntype: faq\ntags: [custom]\n---\n# Retry FAQ"), cfg)
+	if seed.DocType != "faq" || len(seed.Tags) != 1 || seed.Tags[0] != "custom" {
+		t.Fatalf("frontmatter must win: %+v", seed)
+	}
+
+	cfg2 := RepoConfig{
+		Domain: "compute", DefaultTags: []string{"repo-default"},
+		PathTagRules: []PathTagRule{{Prefix: "docs/adr/", Tags: []string{"architecture"}, DocType: "adr"}},
+	}
+	seed = deriveMetadata("docs/adr/0007-storage.md", []byte("# Storage choices"), cfg2)
+	if seed.DocType != "adr" || len(seed.Tags) != 2 || seed.Tags[0] != "repo-default" || seed.Tags[1] != "architecture" {
+		t.Fatalf("repo/path defaults: %+v", seed)
+	}
+}
+
 func TestConfigNormalizeAndParse(t *testing.T) {
 	raw := `[{"owner":"acme","repo":"compute","owner_group":"compute","default_group":"all-employees","domain":"compute"}]`
 	cfgs, err := ParseRepoConfigs(raw)

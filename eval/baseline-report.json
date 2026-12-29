@@ -6,8 +6,8 @@
     "answerable_cases": 41,
     "hit_rate": 1,
     "mean_recall": 1,
-    "mrr": 0.9878048780487805,
-    "ndcg": 0.9880720974139321,
+    "mrr": 0.9715447154471545,
+    "ndcg": 0.976677349003708,
     "section_hit_rate": 1,
     "section_checked": 41,
     "leak_count": 0,
@@ -21,7 +21,7 @@
       "hit_rate": 1,
       "mean_recall": 1,
       "mrr": 0.9,
-      "ndcg": 0.9021911987942431,
+      "ndcg": 0.9087542618304051,
       "section_hit_rate": 1,
       "section_checked": 5,
       "leak_count": 0,
@@ -56,8 +56,8 @@
       "answerable_cases": 11,
       "hit_rate": 1,
       "mean_recall": 1,
-      "mrr": 1,
-      "ndcg": 1,
+      "mrr": 0.9393939393939393,
+      "ndcg": 0.9545454545454546,
       "section_hit_rate": 1,
       "section_checked": 11,
       "leak_count": 0,
@@ -121,11 +121,11 @@
       "bucket": "exact",
       "query": "ERR_NO_CAPACITY",
       "returned_doc_ids": [
-        "b3b278c3-5881-4f7c-89d6-fc9eb12925b5",
-        "410ad6cb-e04d-46d1-b1d7-33ea53802b6c",
-        "5e303be7-1cc4-4d9d-a651-88737e7e6828",
-        "b46e802a-8edc-4ecd-b120-6f59030ac4b4",
-        "60a0399a-890a-47cc-ba33-453310757c27"
+        "bdf12996-6a4a-4b03-cb44-3590f4e3df6f",
+        "1493a37a-f35a-5e64-ce97-a8df58365602",
+        "fc0c6096-78c1-db8a-c317-550fadb687d6",
+        "d09a594c-ddfe-a2c9-b4b0-ed50e392eef7",
+        "e9d789f0-2740-7c40-daeb-3b40f16ccf86"
       ],
       "hit": true,
       "recall": 1,
@@ -143,7 +143,7 @@
       "bucket": "exact",
       "query": "WAL_ARCHIVE_LAG",
       "returned_doc_ids": [
-        "a69d935b-c88f-4c44-9460-85731c69d060"
+        "41cdb0a5-c8d0-fac3-7f36-72a78df39838"
       ],
       "hit": true,
       "recall": 1,
@@ -161,11 +161,11 @@
       "bucket": "exact",
       "query": "payments/refund.ts",
       "returned_doc_ids": [
-        "2a8771f2-175c-4d98-9201-26a0e41ca5a5",
-        "410ad6cb-e04d-46d1-b1d7-33ea53802b6c",
-        "60a0399a-890a-47cc-ba33-453310757c27",
-        "b46e802a-8edc-4ecd-b120-6f59030ac4b4",
-        "e26c4f4c-c735-4276-9db2-570f31ac127f"
+        "a0b86229-6814-d96f-1c81-2171fc70a65c",
+        "1493a37a-f35a-5e64-ce97-a8df58365602",
+        "e9d789f0-2740-7c40-daeb-3b40f16ccf86",
+        "d09a594c-ddfe-a2c9-b4b0-ed50e392eef7",
+        "6a355236-9d1f-edc8-0b8a-444b5ae324ca"
       ],
       "hit": true,
       "recall": 1,
@@ -183,11 +183,11 @@
       "bucket": "exact",
       "query": "kubectl rollout undo deployment/worker",
       "returned_doc_ids": [
-        "e26c4f4c-c735-4276-9db2-570f31ac127f",
-        "5e303be7-1cc4-4d9d-a651-88737e7e6828",
-        "60a0399a-890a-47cc-ba33-453310757c27",
-        "a69d935b-c88f-4c44-9460-85731c69d060",
-        "b46e802a-8edc-4ecd-b120-6f59030ac4b4"
+        "6a355236-9d1f-edc8-0b8a-444b5ae324ca",
+        "fc0c6096-78c1-db8a-c317-550fadb687d6",
+        "41cdb0a5-c8d0-fac3-7f36-72a78df39838",
+        "e9d789f0-2740-7c40-daeb-3b40f16ccf86",
+        "d09a594c-ddfe-a2c9-b4b0-ed50e392eef7"
       ],
       "hit": true,
       "recall": 1,
@@ -205,9 +205,9 @@
       "bucket": "exact",
       "query": "MAX_RETRIES",
       "returned_doc_ids": [
-        "60a0399a-890a-47cc-ba33-453310757c27",
-        "2a8771f2-175c-4d98-9201-26a0e41ca5a5",
-        "410ad6cb-e04d-46d1-b1d7-33ea53802b6c"
+        "e9d789f0-2740-7c40-daeb-3b40f16ccf86",
+        "a0b86229-6814-d96f-1c81-2171fc70a65c",
+        "1493a37a-f35a-5e64-ce97-a8df58365602"
       ],
       "hit": true,
       "recall": 1,
@@ -225,7 +225,7 @@
       "bucket": "exact",
       "query": "active_user",
       "returned_doc_ids": [
-        "0a1491b1-2912-4ee1-978a-87ca05e688d9"
+        "cf7d23da-bd25-71a2-78c4-eda270892722"
       ],
       "hit": true,
       "recall": 1,
@@ -243,8 +243,8 @@
       "bucket": "exact",
       "query": "RefundService.createRefund",
       "returned_doc_ids": [
-        "2a8771f2-175c-4d98-9201-26a0e41ca5a5",
-        "410ad6cb-e04d-46d1-b1d7-33ea53802b6c"
+        "a0b86229-6814-d96f-1c81-2171fc70a65c",
+        "1493a37a-f35a-5e64-ce97-a8df58365602"
       ],
       "hit": true,
       "recall": 1,
@@ -262,11 +262,11 @@
       "bucket": "exact",
       "query": "/var/log/worker.log",
       "returned_doc_ids": [
-        "e26c4f4c-c735-4276-9db2-570f31ac127f",
-        "5e303be7-1cc4-4d9d-a651-88737e7e6828",
-        "a69d935b-c88f-4c44-9460-85731c69d060",
-        "60a0399a-890a-47cc-ba33-453310757c27",
-        "b46e802a-8edc-4ecd-b120-6f59030ac4b4"
+        "6a355236-9d1f-edc8-0b8a-444b5ae324ca",
+        "fc0c6096-78c1-db8a-c317-550fadb687d6",
+        "41cdb0a5-c8d0-fac3-7f36-72a78df39838",
+        "e9d789f0-2740-7c40-daeb-3b40f16ccf86",
+        "d09a594c-ddfe-a2c9-b4b0-ed50e392eef7"
       ],
       "hit": true,
       "recall": 1,
@@ -284,7 +284,7 @@
       "bucket": "exact",
       "query": "NODE_POOL_EMPTY",
       "returned_doc_ids": [
-        "b3b278c3-5881-4f7c-89d6-fc9eb12925b5"
+        "bdf12996-6a4a-4b03-cb44-3590f4e3df6f"
       ],
       "hit": true,
       "recall": 1,
@@ -302,8 +302,8 @@
       "bucket": "exact",
       "query": "acquire_timeout",
       "returned_doc_ids": [
-        "5e303be7-1cc4-4d9d-a651-88737e7e6828",
-        "782edc2d-f130-41bf-b0d7-b8b1299f01e0"
+        "fc0c6096-78c1-db8a-c317-550fadb687d6",
+        "396950f3-161f-69c0-0000-b5c3fc2198e4"
       ],
       "hit": true,
       "recall": 1,
@@ -321,7 +321,7 @@
       "bucket": "exact",
       "query": "INC-2041",
       "returned_doc_ids": [
-        "5e303be7-1cc4-4d9d-a651-88737e7e6828"
+        "fc0c6096-78c1-db8a-c317-550fadb687d6"
       ],
       "hit": true,
       "recall": 1,
@@ -339,10 +339,10 @@
       "bucket": "fuzzy",
       "query": "what should a payment service do when the gateway tells it to slow down?",
       "returned_doc_ids": [
-        "b46e802a-8edc-4ecd-b120-6f59030ac4b4",
-        "410ad6cb-e04d-46d1-b1d7-33ea53802b6c",
-        "2a8771f2-175c-4d98-9201-26a0e41ca5a5",
-        "5e303be7-1cc4-4d9d-a651-88737e7e6828"
+        "d09a594c-ddfe-a2c9-b4b0-ed50e392eef7",
+        "1493a37a-f35a-5e64-ce97-a8df58365602",
+        "a0b86229-6814-d96f-1c81-2171fc70a65c",
+        "fc0c6096-78c1-db8a-c317-550fadb687d6"
       ],
       "hit": true,
       "recall": 1,
@@ -360,21 +360,21 @@
       "bucket": "fuzzy",
       "query": "how do I return a customer money after a purchase fails?",
       "returned_doc_ids": [
-        "2a8771f2-175c-4d98-9201-26a0e41ca5a5",
-        "410ad6cb-e04d-46d1-b1d7-33ea53802b6c",
-        "b46e802a-8edc-4ecd-b120-6f59030ac4b4",
-        "60a0399a-890a-47cc-ba33-453310757c27",
-        "5e303be7-1cc4-4d9d-a651-88737e7e6828",
-        "b3b278c3-5881-4f7c-89d6-fc9eb12925b5",
-        "e0d9553d-d2a3-4bcf-97e9-182924fb3f56",
-        "e26c4f4c-c735-4276-9db2-570f31ac127f",
-        "524bd4bb-f131-46f8-903a-e654f06af239",
-        "88c1f012-1821-4166-a46d-b2dc9b7583ad"
+        "1493a37a-f35a-5e64-ce97-a8df58365602",
+        "d09a594c-ddfe-a2c9-b4b0-ed50e392eef7",
+        "a0b86229-6814-d96f-1c81-2171fc70a65c",
+        "e9d789f0-2740-7c40-daeb-3b40f16ccf86",
+        "d49b1f94-3260-ad03-e2e3-bc176ad436f9",
+        "688e6f13-4650-597e-b346-e23701741dee",
+        "3157ec27-8e15-7e64-e737-d1a500311461",
+        "bdf12996-6a4a-4b03-cb44-3590f4e3df6f",
+        "fc0c6096-78c1-db8a-c317-550fadb687d6",
+        "6a355236-9d1f-edc8-0b8a-444b5ae324ca"
       ],
       "hit": true,
       "recall": 1,
-      "mrr": 1,
-      "ndcg": 1,
+      "mrr": 0.3333333333333333,
+      "ndcg": 0.5,
       "section_hit": true,
       "section_checked": true,
       "channels": [
@@ -387,16 +387,16 @@
       "bucket": "fuzzy",
       "query": "our worker deployment broke after a release; how do I get back to the previous version?",
       "returned_doc_ids": [
-        "e26c4f4c-c735-4276-9db2-570f31ac127f",
-        "60a0399a-890a-47cc-ba33-453310757c27",
-        "524bd4bb-f131-46f8-903a-e654f06af239",
-        "b46e802a-8edc-4ecd-b120-6f59030ac4b4",
-        "5e303be7-1cc4-4d9d-a651-88737e7e6828",
-        "410ad6cb-e04d-46d1-b1d7-33ea53802b6c",
-        "2a8771f2-175c-4d98-9201-26a0e41ca5a5",
-        "b3b278c3-5881-4f7c-89d6-fc9eb12925b5",
-        "e0d9553d-d2a3-4bcf-97e9-182924fb3f56",
-        "a69d935b-c88f-4c44-9460-85731c69d060"
+        "6a355236-9d1f-edc8-0b8a-444b5ae324ca",
+        "688e6f13-4650-597e-b346-e23701741dee",
+        "e9d789f0-2740-7c40-daeb-3b40f16ccf86",
+        "d09a594c-ddfe-a2c9-b4b0-ed50e392eef7",
+        "fc0c6096-78c1-db8a-c317-550fadb687d6",
+        "1493a37a-f35a-5e64-ce97-a8df58365602",
+        "d49b1f94-3260-ad03-e2e3-bc176ad436f9",
+        "3157ec27-8e15-7e64-e737-d1a500311461",
+        "bdf12996-6a4a-4b03-cb44-3590f4e3df6f",
+        "41cdb0a5-c8d0-fac3-7f36-72a78df39838"
       ],
       "hit": true,
       "recall": 1,
@@ -414,10 +414,10 @@
       "bucket": "fuzzy",
       "query": "what happens when database logs stop reaching the archive?",
       "returned_doc_ids": [
-        "a69d935b-c88f-4c44-9460-85731c69d060",
-        "524bd4bb-f131-46f8-903a-e654f06af239",
-        "410ad6cb-e04d-46d1-b1d7-33ea53802b6c",
-        "60a0399a-890a-47cc-ba33-453310757c27"
+        "41cdb0a5-c8d0-fac3-7f36-72a78df39838",
+        "688e6f13-4650-597e-b346-e23701741dee",
+        "1493a37a-f35a-5e64-ce97-a8df58365602",
+        "e9d789f0-2740-7c40-daeb-3b40f16ccf86"
       ],
       "hit": true,
       "recall": 1,
@@ -435,11 +435,11 @@
       "bucket": "fuzzy",
       "query": "I cannot start my workload because no machines are free",
       "returned_doc_ids": [
-        "b3b278c3-5881-4f7c-89d6-fc9eb12925b5",
-        "60a0399a-890a-47cc-ba33-453310757c27",
-        "b46e802a-8edc-4ecd-b120-6f59030ac4b4",
-        "e0d9553d-d2a3-4bcf-97e9-182924fb3f56",
-        "f50a1544-ffa4-41f5-8c90-6f879644ec3e"
+        "bdf12996-6a4a-4b03-cb44-3590f4e3df6f",
+        "d49b1f94-3260-ad03-e2e3-bc176ad436f9",
+        "d09a594c-ddfe-a2c9-b4b0-ed50e392eef7",
+        "e9d789f0-2740-7c40-daeb-3b40f16ccf86",
+        "5f23cc0b-a5b3-3bcf-2215-5974c6cb9faa"
       ],
       "hit": true,
       "recall": 1,
@@ -457,9 +457,9 @@
       "bucket": "fuzzy",
       "query": "what is the acceptable data loss window for the disaster recovery plan?",
       "returned_doc_ids": [
-        "f50a1544-ffa4-41f5-8c90-6f879644ec3e",
-        "2a8771f2-175c-4d98-9201-26a0e41ca5a5",
-        "0a1491b1-2912-4ee1-978a-87ca05e688d9"
+        "5f23cc0b-a5b3-3bcf-2215-5974c6cb9faa",
+        "a0b86229-6814-d96f-1c81-2171fc70a65c",
+        "cf7d23da-bd25-71a2-78c4-eda270892722"
       ],
       "hit": true,
       "recall": 1,
@@ -477,11 +477,11 @@
       "bucket": "fuzzy",
       "query": "who must sign off when an employee needs access to a team resource?",
       "returned_doc_ids": [
-        "782edc2d-f130-41bf-b0d7-b8b1299f01e0",
-        "88c1f012-1821-4166-a46d-b2dc9b7583ad",
-        "f50a1544-ffa4-41f5-8c90-6f879644ec3e",
-        "5e303be7-1cc4-4d9d-a651-88737e7e6828",
-        "b46e802a-8edc-4ecd-b120-6f59030ac4b4"
+        "396950f3-161f-69c0-0000-b5c3fc2198e4",
+        "3157ec27-8e15-7e64-e737-d1a500311461",
+        "5f23cc0b-a5b3-3bcf-2215-5974c6cb9faa",
+        "fc0c6096-78c1-db8a-c317-550fadb687d6",
+        "d09a594c-ddfe-a2c9-b4b0-ed50e392eef7"
       ],
       "hit": true,
       "recall": 1,
@@ -499,10 +499,10 @@
       "bucket": "fuzzy",
       "query": "how quickly must the first responder acknowledge a severe customer outage?",
       "returned_doc_ids": [
-        "e0d9553d-d2a3-4bcf-97e9-182924fb3f56",
-        "88c1f012-1821-4166-a46d-b2dc9b7583ad",
-        "f50a1544-ffa4-41f5-8c90-6f879644ec3e",
-        "b46e802a-8edc-4ecd-b120-6f59030ac4b4"
+        "d49b1f94-3260-ad03-e2e3-bc176ad436f9",
+        "d09a594c-ddfe-a2c9-b4b0-ed50e392eef7",
+        "5f23cc0b-a5b3-3bcf-2215-5974c6cb9faa",
+        "3157ec27-8e15-7e64-e737-d1a500311461"
       ],
       "hit": true,
       "recall": 1,
@@ -520,11 +520,11 @@
       "bucket": "fuzzy",
       "query": "付款请求被网关限速后我应该怎么处理？",
       "returned_doc_ids": [
-        "b46e802a-8edc-4ecd-b120-6f59030ac4b4",
-        "410ad6cb-e04d-46d1-b1d7-33ea53802b6c",
-        "5e303be7-1cc4-4d9d-a651-88737e7e6828",
-        "2a8771f2-175c-4d98-9201-26a0e41ca5a5",
-        "782edc2d-f130-41bf-b0d7-b8b1299f01e0"
+        "d09a594c-ddfe-a2c9-b4b0-ed50e392eef7",
+        "1493a37a-f35a-5e64-ce97-a8df58365602",
+        "fc0c6096-78c1-db8a-c317-550fadb687d6",
+        "a0b86229-6814-d96f-1c81-2171fc70a65c",
+        "396950f3-161f-69c0-0000-b5c3fc2198e4"
       ],
       "hit": true,
       "recall": 1,
@@ -542,8 +542,8 @@
       "bucket": "fuzzy",
       "query": "怎么申请访问权限，由谁审批？",
       "returned_doc_ids": [
-        "782edc2d-f130-41bf-b0d7-b8b1299f01e0",
-        "88c1f012-1821-4166-a46d-b2dc9b7583ad"
+        "396950f3-161f-69c0-0000-b5c3fc2198e4",
+        "3157ec27-8e15-7e64-e737-d1a500311461"
       ],
       "hit": true,
       "recall": 1,
@@ -561,12 +561,12 @@
       "bucket": "fuzzy",
       "query": "how do I see which accounts were inactive for a long time before the access review?",
       "returned_doc_ids": [
-        "88c1f012-1821-4166-a46d-b2dc9b7583ad",
-        "782edc2d-f130-41bf-b0d7-b8b1299f01e0",
-        "60a0399a-890a-47cc-ba33-453310757c27",
-        "0a1491b1-2912-4ee1-978a-87ca05e688d9",
-        "a69d935b-c88f-4c44-9460-85731c69d060",
-        "b46e802a-8edc-4ecd-b120-6f59030ac4b4"
+        "3157ec27-8e15-7e64-e737-d1a500311461",
+        "396950f3-161f-69c0-0000-b5c3fc2198e4",
+        "41cdb0a5-c8d0-fac3-7f36-72a78df39838",
+        "e9d789f0-2740-7c40-daeb-3b40f16ccf86",
+        "cf7d23da-bd25-71a2-78c4-eda270892722",
+        "d09a594c-ddfe-a2c9-b4b0-ed50e392eef7"
       ],
       "hit": true,
       "recall": 1,
@@ -584,13 +584,13 @@
       "bucket": "mixed",
       "query": "ERR_RATE_LIMIT retry policy for payment requests",
       "returned_doc_ids": [
-        "410ad6cb-e04d-46d1-b1d7-33ea53802b6c",
-        "b46e802a-8edc-4ecd-b120-6f59030ac4b4",
-        "60a0399a-890a-47cc-ba33-453310757c27",
-        "2a8771f2-175c-4d98-9201-26a0e41ca5a5",
-        "5e303be7-1cc4-4d9d-a651-88737e7e6828",
-        "b3b278c3-5881-4f7c-89d6-fc9eb12925b5",
-        "782edc2d-f130-41bf-b0d7-b8b1299f01e0"
+        "1493a37a-f35a-5e64-ce97-a8df58365602",
+        "d09a594c-ddfe-a2c9-b4b0-ed50e392eef7",
+        "e9d789f0-2740-7c40-daeb-3b40f16ccf86",
+        "a0b86229-6814-d96f-1c81-2171fc70a65c",
+        "bdf12996-6a4a-4b03-cb44-3590f4e3df6f",
+        "fc0c6096-78c1-db8a-c317-550fadb687d6",
+        "396950f3-161f-69c0-0000-b5c3fc2198e4"
       ],
       "hit": true,
       "recall": 1,
@@ -608,9 +608,9 @@
       "bucket": "mixed",
       "query": "WAL_ARCHIVE_LAG recovery steps archive_check.sh",
       "returned_doc_ids": [
-        "a69d935b-c88f-4c44-9460-85731c69d060",
-        "f50a1544-ffa4-41f5-8c90-6f879644ec3e",
-        "524bd4bb-f131-46f8-903a-e654f06af239"
+        "41cdb0a5-c8d0-fac3-7f36-72a78df39838",
+        "5f23cc0b-a5b3-3bcf-2215-5974c6cb9faa",
+        "688e6f13-4650-597e-b346-e23701741dee"
       ],
       "hit": true,
       "recall": 1,
@@ -628,13 +628,13 @@
       "bucket": "mixed",
       "query": "ERR_NO_CAPACITY gp-general node pool recovery steps",
       "returned_doc_ids": [
-        "b3b278c3-5881-4f7c-89d6-fc9eb12925b5",
-        "5e303be7-1cc4-4d9d-a651-88737e7e6828",
-        "f50a1544-ffa4-41f5-8c90-6f879644ec3e",
-        "524bd4bb-f131-46f8-903a-e654f06af239",
-        "a69d935b-c88f-4c44-9460-85731c69d060",
-        "410ad6cb-e04d-46d1-b1d7-33ea53802b6c",
-        "2a8771f2-175c-4d98-9201-26a0e41ca5a5"
+        "bdf12996-6a4a-4b03-cb44-3590f4e3df6f",
+        "5f23cc0b-a5b3-3bcf-2215-5974c6cb9faa",
+        "fc0c6096-78c1-db8a-c317-550fadb687d6",
+        "688e6f13-4650-597e-b346-e23701741dee",
+        "41cdb0a5-c8d0-fac3-7f36-72a78df39838",
+        "1493a37a-f35a-5e64-ce97-a8df58365602",
+        "a0b86229-6814-d96f-1c81-2171fc70a65c"
       ],
       "hit": true,
       "recall": 1,
@@ -652,8 +652,8 @@
       "bucket": "mixed",
       "query": "INC-2041 connection pool exhaustion root cause",
       "returned_doc_ids": [
-        "5e303be7-1cc4-4d9d-a651-88737e7e6828",
-        "b3b278c3-5881-4f7c-89d6-fc9eb12925b5"
+        "fc0c6096-78c1-db8a-c317-550fadb687d6",
+        "bdf12996-6a4a-4b03-cb44-3590f4e3df6f"
       ],
       "hit": true,
       "recall": 1,
@@ -671,9 +671,9 @@
       "bucket": "mixed",
       "query": "MAX_RETRIES exponential backoff batch jobs",
       "returned_doc_ids": [
-        "60a0399a-890a-47cc-ba33-453310757c27",
-        "410ad6cb-e04d-46d1-b1d7-33ea53802b6c",
-        "b3b278c3-5881-4f7c-89d6-fc9eb12925b5"
+        "e9d789f0-2740-7c40-daeb-3b40f16ccf86",
+        "1493a37a-f35a-5e64-ce97-a8df58365602",
+        "bdf12996-6a4a-4b03-cb44-3590f4e3df6f"
       ],
       "hit": true,
       "recall": 1,
@@ -691,12 +691,12 @@
       "bucket": "mixed",
       "query": "ERR_CARD_DECLINED support queue payment retry",
       "returned_doc_ids": [
-        "410ad6cb-e04d-46d1-b1d7-33ea53802b6c",
-        "b46e802a-8edc-4ecd-b120-6f59030ac4b4",
-        "2a8771f2-175c-4d98-9201-26a0e41ca5a5",
-        "60a0399a-890a-47cc-ba33-453310757c27",
-        "b3b278c3-5881-4f7c-89d6-fc9eb12925b5",
-        "5e303be7-1cc4-4d9d-a651-88737e7e6828"
+        "1493a37a-f35a-5e64-ce97-a8df58365602",
+        "d09a594c-ddfe-a2c9-b4b0-ed50e392eef7",
+        "a0b86229-6814-d96f-1c81-2171fc70a65c",
+        "e9d789f0-2740-7c40-daeb-3b40f16ccf86",
+        "bdf12996-6a4a-4b03-cb44-3590f4e3df6f",
+        "fc0c6096-78c1-db8a-c317-550fadb687d6"
       ],
       "hit": true,
       "recall": 1,
@@ -714,11 +714,11 @@
       "bucket": "mixed",
       "query": "Access Portal resource owner approval request",
       "returned_doc_ids": [
-        "782edc2d-f130-41bf-b0d7-b8b1299f01e0",
-        "88c1f012-1821-4166-a46d-b2dc9b7583ad",
-        "5e303be7-1cc4-4d9d-a651-88737e7e6828",
-        "2a8771f2-175c-4d98-9201-26a0e41ca5a5",
-        "410ad6cb-e04d-46d1-b1d7-33ea53802b6c"
+        "396950f3-161f-69c0-0000-b5c3fc2198e4",
+        "3157ec27-8e15-7e64-e737-d1a500311461",
+        "fc0c6096-78c1-db8a-c317-550fadb687d6",
+        "1493a37a-f35a-5e64-ce97-a8df58365602",
+        "a0b86229-6814-d96f-1c81-2171fc70a65c"
       ],
       "hit": true,
       "recall": 1,
@@ -736,8 +736,8 @@
       "bucket": "mixed",
       "query": "WAL shipping RPO RTO storage",
       "returned_doc_ids": [
-        "f50a1544-ffa4-41f5-8c90-6f879644ec3e",
-        "a69d935b-c88f-4c44-9460-85731c69d060"
+        "5f23cc0b-a5b3-3bcf-2215-5974c6cb9faa",
+        "41cdb0a5-c8d0-fac3-7f36-72a78df39838"
       ],
       "hit": true,
       "recall": 1,
@@ -755,11 +755,11 @@
       "bucket": "ambiguous",
       "query": "Payment gateway 429 retry policy",
       "returned_doc_ids": [
-        "b46e802a-8edc-4ecd-b120-6f59030ac4b4",
-        "410ad6cb-e04d-46d1-b1d7-33ea53802b6c",
-        "60a0399a-890a-47cc-ba33-453310757c27",
-        "2a8771f2-175c-4d98-9201-26a0e41ca5a5",
-        "b3b278c3-5881-4f7c-89d6-fc9eb12925b5"
+        "d09a594c-ddfe-a2c9-b4b0-ed50e392eef7",
+        "1493a37a-f35a-5e64-ce97-a8df58365602",
+        "e9d789f0-2740-7c40-daeb-3b40f16ccf86",
+        "a0b86229-6814-d96f-1c81-2171fc70a65c",
+        "bdf12996-6a4a-4b03-cb44-3590f4e3df6f"
       ],
       "hit": true,
       "recall": 1,
@@ -777,10 +777,10 @@
       "bucket": "ambiguous",
       "query": "Should a declined card be retried?",
       "returned_doc_ids": [
-        "b46e802a-8edc-4ecd-b120-6f59030ac4b4",
-        "410ad6cb-e04d-46d1-b1d7-33ea53802b6c",
-        "2a8771f2-175c-4d98-9201-26a0e41ca5a5",
-        "60a0399a-890a-47cc-ba33-453310757c27"
+        "d09a594c-ddfe-a2c9-b4b0-ed50e392eef7",
+        "1493a37a-f35a-5e64-ce97-a8df58365602",
+        "a0b86229-6814-d96f-1c81-2171fc70a65c",
+        "e9d789f0-2740-7c40-daeb-3b40f16ccf86"
       ],
       "hit": true,
       "recall": 1,
@@ -798,11 +798,11 @@
       "bucket": "ambiguous",
       "query": "How do I request access and who approves it?",
       "returned_doc_ids": [
-        "782edc2d-f130-41bf-b0d7-b8b1299f01e0",
-        "88c1f012-1821-4166-a46d-b2dc9b7583ad",
-        "2a8771f2-175c-4d98-9201-26a0e41ca5a5",
-        "410ad6cb-e04d-46d1-b1d7-33ea53802b6c",
-        "b46e802a-8edc-4ecd-b120-6f59030ac4b4"
+        "396950f3-161f-69c0-0000-b5c3fc2198e4",
+        "3157ec27-8e15-7e64-e737-d1a500311461",
+        "a0b86229-6814-d96f-1c81-2171fc70a65c",
+        "1493a37a-f35a-5e64-ce97-a8df58365602",
+        "d09a594c-ddfe-a2c9-b4b0-ed50e392eef7"
       ],
       "hit": true,
       "recall": 1,
@@ -820,18 +820,18 @@
       "bucket": "ambiguous",
       "query": "How should we recover if the database is lost?",
       "returned_doc_ids": [
-        "524bd4bb-f131-46f8-903a-e654f06af239",
-        "a69d935b-c88f-4c44-9460-85731c69d060",
-        "e26c4f4c-c735-4276-9db2-570f31ac127f",
-        "b3b278c3-5881-4f7c-89d6-fc9eb12925b5",
-        "60a0399a-890a-47cc-ba33-453310757c27",
-        "e0d9553d-d2a3-4bcf-97e9-182924fb3f56",
-        "f50a1544-ffa4-41f5-8c90-6f879644ec3e"
+        "688e6f13-4650-597e-b346-e23701741dee",
+        "41cdb0a5-c8d0-fac3-7f36-72a78df39838",
+        "6a355236-9d1f-edc8-0b8a-444b5ae324ca",
+        "d49b1f94-3260-ad03-e2e3-bc176ad436f9",
+        "5f23cc0b-a5b3-3bcf-2215-5974c6cb9faa",
+        "bdf12996-6a4a-4b03-cb44-3590f4e3df6f",
+        "e9d789f0-2740-7c40-daeb-3b40f16ccf86"
       ],
       "hit": true,
       "recall": 1,
       "mrr": 1,
-      "ndcg": 0.8175295903539446,
+      "ndcg": 0.8503449055347547,
       "section_hit": true,
       "section_checked": true,
       "channels": [
@@ -844,12 +844,12 @@
       "bucket": "ambiguous",
       "query": "Where are refund failures handled and how should retry work?",
       "returned_doc_ids": [
-        "60a0399a-890a-47cc-ba33-453310757c27",
-        "2a8771f2-175c-4d98-9201-26a0e41ca5a5",
-        "410ad6cb-e04d-46d1-b1d7-33ea53802b6c",
-        "b46e802a-8edc-4ecd-b120-6f59030ac4b4",
-        "b3b278c3-5881-4f7c-89d6-fc9eb12925b5",
-        "e26c4f4c-c735-4276-9db2-570f31ac127f"
+        "e9d789f0-2740-7c40-daeb-3b40f16ccf86",
+        "a0b86229-6814-d96f-1c81-2171fc70a65c",
+        "1493a37a-f35a-5e64-ce97-a8df58365602",
+        "d09a594c-ddfe-a2c9-b4b0-ed50e392eef7",
+        "bdf12996-6a4a-4b03-cb44-3590f4e3df6f",
+        "6a355236-9d1f-edc8-0b8a-444b5ae324ca"
       ],
       "hit": true,
       "recall": 1,
@@ -867,9 +867,9 @@
       "bucket": "filter",
       "query": "payment retry",
       "returned_doc_ids": [
-        "410ad6cb-e04d-46d1-b1d7-33ea53802b6c",
-        "b46e802a-8edc-4ecd-b120-6f59030ac4b4",
-        "2a8771f2-175c-4d98-9201-26a0e41ca5a5"
+        "1493a37a-f35a-5e64-ce97-a8df58365602",
+        "d09a594c-ddfe-a2c9-b4b0-ed50e392eef7",
+        "a0b86229-6814-d96f-1c81-2171fc70a65c"
       ],
       "hit": true,
       "recall": 1,
@@ -887,8 +887,8 @@
       "bucket": "filter",
       "query": "failed batch job retry policy",
       "returned_doc_ids": [
-        "60a0399a-890a-47cc-ba33-453310757c27",
-        "b3b278c3-5881-4f7c-89d6-fc9eb12925b5"
+        "e9d789f0-2740-7c40-daeb-3b40f16ccf86",
+        "bdf12996-6a4a-4b03-cb44-3590f4e3df6f"
       ],
       "hit": true,
       "recall": 1,
@@ -906,7 +906,7 @@
       "bucket": "filter",
       "query": "access request approval",
       "returned_doc_ids": [
-        "782edc2d-f130-41bf-b0d7-b8b1299f01e0"
+        "396950f3-161f-69c0-0000-b5c3fc2198e4"
       ],
       "hit": true,
       "recall": 1,
@@ -924,7 +924,7 @@
       "bucket": "filter",
       "query": "postgres WAL archive trouble",
       "returned_doc_ids": [
-        "a69d935b-c88f-4c44-9460-85731c69d060"
+        "41cdb0a5-c8d0-fac3-7f36-72a78df39838"
       ],
       "hit": true,
       "recall": 1,
@@ -942,7 +942,7 @@
       "bucket": "filter",
       "query": "disaster recovery recovery time target",
       "returned_doc_ids": [
-        "f50a1544-ffa4-41f5-8c90-6f879644ec3e"
+        "5f23cc0b-a5b3-3bcf-2215-5974c6cb9faa"
       ],
       "hit": true,
       "recall": 1,
@@ -960,7 +960,7 @@
       "bucket": "filter",
       "query": "quarterly access review audit",
       "returned_doc_ids": [
-        "88c1f012-1821-4166-a46d-b2dc9b7583ad"
+        "3157ec27-8e15-7e64-e737-d1a500311461"
       ],
       "hit": true,
       "recall": 1,

@@ -84,8 +84,10 @@ func deriveMetadata(filePath string, data []byte, cfg RepoConfig) metadataSeed {
 	if v, ok := raw["summary"].(string); ok {
 		seed.Summary = strings.TrimSpace(v)
 	}
+	typeFromFrontmatter := false
 	if v, ok := raw["type"].(string); ok && knownTypes[strings.ToLower(strings.TrimSpace(v))] {
 		seed.DocType = strings.ToLower(strings.TrimSpace(v))
+		typeFromFrontmatter = true
 	}
 	if v := toStrings(raw["domain"]); len(v) > 0 {
 		seed.Domain = v
@@ -93,15 +95,43 @@ func deriveMetadata(filePath string, data []byte, cfg RepoConfig) metadataSeed {
 	seed.Audience = toStrings(raw["audience"])
 	seed.AppliesTo = toStrings(raw["applies_to"])
 	seed.Tags = toStrings(raw["tags"])
-	if len(seed.Tags) == 0 {
-		seed.Tags = append([]string(nil), cfg.DefaultTags...)
-	}
 	if seed.Title == "" {
 		seed.Title = firstHeading(body)
 	}
 	if seed.Title == "" {
 		base := path.Base(filePath)
 		seed.Title = strings.TrimSuffix(base, path.Ext(base))
+	}
+	var matched []PathTagRule
+	for _, r := range cfg.PathTagRules {
+		if strings.TrimSpace(r.Prefix) != "" && strings.HasPrefix(filePath, r.Prefix) {
+			matched = append(matched, r)
+		}
+	}
+	if !typeFromFrontmatter {
+		for _, r := range matched {
+			t := strings.ToLower(strings.TrimSpace(r.DocType))
+			if knownTypes[t] {
+				seed.DocType = t
+				break
+			}
+		}
+		if seed.DocType == "note" {
+			if inferred := inferDocTypeFromPath(filePath); inferred != "" {
+				seed.DocType = inferred
+			}
+		}
+	}
+	if len(seed.Tags) == 0 {
+		defaults := append([]string(nil), cfg.DefaultTags...)
+		for _, r := range matched {
+			defaults = append(defaults, r.Tags...)
+		}
+		if len(defaults) > 0 {
+			seed.Tags = defaults
+		} else {
+			seed.Tags = append(derivePathTags(filePath), deriveTitleTags(seed.Title)...)
+		}
 	}
 	return seed
 }

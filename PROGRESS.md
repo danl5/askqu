@@ -24,8 +24,10 @@
 - 标签和过滤：`tags` 真正接入 schema/API/UI/导入 seed（frontmatter `tags` → repo `default_tags` → 空）；新建/编辑可维护；搜索支持 `doc_type`/`domain`/`audience`/`applies_to`/`tag` 过滤（UI 提供类型/domain/tag）
 - 真实 GitHub 验证（2026-12-29）：用 `danl5/askqu` commit 83366ba、include README.md+docs/ 导入 5 篇 active（9 个 md 中按 include 取 5），0 errors；domain=askqu、tags=askqu/docs；查询 “How do I bootstrap a first admin token?” hybrid top-1 命中管理员手册
 - 用户/管理员手册加入 7 张来自 Compose 真实页面的截图（登录、搜索首页/结果、文档详情、新建文档、账户 Token、管理员页），图片位于 `docs/images/`
-- 1.0 固定检索 baseline：16 docs / 45 chunks / 51 golden queries（exact 11、fuzzy 11、mixed 8、ambiguous 5、filter 6、no_answer 5、permission 3、lifecycle 2）；`cmd/kbevalseed` 可重复 seed，`doc_key` → manifest 解析；hybrid Hit@10=1.000、Recall=1.000、MRR=.988、section hit=41/41、leak=0、expected-empty=10/10；两次运行报告字节一致
-- Dense 阈值修复：无阈值时 dense 对任意 query 返回 top neighbors，无答案/权限/生命周期负例全部误报；校准 `KB_DENSE_MIN_SCORE=0.50` 后 10/10 expected-empty 正确、leak 0。lexical-only ablation：Hit .927 / Recall .915 / MRR .872（确认 dense 对 fuzzy 与符号检索的贡献）
+- 1.0 固定检索 baseline：16 docs / 45 chunks / 51 golden queries（exact 11、fuzzy 11、mixed 8、ambiguous 5、filter 6、no_answer 5、permission 3、lifecycle 2）；`cmd/kbevalseed` 可重复 seed，`doc_key` → manifest 解析，doc_key 派生稳定 UUID；hybrid Hit@10=1.000、Recall=1.000、MRR=.972、section hit=41/41、leak=0、expected-empty=10/10；两次运行报告字节一致
+- Dense 阈值修复：无阈值时 dense 对任意 query 返回 top neighbors，无答案/权限/生命周期负例全部误报；校准 `KB_DENSE_MIN_SCORE=0.50` 后 10/10 expected-empty 正确、leak 0。lexical-only ablation：Hit .927 / Recall .915 / MRR .881（确认 dense 对 fuzzy 与符号检索的贡献）
+- 未适配 repo 的默认标签：`doc_type` 可从路径推断（runbooks/adr/faq/...）；tags 优先级为 frontmatter → repo `default_tags` + `path_tag_rules` → 内置路径目录/标题关键词（确定、可编辑、无 LLM）。新增单元测试；尝试把 tags 加入 chunk 检索文本会导致 section 命中下降，已回退
+- Baseline 种子使用 doc_key 派生稳定 UUID，重复 seed 报告一致（最终 MRR .972 / nDCG .977 / section 1.0；两条排序弱项保留）
 - 负载测试：`cmd/kbload`、201 docs / 802 chunks 结果保存在 [loadtest/](loadtest/README.md)
 
 ## 验证状态

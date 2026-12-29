@@ -158,6 +158,7 @@ go run ./cmd/kb
 
 - `KB_EMBEDDING_URL` 可填 base URL（如 `.../v1`，会自动补 `/embeddings`）或完整 endpoint。
 - 当前数据库的 `vector` 列固定为 1024 维，`KB_EMBEDDING_DIM` 必须与真实输出维度一致；OpenAI `text-embedding-3-*` 可用请求参数 `dimensions=1024`。不支持 `dimensions` 参数的兼容服务设 `KB_EMBEDDING_SEND_DIMENSIONS=0`。
+- Dense 余弦相似度下限默认 `KB_DENSE_MIN_SCORE=0.50`（BGE-M3 fixture 校准）；低于阈值的候选会被丢弃，`0` 可关闭。换模型后按 `eval/BASELINE.md` 重新校准。
 - 同一套索引不能混用两个模型/维度。修改 `KB_EMBEDDING_MODE` / URL / model 后，停止写入并重建向量：
 
 ```bash
@@ -174,7 +175,7 @@ Compose 默认启动本地 `embedding` 服务；改用外部 API 时先停掉它
 ```bash
 KB_GITHUB_TOKEN=<read-only token> \
 KB_GITHUB_REPOS_JSON='[
-  {"owner":"acme","repo":"compute","owner_group":"compute","space_name":"compute","domain":"compute","default_tags":["compute"]},
+  {"owner":"acme","repo":"compute","owner_group":"compute","space_name":"compute","domain":"compute","default_tags":["compute"],"path_tag_rules":[{"prefix":"docs/adr/","tags":["architecture"],"doc_type":"adr"}]},
   {"owner":"acme","repo":"storage","owner_group":"storage","space_name":"storage","domain":"storage"}
 ]' \
 go run ./cmd/kb
@@ -184,8 +185,9 @@ go run ./cmd/kb
 - `reader_group` 可选：设置后源 ACL 只允许该 `KBGroup`；不设置则按题设的 pilot 假设 `allow_all`（源 repo 对全公司可读）。repo 有独立访问限制时应设置它。
 - `include` / `exclude` 是路径前缀数组；`branch` 省略时取默认分支。
 - 每 30 分钟巡检；可用 `KB_GITHUB_SYNC_INTERVAL` 改时长（Go duration）。同 commit 跳过；内容更新写新版本并重索引；源文件消失标 `source_deleted` 并移除 chunks。
-- 导入时的默认元数据：`doc_type=note`（frontmatter 的 `type` 可覆盖）；`domain` 取 frontmatter 的 `domain`，否则用本 repo 配置的 `domain`（配置为空时等于 repo 名）；`audience` / `applies_to` 默认空，可由 frontmatter 提供。frontmatter 只在**首次导入**作为 seed，之后以控制面编辑为准。
-- 标签 `tags` 来源：frontmatter 的 `tags` → repo 配置的 `default_tags`（新增字段）→ 空；只在首次导入时 seed，之后以控制面编辑为准。新建/编辑页面可修改，搜索支持 `doc_type`、`domain`、`tag` 过滤。`domain`、`audience`、`applies_to` 仍是独立元数据，不是 ACL。详见管理员手册。
+- 导入时的默认元数据：`doc_type` 优先 frontmatter `type` → matching `path_tag_rules.doc_type` → 路径提示（`adr`/`runbooks`/`faq`/`how-to`/`postmortem`/`reference` 等）→ `note`；`domain` 取 frontmatter 的 `domain`，否则用本 repo 配置的 `domain`（配置为空时等于 repo 名）；`audience` / `applies_to` 默认空，可由 frontmatter 提供。frontmatter 只在**首次导入**作为 seed，之后以控制面编辑为准。
+- 标签 `tags` 来源：frontmatter `tags` → repo 配置 `default_tags` 与匹配的 `path_tag_rules.tags` 的并集 → 内置确定性兜底（有意义的目录段 + 标题关键词）。不会调用 LLM，也不会凭空捏造；第一版没有 `frontmatter`/配置的 repo 也能得到比如 `runbook`、`payment`、`retry` 这样的默认 tags。`path_tag_rules` 示例：`{"prefix":"docs/adr/","tags":["architecture"],"doc_type":"adr"}`。之后以控制面编辑为准。
+- 新建/编辑页面可修改 tags，搜索支持 `doc_type`、`domain`、`tag` 过滤。`domain`、`audience`、`applies_to` 仍是独立元数据，不是 ACL。详见管理员手册。
 
 ### MCP 接入
 
@@ -224,7 +226,7 @@ go run ./cmd/kbeval -queries eval/queries.jsonl -user alice -k 10 -json eval/rep
 
 JSONL 字段、分桶与标注规范见 `eval/README.md`；示例模板见 `eval/queries.example.jsonl`。`must_not_return` 命中默认导致非零退出（权限门禁）。
 
-1.0 固定 baseline 在 [eval/BASELINE.md](eval/BASELINE.md)：16 篇 fixture 文档、45 chunks、51 条查询，覆盖 exact/fuzzy/mixed/ambiguous/filter/no_answer/permission/lifecycle；当前 hybrid 结果 Hit@10=1.0、Recall=1.0、MRR=0.988、section hit=41/41、leak=0、expected-empty=10/10。运行 `cmd/kbevalseed` + `cmd/kbeval` 可重复生成。
+1.0 固定 baseline 在 [eval/BASELINE.md](eval/BASELINE.md)：16 篇 fixture 文档、45 chunks、51 条查询，覆盖 exact/fuzzy/mixed/ambiguous/filter/no_answer/permission/lifecycle；当前 hybrid 结果 Hit@10=1.0、Recall=1.0、MRR=0.972、section hit=41/41、leak=0、expected-empty=10/10。`kbevalseed` 生成由 doc_key 派生的稳定 UUID，运行 `cmd/kbevalseed` + `cmd/kbeval` 可重复生成同一报告。
 
 ### 负载测试
 
