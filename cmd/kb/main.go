@@ -119,7 +119,12 @@ func main() {
 		logger.Error("dense score configuration", "err", err)
 		os.Exit(2)
 	}
-	api.Retrieval = &retrieval.Service{Store: st, Embedder: emb, DenseMinScore: denseMinScore}
+	lexicalMinScore, err := retrieval.LexicalMinScoreFromEnv()
+	if err != nil {
+		logger.Error("lexical score configuration", "err", err)
+		os.Exit(2)
+	}
+	api.Retrieval = &retrieval.Service{Store: st, Embedder: emb, DenseMinScore: denseMinScore, LexicalMinScore: lexicalMinScore}
 	if gbase, gtoken := os.Getenv("KB_GLEAN_API_BASE"), os.Getenv("KB_GLEAN_TOKEN"); gbase != "" && gtoken != "" {
 		api.Retrieval.Glean = &glean.Client{
 			BaseURL: gbase, Token: gtoken, GlobalToken: os.Getenv("KB_GLEAN_GLOBAL_TOKEN") != "0",

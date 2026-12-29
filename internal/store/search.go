@@ -130,11 +130,17 @@ func lexicalLooseQuery(raw string) string {
 			return
 		}
 		t := strings.ToLower(b.String())
+		b.Reset()
+		// Single-character terms (a stray digit like "5" in "GPT-5") match
+		// nearly every chunk with ts_rank_cd and swamp the ranking; multi-char
+		// ticket numbers like "3675" stay.
+		if len([]rune(t)) < 2 {
+			return
+		}
 		if !englishStopwords[t] && !seen[t] {
 			seen[t] = true
 			terms = append(terms, "'"+t+"'")
 		}
-		b.Reset()
 	}
 	for _, r := range raw {
 		if unicode.IsLetter(r) || unicode.IsDigit(r) || r == '_' {

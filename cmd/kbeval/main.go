@@ -89,6 +89,9 @@ func main() {
 	}
 	svc.Embedder = emb
 	svc.DenseMinScore, err = retrieval.DenseMinScoreFromEnv()
+	if err == nil {
+		svc.LexicalMinScore, err = retrieval.LexicalMinScoreFromEnv()
+	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "dense score configuration:", err)
 		os.Exit(2)

@@ -20,6 +20,12 @@ func TestLexicalLooseQuery(t *testing.T) {
 	if got := lexicalLooseQuery("what is the retry after"); got != "'retry' | 'after'" {
 		t.Fatalf("stopwords must not drive lexical recall: %q", got)
 	}
+	if got := lexicalLooseQuery("GPT-5 的发布日期"); got != "'gpt' | '的发布日期'" {
+		t.Fatalf("single-character terms must be dropped: %q", got)
+	}
+	if got := lexicalLooseQuery("LUOB-3675"); got != "'luob' | '3675'" {
+		t.Fatalf("multi-char ticket numbers must stay: %q", got)
+	}
 }
 
 func TestVectorLiteral(t *testing.T) {

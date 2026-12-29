@@ -25,6 +25,7 @@ type Service struct {
 	Embedder      embedding.Embedder // nil means lexical-only (dev fallback)
 	Glean         *glean.Client      // nil means external fallback is not configured
 	DenseMinScore *float64           // nil = DefaultDenseMinScore; 0 disables
+	LexicalMinScore *float64         // nil/0 = no lexical floor; see LexicalMinScoreFromEnv
 
 	cacheMu    sync.Mutex
 	queryCache map[string][]float32
@@ -110,6 +111,16 @@ func (s *Service) Search(ctx context.Context, p domain.Principal, req Request) (
 	lex, err := s.Store.SearchLexical(ctx, q, allowed, 40)
 	if err != nil {
 		return resp, err
+	}
+	if s.LexicalMinScore != nil && *s.LexicalMinScore > 0 {
+		floor := *s.LexicalMinScore
+		kept := lex[:0]
+		for _, h := range lex {
+			if h.Score >= floor {
+				kept = append(kept, h)
+			}
+		}
+		lex = kept
 	}
 	resp.Channels = append(resp.Channels, "lexical")
 	chunkToDoc := make(map[string]string, len(lex))
