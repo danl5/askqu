@@ -4,6 +4,8 @@
 
 **1.0 官方 baseline 见 [BASELINE.md](BASELINE.md)**：固定 16 篇语料、51 条查询、可重复 seeding、全量报告与 lexical-only ablation。
 
+现有 baseline 只作为 PR 级快速回归；外部公开集的评估结论与自建盲测方案见 [docs/eval-research.md](../docs/eval-research.md)。
+
 ## 字段
 
 | 字段 | 必填 | 含义 |

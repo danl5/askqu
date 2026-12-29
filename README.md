@@ -103,6 +103,7 @@ bash tools/smoke_models.sh    # 验证 BGE-M3 /embed 与 Qwen /v1/chat/completio
 | 管理员 / 运维 / 模型配置 | [docs/ADMIN_GUIDE.md](docs/ADMIN_GUIDE.md) |
 | 验收结论与已知边界 | [docs/mvp-acceptance.md](docs/mvp-acceptance.md) |
 | 质量基线 | [eval/BASELINE.md](eval/BASELINE.md)（另见 `eval/BASELINE.pilot.md`） |
+| 检索评测调研与自建测试集方案 | [docs/eval-research.md](docs/eval-research.md) |
 | 负载测试 | [loadtest/README.md](loadtest/README.md) |
 
 ## 开发与验证
