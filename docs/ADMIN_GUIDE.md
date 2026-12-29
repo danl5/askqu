@@ -185,15 +185,22 @@ KB_EMBEDDING_MAX_BATCH=32
 
 本机 16GB M4、Docker VM 10 CPU / 7.65GiB 可用内存实测：两模型 healthy 且常驻时 `docker stats` 约 embedding 1.5GiB + summary 3.1GiB（embedding 请求峰值约 2.7GiB，总和仍低于 7.65GiB）；Qwen 首次冷加载约 30s、重载约 6s。用 `docs/summary-design.md` 这类 9.5k 字符文档做真实 job：发布索引约 17s，prompt 1746 tokens 的 prefill 21.98s（79.45 tok/s），生成 75 tokens 4.07s（17.95 tok/s），模型总耗时 26.04s、job 28.2s，生成 117 字摘要并写入 L0 索引，搜索 `channels` 出现 `summary`。
 
-要在非 Compose 的部署里接外部 OpenAI-compatible chat endpoint，设置并重启 kb：
+### 外部 OpenAI-compatible summary API
+
+摘要不限定本地 Qwen：把下面这组 env 指向管理员批准的 OpenAI-compatible `/chat/completions`（云模型或公司网关），重启 kb 即可；摘要 prompt、队列、来源/hash 审计与本地模式完全一致。`KB_SUMMARY_LLM_BASE_URL` 可以是 `/v1` base 或完整 endpoint。
 
 ```bash
-KB_SUMMARY_LLM_BASE_URL=http://summary-host:8000/v1
-KB_SUMMARY_LLM_MODEL=Qwen3.5-4B-Q4_K_M
-# 可选：KB_SUMMARY_LLM_API_KEY、KB_SUMMARY_CONCURRENCY=1、KB_SUMMARY_TIMEOUT=90s
+KB_SUMMARY_LLM_BASE_URL=https://api.example.com/v1
+KB_SUMMARY_LLM_MODEL=external-chat-model
+KB_SUMMARY_LLM_API_KEY=...
+KB_SUMMARY_THINKING_OFF=0   # 外部泛用 API 不接受 Qwen 专有 chat_template_kwargs 时设为 0
 ```
 
-生产/独立部署仍推荐 Qwen3.5-4B Q4_K_M + llama.cpp CPU-only，非 thinking；16 vCPU / 32GB RAM 起步，embedding 与摘要应是独立服务，摘要 worker 初始并发 1–2，给在线检索留 CPU。配置在管理台 → **摘要** 中应显示模型名；若显示“未配置”，检查 env 是否注入 kb 容器并重启。
+- 本地 Qwen 模式必须保持 `KB_SUMMARY_THINKING_OFF=1`；外部模型不需要 Qwen thinking 参数时设为 `0`，否则可能因未知字段返回 400。
+- 其它通用选项：`KB_SUMMARY_LLM_API_KEY`、`KB_SUMMARY_CONCURRENCY=1`、`KB_SUMMARY_TIMEOUT`、`KB_SUMMARY_MAX_INPUT_TOKENS`、`KB_SUMMARY_MAX_OUTPUT_TOKENS`。不配置 URL/模型则 worker 关闭，不自动回退外部。
+- 外部 API 会接收文档标题与摘录，属于数据出域决定；只用管理员批准的服务。密钥只放 env/Secret，不要写入 ConfigMap、日志或数据库。
+- 本地服务建议 16 vCPU / 32GB RAM 起步、embedding 与摘要独立、worker 并发 1–2；外部 API 模型按供应商的上下文/速度设置 `KB_SUMMARY_TIMEOUT` 与输出上限。管理台 → **摘要** 会显示当前模型名；若显示“未配置”，检查 env 是否注入 kb 容器并重启。
+- Embedding 与 summary 可独立选择本地/外部（Embedding 见 §4：`KB_EMBEDDING_MODE=openai` + `KB_EMBEDDING_URL/MODEL/API_KEY`；本地用 `http`）。同一索引里 chunk 与 summary 必须用同一个 embedding 模型与 1024 维；summary 用哪个模型不影响 embedding 索引。
 
 管理台 → **摘要** → 选择来源范围（可选）/ domain（可选）→ **开始批量生成摘要**。任务异步运行并自动刷新进度；可取消，失败项可重试。默认只选择 `coalesce(btrim(summary),'')=''` 且非 `source_deleted` 的文档。已有摘要、frontmatter 摘要和 `summary_source='llm'` 的 stale 摘要都不在默认范围；同一文档不能同时处于两个 queued/running 任务项。
 

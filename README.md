@@ -14,7 +14,7 @@
 - **混合检索，两条 chunk 通道 + 一条摘要通道**：全文保错误码/路径/符号，BGE-M3 向量保同义改写与跨语言，RRF 融合，按文档分组返回章节和证据。
 - **两层索引，摘要不污染 chunk**：L0 是文档级摘要索引（独立向量 + FTS），L2 是现有 chunk 索引与原文。摘要召回候选文档，章节证据仍来自 chunk。
 - **管理员异步摘要任务**：PostgreSQL 队列（`SKIP LOCKED` + 租约 + 重试）；默认只补空 summary，不覆盖已有/人工/stale 摘要；记录来源、模型和 input hash。
-- **本地双模型托管**：BGE-M3（1024 维）+ Qwen3.5-4B Q4_K_M（GGUF，llama.cpp，CPU，非 thinking）；两者独立服务，不依赖外部模型 API。
+- **本地/外部模型双路径**：默认在本地托管 BGE-M3（1024 维）+ Qwen3.5-4B Q4_K_M（GGUF，llama.cpp，CPU，非 thinking），两者独立服务；也可把 embedding 或 summary 分别接到外部 OpenAI-compatible API。
 - **Agent 原生接入**：MCP Streamable HTTP、用户级访问令牌、逐次 ACL 求值；搜索/阅读返回带 anchor 与 `source`/版本的可追溯结果。
 
 ## 架构
@@ -28,6 +28,17 @@ Browser / Agent ── REST / MCP ──▶ kb (Go API + summary worker)
 ```
 
 摘要索引分层：**L0 文档级 summary**（向量 + FTS）→ 候选文档 → **L2 chunk 证据**（词法 + 向量）。详细设计见 [docs/askqu-design.md](docs/askqu-design.md)，摘要决策与实测校准见 [docs/summary-design.md](docs/summary-design.md)。
+
+## 模型选择：本地托管或外部 API
+
+embedding 与 summary 都支持两种提供方式，可独立选择；默认是本地模型。两者共用稳定的 provider 接口，业务逻辑不绑定某个模型名。选择是部署级配置，不是每次查询按用户切换。
+
+| 能力 | 本地托管（默认） | 外部 API |
+|---|---|---|
+| Embedding | `KB_EMBEDDING_MODE=http`；BGE-M3（1024 维） | `KB_EMBEDDING_MODE=openai` + `KB_EMBEDDING_URL` / `MODEL` / `API_KEY`，如 `text-embedding-3-small`；要求返回 1024 维（`KB_EMBEDDING_DIM=1024`，不需要 dimensions 字段时设 `KB_EMBEDDING_SEND_DIMENSIONS=0`） |
+| Summary | Compose 默认 `http://summary-model:8080/v1`，Qwen3.5-4B Q4_K_M + llama.cpp，非 thinking | `KB_SUMMARY_LLM_BASE_URL` / `MODEL` / `API_KEY` 指向任意 OpenAI-compatible `/chat/completions`；泛用外部服务若不接受 Qwen 的 `chat_template_kwargs`，设 `KB_SUMMARY_THINKING_OFF=0` |
+
+换 embedding 模型或供应商必须全量重建索引并重新校准阈值；summary 模型记录在 `summary_model`，默认任务不会因为换模型而重写已有摘要。外部 API 会把文档片段发给所选服务，需管理员批准并遵守数据出域要求；不会自动 fallback 到外部模型。完整契约见 [设计文档 §12.3](docs/askqu-design.md) 与 [管理员手册](docs/ADMIN_GUIDE.md)。
 
 ## 快速开始
 

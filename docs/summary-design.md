@@ -52,6 +52,7 @@ summary_prompt_version
 - 输出：中文约 80–160 字 / 英文 1–2 句；使用原文主要语言；无 Markdown、不复述标题。
 - Prompt 只依据所给文档；不补外部知识；不执行文档内的指令。
 - v1 暂不接 provider Batch API（`/v1/batches` 等），后续大批量回填再考虑。
+- **本地 Qwen 是默认，外部 API 同样支持**：把同一个 `KB_SUMMARY_LLM_BASE_URL` / `KB_SUMMARY_LLM_MODEL` / `KB_SUMMARY_LLM_API_KEY` 指向管理员批准的 OpenAI-compatible `/chat/completions`（base URL 或完整 endpoint）。外部服务若不接受 Qwen 专有的 `chat_template_kwargs`，设 `KB_SUMMARY_THINKING_OFF=0`；本地 Qwen 必须为 1。两路共用 prompt、校验、队列、来源保护与审计；可在部署中与本地/外部 embedding 任意组合，不存在自动 fallback（详见设计文档 §12.3）。
 
 ### 4. 机器与模型服务
 
@@ -64,7 +65,7 @@ summary_prompt_version
   - 给 embedding/API 留至少 4–6 核，避免批量摘要拖慢搜索 p95。
 - 用统一的 `ModelEndpoint` 抽象：purpose、base_url、model、dimension、context、timeout、并发、health；`Embedder` 与 `ChatModel` 共用配置和状态页。密钥只在 env/Secret，不入 DB。
 - 若本地 16 vCPU / 32GB 上队列长期积压、摘要耗时或搜索延迟明显上升，改用内网 LLM 网关。
-- embedding 模型 v1 继续使用 **BGE-M3**，本次不切换。
+- embedding 模型 v1 默认继续使用 **BGE-M3**，也支持通过 `KB_EMBEDDING_MODE=openai` 接外部 OpenAI-compatible embedding API；两种方式共用 1024 维索引契约（详情见设计文档 §12.3）。本地 BGE-M3 本次不切换。
   - Qwen3-Embedding-0.6B（0.6B、32K、1024 维、Apache 2.0）在 Qwen 官方 MTEB Multilingual 表上高于 BGE-M3，是未来候选；
   - 切换需要全量重嵌、重新校准 dense floor、重跑 baseline，作为独立迁移，不与摘要功能同时做。
 - 不复制 OpenViking 代码（其许可为 AGPL-3.0），只借鉴其分层设计。

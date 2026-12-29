@@ -15,11 +15,15 @@
 //	KB_GLEAN_API_BASE     optional Glean Client API base URL
 //	KB_GLEAN_TOKEN        optional Glean token for low-relevance/no-result fallback
 //	KB_GLEAN_GLOBAL_TOKEN "0" for a user-scoped token (default: global token + X-Glean-ActAs)
-//	KB_EMBEDDING_MODE     off | hash (dev) | http (local BGE-M3 server)
-//	KB_EMBEDDING_URL      e.g. http://127.0.0.1:8090/embed
+//	KB_EMBEDDING_MODE     off | hash (dev) | http (local BGE-M3 server) | openai (external API)
+//	KB_EMBEDDING_URL      e.g. http://127.0.0.1:8090/embed or https://api.example.com/v1
 //	KB_EMBEDDING_MODEL    default BAAI/bge-m3
-//	KB_EMBEDDING_DIM      default 1024
+//	KB_EMBEDDING_API_KEY  optional bearer key for the external embedding API
+//	KB_EMBEDDING_DIM      default 1024 (must match the vector schema)
+//	KB_EMBEDDING_SEND_DIMENSIONS  set 0 if an OpenAI-compatible provider rejects dimensions
 //	KB_DENSE_MIN_SCORE    dense cosine floor (default 0.50; 0 disables)
+//	KB_SUMMARY_LLM_BASE_URL/MODEL/API_KEY   optional OpenAI-compatible summary endpoint
+//	KB_SUMMARY_THINKING_OFF  set 0 for external providers that reject Qwen-only chat_template_kwargs
 //
 // Example:
 //
@@ -107,12 +111,13 @@ func main() {
 		os.Exit(2)
 	}
 	if emb != nil {
-		logger.Info("embedding configured", "model", emb.Model(), "dimension", emb.Dimension())
+		logger.Info("embedding configured", "model", emb.Model(), "dimension", emb.Dimension(),
+			"mode", strings.ToLower(strings.TrimSpace(os.Getenv("KB_EMBEDDING_MODE"))))
 		if os.Getenv("KB_EMBEDDING_MODE") == "hash" {
 			logger.Warn("using dev hash embedder; do not use this for production retrieval quality")
 		}
 	} else {
-		logger.Info("dense embeddings disabled (set KB_EMBEDDING_MODE=http for local model or hash for dev)")
+		logger.Info("dense embeddings disabled (set KB_EMBEDDING_MODE=http for local model, openai for external API, or hash for dev)")
 	}
 	api.Indexer = indexing.NewIndexer(st, emb)
 	denseMinScore, err := retrieval.DenseMinScoreFromEnv()

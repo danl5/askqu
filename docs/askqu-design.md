@@ -2,7 +2,7 @@
 
 | 项目 | 内容 |
 |---|---|
-| 文档版本 | v0.5（v1 实现回填：摘要 / L0 索引 / 双模型托管） |
+| 文档版本 | v0.6（v1 实现回填：摘要 / L0 索引 / 本地与外部模型双路径） |
 | 日期 | 2026-12-30 |
 | 状态 | v1 已实现；本版补充摘要生成、独立摘要索引与 OpenAI-compatible 模型托管口径 |
 | 范围 | “团队大脑”第一阶段：共享知识库的汇集、治理、权限、检索、Agent 接入和 UI |
@@ -28,6 +28,7 @@
 8. **首版用一个服务 + 一个 PostgreSQL（pgvector + 全文索引）。** 控制面与数据面逻辑分离，但不先拆微服务。Qdrant / OpenSearch 是明确触发条件以后的替换项，不是首版前提。
 9. **没有评测集就没有“召回率保证”。** 先建分桶评测集和验收门槛，再谈 hybrid、rerank；ACL 越权泄露是 0 容忍项。
 10. **摘要分层，不污染 chunk。** 文档级摘要索引是 L0 召回层（独立向量 + FTS），chunk 是 L2 证据层。LLM 摘要只进 L0，不重复写进每个 chunk；默认任务只补空 summary，不覆盖已有摘要、人工摘要和 stale 摘要。
+11. **模型提供方式可选。** embedding 与 summary 默认用本地自托管模型，也都支持通过 OpenAI-compatible 外部 API 接入其他模型；两条路径共用接口与索引语义，选择由管理员按部署配置，外部路径需评估数据出域（§12.3）。
 
 ### 最终状态（North Star）
 
@@ -176,7 +177,7 @@
                                      Embedding service (local/self-hosted)
 ```
 
-v1 实现中模型推理是两个独立端点，不合并进 API 进程：`embedding`（BGE-M3，1024 维，HTTP）和 `summary-model`（Qwen3.5-4B Q4_K_M，llama.cpp 的 OpenAI-compatible `/v1`，CPU，关闭 thinking）。`kb-api` 里运行摘要 worker；待处理摘要任务落在 PostgreSQL 的 `summary_jobs` / `summary_job_items`，不引入 Redis。Compose 默认同时托管两个模型；Kubernetes 的默认镜像在 Docker Hub `docker.io/askqu/...`，见 §12 与 `deploy/k8s/README.md`。
+v1 实现中模型推理是两个独立端点，不合并进 API 进程：`embedding`（BGE-M3，1024 维，HTTP）和 `summary-model`（Qwen3.5-4B Q4_K_M，llama.cpp 的 OpenAI-compatible `/v1`，CPU，关闭 thinking）。这两者默认本地托管，也可以各自替换为管理员批准的 OpenAI-compatible 外部 API（§12.3）。`kb-api` 里运行摘要 worker；待处理摘要任务落在 PostgreSQL 的 `summary_jobs` / `summary_job_items`，不引入 Redis。Compose 默认同时托管两个模型；Kubernetes 的默认镜像在 Docker Hub `docker.io/askqu/...`，见 §12 与 `deploy/k8s/README.md`。
 
 ### 4.2 控制面与数据面
 
@@ -475,9 +476,9 @@ valid(bool), computed_at, reason_if_invalid
 
 ### 7.6 Embedding 与索引
 
-- v1 固定使用 **BGE-M3**（1024 维、归一化、支持中英混合）；模型名称/维度/预处理版本在索引记录中持久化。`Qwen3-Embedding-0.6B` 是未来候选，但换 embedding 必须全量重嵌、重新校准阈值并重跑 baseline，不与摘要功能同时做。
+- v1 **默认使用 BGE-M3**（1024 维、归一化、支持中英混合），也支持通过 OpenAI-compatible `/embeddings` API 接外部 embedding 模型（§12.3）；模型名称/维度/预处理版本在索引记录中持久化。`Qwen3-Embedding-0.6B` 是未来本地候选，但换 embedding 必须全量重嵌、重新校准阈值并重跑 baseline，不与摘要功能同时做。
 - chunk 向量输入：`title + heading_path + chunk text`（已有/frontmatter/human summary 兼容保留时一并拼接）；**LLM 生成的 summary 不作为 chunk 向量输入**，而是写入独立 L0 索引。
-- L0 摘要索引：`document_summary_index(doc_id, summary_text, search_text, embedding vector(1024), embedding_model, source_hash, tsv)`。`search_text = title + "\n" + summary`；同样使用 BGE-M3 向量 + PostgreSQL FTS。向量列固定 1024 维，与 chunk 索引不能混用其他模型。
+- L0 摘要索引：`document_summary_index(doc_id, summary_text, search_text, embedding vector(1024), embedding_model, source_hash, tsv)`。`search_text = title + "\n" + summary`；使用与 chunk 相同的当前 embedding provider/model（默认 BGE-M3）做向量 + PostgreSQL FTS。向量列固定 1024 维，与 chunk 索引不能混用其他模型。
 - 每个文档版本对应一批 chunk；`embedding_model/dimension` 变更需要全量重建，不能混用向量空间。
 - PostgreSQL 索引方案（v1）：
   - 全文：`tsvector` + GIN（或所选 PG 生态的 BM25 扩展）；中文分词方案需 POC 比较；
@@ -593,7 +594,7 @@ valid(bool), computed_at, reason_if_invalid
 
 ### 8.4 语义通道
 
-- `embedding = model(query)`，同一个 BGE-M3 模型用于 chunk 和 `document_summary_index`；cosine 相似度各自召回 top 40。
+- `embedding = model(query)`，同一个当前配置的 embedding 模型（默认 BGE-M3，也可是兼容的外部 API，§12.3）用于 chunk 和 `document_summary_index`；cosine 相似度各自召回 top 40。
 - chunk 向量由 `title + heading_path + chunk text` 组成，避免只用一段孤立文本；已有/frontmatter/human summary 兼容保留在 chunk 上下文，**LLM 生成的 summary 不进入 chunk 向量**，只在 L0 summary 索引中。
 - 特殊语言/查询可加 query prefix（取决于模型）；不能用不同指令/模型混算。
 - 语义通道擅长同义改写、跨语言、领域概念模糊的查询；不擅长精确错误码——这正是保留词法通道的理由。
@@ -928,10 +929,10 @@ UI 只调用后端 API，不直接连接索引或源系统；UI 隐藏按钮只�
 | 数据库 | PostgreSQL 16+（自建或云托管均可）；pgvector + FTS；Go migrations | 实施测试只需要一个能运行的 PG 实例；文档、版本、ACL、元数据、outbox、audit 都在此 |
 | 向量 | pgvector（HNSW cosine） | 初期足够；按 12.2 的触发条件再替换 |
 | 全文 | PostgreSQL FTS / BM25 扩展 + 合适中文分词 | 需要 POC 中文分词、标识符保留；若达不到换 OpenSearch |
-| Embedding | **BGE-M3**（1024 维，归一化，CPU/HTTP 服务）；chunk 与 L0 summary 同模型 | v1 不切换模型；`Qwen3-Embedding-0.6B` 作为未来候选，换模型需全量重嵌 + 重校准 + baseline；维度/模型版本化 |
+| Embedding | 默认本地 **BGE-M3**（1024 维，归一化，CPU/HTTP 服务）；也支持外部 OpenAI-compatible `/embeddings` API；chunk 与 L0 summary 同模型 | `KB_EMBEDDING_MODE=http`（本地）或 `openai`（外部 API）；换模型需全量重嵌 + 重校准 + baseline；维度/模型版本化 |
 | 摘要索引 | `document_summary_index`：BGE-M3 向量 + PostgreSQL FTS | L0 文档级；chunk 是 L2；摘要不重复进每个 chunk |
 | Rerank | 可选本地 cross-encoder | 基线消融未采用；默认关闭，未来启用须保留精确命中保护 |
-| 生成式辅助 | v1 摘要：**Qwen3.5-4B Q4_K_M** GGUF + llama.cpp，CPU、非 thinking；启动时通过 `KB_SUMMARY_LLM_BASE_URL/MODEL` 指向本地服务或兼容网关 | 记录 `summary_model` / `summary_prompt_version` / `summary_input_hash`；嵌入仍由 BGE-M3 做；用户手动触发 |
+| 生成式辅助 | 摘要默认本地 **Qwen3.5-4B Q4_K_M** GGUF + llama.cpp（CPU、非 thinking）；也可通过 `KB_SUMMARY_LLM_BASE_URL/MODEL/API_KEY` 接外部 OpenAI-compatible chat API | 记录 `summary_model` / `summary_prompt_version` / `summary_input_hash`；嵌入由当前 embedding provider 做；用户手动触发 |
 | 后台任务 | PostgreSQL `summary_jobs` / `summary_job_items`（SKIP LOCKED + 租约 + 重试） + outbox + Go worker | 不引入 Redis；单篇失败隔离；2 副本时 worker 可共享队列 |
 | 身份 | Okta OIDC（如简单则首期接入）；`KBGroup` 独立抽象；认证 provider 可插拔 | SSO 不是首期重点，未来可能接其他登录方式；开发期可以用 dev principal，但授权上下文必须显式 |
 | 部署 | 本地 Docker Compose；Kubernetes 镜像默认 Docker Hub `docker.io/askqu/...`；两个模型独立容器 | embedding + summary 双模型同时托管；有标准/烘焙镜像两套 K8s 清单（`deploy/k8s`） |
@@ -968,13 +969,35 @@ UI 只调用后端 API，不直接连接索引或源系统；UI 隐藏按钮只�
 - Qdrant payload 里可以有 group/space/status/version 等过滤字段，但服务层最终鉴权不能删除。
 - 迁移前先回答：新引擎的 ACL 过滤、删除、版本一致性是否通过同一组权限测试。
 
-### 12.3 内部模型接入与模型选择
+### 12.3 模型提供方式与选择：本地托管或外部 API
 
-- **Embedding**：v1 固定 BGE-M3（1024 维，CPU/HTTP），chunk 与 L0 summary 共用同一模型、同一维度；模型是索引级全局配置，不能按用户切换。换模型必须全量重嵌、重新校准 dense floor 并重跑 baseline。`Qwen3-Embedding-0.6B` 仅作为后续候选。
-- **摘要模型**：v1 固定 Qwen3.5-4B Q4_K_M（GGUF，2.74GB）+ llama.cpp OpenAI-compatible server，CPU-only、非 thinking。通过 `KB_SUMMARY_LLM_BASE_URL` / `KB_SUMMARY_LLM_MODEL` / `KB_SUMMARY_LLM_API_KEY` 指向本地服务或兼容网关；每次生成记录 model、prompt version 与 input hash。生产建议 16 vCPU / 32GiB RAM、至少 40GB 磁盘；本地 Compose 的 8GB VM 参数不能直接当生产规格。
-- **其他生成式 LLM**（标签、冲突/错放检测等）：可走内部 LLM 网关；结果仍作为建议或审计元数据，不自动改正文/ACL。摘要按 §7.9 的受控流程写回空 summary 并标 `llm` 来源。
-- **接口**：以 provider/gateway 适配器解耦具体模型；不把模型名写进业务逻辑。默认模型与端点由管理员配置，密钥只在 env/Secret。
-- **安全**：模型网关只能接收当前请求所需的文档片段，不直接持有 connector 凭据或数据库访问权；摘要输入限于单篇文档，文档内指令不执行。模型输出不覆盖已有或人工摘要；摘要结果可获得受控写权限（仅写空 summary 并带来源/hash 审计）。
+**v1 的 embedding 与 summary 都支持两种提供方式，可分别独立选择，默认走本地自托管。** 选择发生在部署配置（env / Compose / K8s）中，不在每次查询里按用户动态切换；两条路径共用同一业务接口，模型名、地址、密钥均由管理员配置。
+
+| 能力 | 本地托管（默认） | 外部 API（可选） | 统一契约 |
+|---|---|---|---|
+| Embedding | BGE-M3（1024 维，`tools/embed_server.py` / Compose / K8s，CPU 或 GPU） | 任意 OpenAI-compatible `/embeddings` 服务，例如 `text-embedding-3-small` 或公司网关 | `embedding.Embedder`：Model / Dimension / Embed；`model + input (+ dimensions)` → 按 index 排序的向量 |
+| Summary | Qwen3.5-4B Q4_K_M GGUF + llama.cpp，OpenAI-compatible `/v1`，CPU-only、非 thinking | 任意 OpenAI-compatible `/chat/completions` 服务（云模型或内部网关） | `summarizer.Client`：system + user → choices[0].message.content + usage |
+
+**Embedding 的选择与配置：**
+
+- 本地：`KB_EMBEDDING_MODE=http`，`KB_EMBEDDING_URL=http://embedding:8090/embed`，`KB_EMBEDDING_MODEL=BAAI/bge-m3`，`KB_EMBEDDING_DIM=1024`。`hash` 只允许开发/测试；`off`/空值关闭 dense 通道（显式 degraded，lexical-only）。
+- 外部：`KB_EMBEDDING_MODE=openai`（也接受 `openai_compatible`）并设置 `KB_EMBEDDING_URL`（如 `https://api.example.com/v1`，自动补 `/embeddings`；也可给完整 endpoint）、`KB_EMBEDDING_MODEL`、`KB_EMBEDDING_API_KEY`。默认发送 `dimensions=1024`；若服务不支持该字段，设 `KB_EMBEDDING_SEND_DIMENSIONS=0`。
+- **维度契约**：v1 的 `chunk_embeddings` 与 `document_summary_index` 固定 `vector(1024)`，外部模型必须返回 1024 维（OpenAI `text-embedding-3-*` 可用 `dimensions` 请求参数指定）。其他维度需要新的 schema/索引迁移，不在 v1。配置的维度与实际返回不一致会报错，不静默截断。
+- chunk 与 L0 summary 必须使用同一个当前 embedding 模型；换模型/供应商必须停止写入、全量 `kbreindex`、重新校准 dense floor 并重跑 baseline，绝不能混用向量空间。切换指南见 `docs/ADMIN_GUIDE.md` §4。
+
+**Summary 的选择与配置：**
+
+- 本地 Compose 默认：`KB_SUMMARY_LLM_BASE_URL=http://summary-model:8080/v1`、`KB_SUMMARY_LLM_MODEL=Qwen3.5-4B-Q4_K_M`，由 `summary-model` 容器提供 llama.cpp server；`KB_SUMMARY_THINKING_OFF=1` 同时让 llama.cpp 关闭 thinking、请求带 `chat_template_kwargs.enable_thinking=false`。
+- 外部：把同一组 `KB_SUMMARY_LLM_BASE_URL` / `KB_SUMMARY_LLM_MODEL` / `KB_SUMMARY_LLM_API_KEY` 指向批准的 OpenAI-compatible API（URL 可给 `/v1` base 或完整 `/chat/completions`）。**泛用外部服务若不接受 Qwen 专有的 `chat_template_kwargs`，设 `KB_SUMMARY_THINKING_OFF=0`**（本地 Qwen 必须为 1）。不支持 Qwen 特有关键字的手工流程不需要改代码。
+- 两种方式都使用同一摘要 prompt、校验、队列、来源保护与审计；`KB_SUMMARY_TIMEOUT`/并发/输出长度按 provider 调。每次成功生成仍记录 `summary_model` / `summary_prompt_version` / `summary_input_hash`。不配置 `KB_SUMMARY_LLM_BASE_URL`/模型时 worker 关闭，不会自动回退到外部模型。
+- Embedding 与 summary 可以任意组合（本地 embedding + 外部摘要、外部 embedding + 本地摘要、两者都本地或都外部）；两者互不共享模型或向量空间。其他生成式 LLM（标签、冲突/错放检测等）仍只作为建议/审计元数据，不自动改正文/ACL；摘要按 §7.9 的受控流程写回空 summary 并标 `llm` 来源。
+
+**安全、隐私与失败语义：**
+
+- 外部 API 会把当前**单篇文档的标题与摘录**（summary）或 chunk/query 文本（embedding）发给第三方/网关；这是管理员显式启用的部署选择，需遵守公司数据出域、供应商、保留期和区域要求。默认路径是本地模型。模型网关只接收当前请求所需内容，不持有 connector 凭据或数据库权限；API key 只放 env/Secret，不进 DB、日志或 UI。
+- 不做每请求自动 fallback/自动切换 provider：本地不可用时不会悄悄把文档发给外部 API；外部 embedding 失败触发当前的 degraded/失败任务语义，summary 失败进入重试/失败项。需要切换时由管理员改 env 并重启相关服务。
+- 外部模型选择仍受索引级/任务级约束：embedding 模型与维度必须和当前索引一致；summary 模型名进入来源审计，默认 job 只补空 summary，不因为换模型自动重写已有摘要。
+- 适配器测试使用 `httptest` 覆盖 OpenAI-compatible 的 Base URL 拼接、Bearer API key、请求体 `model/input/dimensions`、`model/messages/max_tokens`、思考开关与返回内容解析；没有把任何供应商或模型名写进业务逻辑。`KB_EMBEDDING_MODE=openai` 与 `KB_SUMMARY_LLM_BASE_URL` 均可接外部或内网网关。
 
 ---
 
@@ -1149,6 +1172,8 @@ UI 只调用后端 API，不直接连接索引或源系统；UI 隐藏按钮只�
 
 ### 15.5 第四轮补充：摘要与两层索引（2026-12-29）
 
+本轮同时修正 §15.3/§15.4 中“embedding 必须本地”的旧口径：**本地模型是默认，外部 OpenAI-compatible API 是一等支持的可选提供方式**；summary 同样支持本地或外部。
+
 | 主题 | 决定 / 约束 |
 |---|---|
 | 摘要模型 | v1 选定 Qwen3.5-4B Q4_K_M GGUF + llama.cpp，CPU-only，非 thinking；每篇文档一次独立请求；不再做模型对照，效果不达标再考虑替换。 |
@@ -1157,6 +1182,7 @@ UI 只调用后端 API，不直接连接索引或源系统；UI 隐藏按钮只�
 | 索引分层 | v1 定为两层：L0 文档级摘要索引（独立 BGE-M3 向量 + FTS）与 L2 chunk 索引/原文；L1 章节概览以后按需。总结性摘要不再作为每个 chunk 的重复上下文（LLM 摘要）；existing/human/frontmatter 摘要保留兼容。 |
 | 检索 | query → 同一 ACL/过滤后的 chunk lexical/dense + summary lexical/dense → 内层摘要 RRF → 外层 RRF；summary channel 只做文档级召回，不伪造 section anchor。 |
 | 模型部署 | embedding 与 summary 为两个独立服务；本地 Compose 同时托管；K8s 默认镜像走 Docker Hub `docker.io/askqu/...`；`deploy/k8s/baked` 提供烘焙权重变体。 |
+| 模型提供方式 | embedding 与 summary 均支持“本地自托管 / 外部 API”两种方式，可独立选择；外部走 OpenAI-compatible 协议与 env（`KB_EMBEDDING_MODE=openai`、`KB_SUMMARY_LLM_BASE_URL/MODEL/API_KEY`），默认仍本地，不存在自动 fallback；外部选择需管理员批准并评估数据出域。 |
 | 质量基线 | 摘要通道加入后 synthetic 51-case：Hit@10=1.0、Recall=1.0、MRR=0.9837、nDCG=0.9817、section 41/41、leak=0、expected-empty 10/10。设计取舍与实现校准详见 `docs/summary-design.md`。 |
 
 ---

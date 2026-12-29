@@ -1,6 +1,8 @@
-// Package embedding defines the local-only embedding boundary. Production
-// embedders must run on our infrastructure; no code here may call an external
-// embedding API.
+// Package embedding defines the provider boundary shared by indexing and the
+// query path. The default production setup uses self-hosted BGE-M3, but the
+// same Embedder interface also supports an OpenAI-compatible external
+// /embeddings API (KB_EMBEDDING_MODE=openai) or a compatible gateway. Provider
+// choice is deployment-level; index and query must use the same model.
 package embedding
 
 import (
