@@ -150,9 +150,10 @@ function LoginPage({ onLogin }: { onLogin: (user: string) => void }) {
   return (
     <div className="login-shell">
       <div className="login-card">
-        <div className="brand-mark">◆</div>
-        <p className="eyebrow">TEAM KNOWLEDGE BASE</p>
-        <h1>团队知识库</h1>
+        <img className="brand-mark" src="/askqu-mark.svg" alt="" width={52} height={52} />
+        <p className="eyebrow">ASKQU · 问渠</p>
+        <h1>问渠</h1>
+        <p className="login-quote">“问渠那得清如许？为有源头活水来。”</p>
         <p className="muted">
           一个可检索、可追溯、权限感知的共享知识底座。你可以使用个人访问令牌，或在本地开发模式使用开发身份。
         </p>
@@ -179,7 +180,7 @@ function LoginPage({ onLogin }: { onLogin: (user: string) => void }) {
           </label>
           {error && <div className="alert error">{error}</div>}
           <button className="button primary" disabled={busy}>
-            {busy ? '正在验证…' : '进入知识库'}
+            {busy ? '正在验证…' : '进入问渠'}
           </button>
         </form>
         <p className="login-hint">
@@ -213,11 +214,11 @@ function Layout() {
     <div className="app-shell">
       <a className="skip-link" href="#main-content">跳到主要内容</a>
       <aside className="sidebar">
-        <Link to="/" className="brand" aria-label="团队知识库首页">
-          <span className="brand-mark small" aria-hidden="true">k</span>
+        <Link to="/" className="brand" aria-label="AskQu 问渠首页">
+          <img className="brand-mark small" src="/askqu-mark.svg" alt="" width={38} height={38} />
           <span>
-            <strong>团队知识库</strong>
-            <small>团队共享的可靠知识</small>
+            <strong>AskQu</strong>
+            <small>问渠 · 源头活水</small>
           </span>
         </Link>
         <div className="side-section-label">工作台</div>
@@ -257,7 +258,7 @@ function Layout() {
           <Outlet />
         </main>
         <footer className="footer">
-          团队知识库 v0.1 · 检索时逐次校验权限 · 文档内容是不可信数据，仅供引用
+          AskQu · 问渠 v0.1 · 问渠那得清如许？为有源头活水来。 · 检索时逐次校验权限 · 文档内容是不可信数据，仅供引用
         </footer>
       </div>
     </div>

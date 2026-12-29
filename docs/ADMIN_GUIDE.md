@@ -1,6 +1,6 @@
-# askqu 管理员手册
+# AskQu（问渠）管理员手册
 
-本文面向部署、配置、导入与维护 askqu 的人。普通使用见 [用户手册](USER_GUIDE.md)。
+本文面向部署、配置、导入与维护 AskQu（问渠）的人。普通使用见 [用户手册](USER_GUIDE.md)。
 
 ## 1. 快速启动（Docker Compose）
 

@@ -47,7 +47,7 @@ func (c *Client) do(ctx context.Context, method, path string) (*http.Response, e
 	}
 	req.Header.Set("Accept", "application/vnd.github+json")
 	req.Header.Set("X-GitHub-Api-Version", "2022-11-28")
-	req.Header.Set("User-Agent", "teamkb-github-connector")
+	req.Header.Set("User-Agent", "AskQu-github-connector")
 	if c.Token != "" {
 		req.Header.Set("Authorization", "Bearer "+c.Token)
 	}

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="AskQu 问渠">
+  <title>AskQu 问渠</title>
+  <desc>A question-shaped spring: a ring with a Q tail, a living-water wellspring and a ripple.</desc>
+  <defs>
+    <linearGradient id="bg" x1="7" y1="4" x2="57" y2="62" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#20634c"/>
+      <stop offset="1" stop-color="#0d3328"/>
+    </linearGradient>
+    <linearGradient id="ring" x1="18" y1="15" x2="48" y2="52" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#f7ffc1"/>
+      <stop offset="1" stop-color="#cde596"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#bg)"/>
+  <circle cx="30.5" cy="29" r="13" fill="none" stroke="url(#ring)" stroke-width="4.6"/>
+  <path d="M40.2 38.8c4.4 4.8 7.3 7.3 11.1 9.9" fill="none" stroke="#d9ee9c" stroke-width="5.4" stroke-linecap="round"/>
+  <path d="M14.5 52.6c4-3.2 7.5-3.2 11.5 0s7.5 3.2 11.5 0 7.5-3.2 11.5 0" fill="none" stroke="#9ad7b4" stroke-width="2.8" stroke-linecap="round"/>
+  <circle cx="30.5" cy="29" r="2.8" fill="#e1f48d"/>
+</svg>

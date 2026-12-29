@@ -1,6 +1,6 @@
 # 检索评测集
 
-评测使用 JSONL：每行一个 JSON 对象表示一个查询。它和 `docs/team-knowledge-base-design.md` §11 的评测规范对应。
+评测使用 JSONL：每行一个 JSON 对象表示一个查询。它和 `docs/askqu-design.md` §11 的评测规范对应。
 
 **1.0 官方 baseline 见 [BASELINE.md](BASELINE.md)**：固定 16 篇语料、51 条查询、可重复 seeding、全量报告与 lexical-only ablation。
 

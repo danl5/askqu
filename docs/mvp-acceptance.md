@@ -1,7 +1,7 @@
-# 团队知识库 MVP 验收报告
+# AskQu（问渠）MVP 验收报告
 
 日期：2026-12-28  
-依据：`docs/team-knowledge-base-design.md` v0.4  
+依据：`docs/askqu-design.md` v0.4  
 结论：**功能闭环可作为内部 pilot 使用；尚有 4 个外部资料/配置项和 1 个容量缺口，未达到无条件签收。**
 
 ## 已验证的能力

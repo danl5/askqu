@@ -1,8 +1,14 @@
-# Team Knowledge Base
+![AskQu 问渠](docs/images/askqu-logo.svg)
 
-“团队大脑”第一阶段：一个可被不同 Agent 和团队成员共同使用、权限可信、由 owner 治理的共享知识库。
+# AskQu · 问渠
 
-完整设计见 [docs/team-knowledge-base-design.md](docs/team-knowledge-base-design.md)（v0.4，已吸收三轮评审）。
+> 问渠那得清如许？为有源头活水来。
+
+AskQu（问渠）是“团队大脑”第一阶段：一个可被不同 Agent 和团队成员共同使用、权限可信、由 owner 治理的共享知识库。
+
+名字取自朱熹《观书有感》：知识之所以清澈、常新，不是因为静态收藏，而是因为有可信的源头、可追溯的版本和持续流动的更新。
+
+完整设计见 [docs/askqu-design.md](docs/askqu-design.md)（v0.4，已吸收三轮评审）。
 最新验收结论见 [docs/mvp-acceptance.md](docs/mvp-acceptance.md)；负载测试数据见 [loadtest/README.md](loadtest/README.md)。
 带界面截图的 [用户手册](docs/USER_GUIDE.md) 与 [管理员手册](docs/ADMIN_GUIDE.md) 可直接作为使用参照。
 
