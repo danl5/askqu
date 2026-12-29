@@ -31,6 +31,8 @@
 - 源配置控制面：`/admin` 可添加/编辑 GitHub 来源（repo URL/owner/repo、branch、space、domain、owner/default/reader group、include/exclude、default_tags、path_tag_rules），保存到 `source_connections.config`；`POST /api/admin/sources/github`；周期同步与“立即同步”均从 DB 读取配置，无需重启。`KB_GITHUB_REPOS_JSON` 只作首次 bootstrap，DB 配置优先；`KB_GITHUB_TOKEN` 仅是服务端 env secret
 - 实测通过源配置 API 保存 `danl5/askqu` 并同步 5 篇文档（首次 CPU embedding 约 4 分钟，之后同 commit 返回 skipped）
 - 品牌更新：AskQu（问渠），取自朱熹《观书有感》“问渠那得清如许？为有源头活水来。”；新增 Q 环/泉眼/水波 logo（`web/public/askqu-mark.svg` 为 favicon，`docs/images/askqu-logo.svg` 为完整 wordmark），同步界面、标题、文档与设计文档文件名
+- 默认管理员与强制改密：`0004_password_auth.sql` 增加 `password_hash` / `must_change_password`；`Bootstrap` 仅首次创建 `admin/admin`（bcrypt）并加入 `kb-admins`，已有密码永不重置。新增 `POST /api/auth/login`（签发 30 天个人 token）、`POST /api/auth/change-password`、`/api/me.must_change_password` 和改密前 403 门禁；`/admin` 登录页改为账号密码/访问令牌/开发身份三模式
+- 视觉重做：`Night Current（夜涌）` 深色主主题 + `Daylight（晨光）` 浅色备选，可切换并记住；自托管 Space Grotesk；极光渐变、玻璃面板、发光搜索框、新登录页/强制改密页。全部界面截图重拍
 - 负载测试：`cmd/kbload`、201 docs / 802 chunks 结果保存在 [loadtest/](loadtest/README.md)
 
 ## 验证状态

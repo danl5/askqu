@@ -14,10 +14,11 @@ type (
 // Principal is an authenticated caller. GroupIDs is the caller's current,
 // effective KBGroup membership (transitive groups are already expanded).
 type Principal struct {
-	ID       UserID
-	Email    string
-	GroupIDs []GroupID
-	IsAdmin  bool
+	ID                 UserID
+	Email              string
+	GroupIDs           []GroupID
+	IsAdmin            bool
+	MustChangePassword bool
 }
 
 // HasGroup reports whether the principal is currently in group.

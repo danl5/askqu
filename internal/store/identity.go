@@ -13,15 +13,17 @@ import (
 
 // BootstrapInfo contains the stable ids created for a fresh installation.
 type BootstrapInfo struct {
-	AllEmployeesGroupID string
-	AdminGroupID        string
-	NativeConnectionID  string
-	NativeSpaceID       string
+	AllEmployeesGroupID     string
+	AdminGroupID            string
+	NativeConnectionID      string
+	NativeSpaceID           string
+	DefaultAdminInitialized bool
 }
 
 // Bootstrap ensures the baseline groups, the built-in native source and its
-// space exist. It is safe to call on every server start. It does not grant any
-// user admin privileges by itself.
+// space exist, and creates the documented default admin (admin/admin) once
+// when no password is set. It is safe to call on every server start and never
+// resets an existing password.
 func (s *Store) Bootstrap(ctx context.Context) (BootstrapInfo, error) {
 	var out BootstrapInfo
 	var err error
@@ -47,6 +49,10 @@ func (s *Store) Bootstrap(ctx context.Context) (BootstrapInfo, error) {
 		on conflict (name) do update set source_connection_id=excluded.source_connection_id
 		returning id::text`, out.NativeConnectionID, out.AllEmployeesGroupID).Scan(&out.NativeSpaceID); err != nil {
 		return out, fmt.Errorf("ensure native space: %w", err)
+	}
+	out.DefaultAdminInitialized, err = s.ensureDefaultAdmin(ctx)
+	if err != nil {
+		return out, err
 	}
 	return out, nil
 }
@@ -129,9 +135,9 @@ func (s *Store) GroupExists(ctx context.Context, id string) (bool, error) {
 // body. Group membership changes are visible on the next request.
 func (s *Store) ResolvePrincipal(ctx context.Context, userID domain.UserID) (domain.Principal, error) {
 	var p domain.Principal
-	var active bool
-	row := s.Pool.QueryRow(ctx, `select email, active from users where id=$1`, string(userID))
-	if err := row.Scan(&p.Email, &active); err != nil {
+	var active, mustChange bool
+	row := s.Pool.QueryRow(ctx, `select email, active, must_change_password from users where id=$1`, string(userID))
+	if err := row.Scan(&p.Email, &active, &mustChange); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return p, fmt.Errorf("principal not found: %w", err)
 		}
@@ -141,6 +147,7 @@ func (s *Store) ResolvePrincipal(ctx context.Context, userID domain.UserID) (dom
 		return p, errors.New("principal is inactive")
 	}
 	p.ID = userID
+	p.MustChangePassword = mustChange
 	rows, err := s.Pool.Query(ctx, `
 		select distinct m.kb_group_id::text
 		from kb_group_members m

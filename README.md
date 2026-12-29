@@ -49,12 +49,12 @@ docker compose ps
 curl http://127.0.0.1:8080/healthz
 ```
 
-- 浏览器打开 <http://127.0.0.1:8080>，用开发身份 `alice` 登录即可。
+- 浏览器打开 <http://127.0.0.1:8080>：全新数据库会自动创建默认管理员 **`admin` / 初始密码 `admin`**；首次登录会强制修改密码（至少 8 个字符），改密成功前除 `/api/me` 外的 API 都会被 403 拦截。本地开发模式也仍可用开发身份 `alice` 登录。
 - `embedding` 第一次启动会下载 `BAAI/bge-m3`（约 2.3GB）到 `hf_cache` 卷，可能等待数分钟；`kb` 会等 postgres 和 embedding 都 healthy 后才启动。
 - 宿主机只暴露 API/Web 的 `127.0.0.1:8080`；DB 和 embedding 只在 Compose 网络内。需要改端口时在 `.env` 设置 `KB_PORT=8081`；要让局域网访问 Web，设 `KB_HTTP_BIND=0.0.0.0`（默认开启的 `KB_DEV_AUTH=1` 只适合本机，先看下面安全提示）。
 - 内部地址分别是 `http://embedding:8090/embed` 和 `postgres:5432`，不需要在宿主机安装 PostgreSQL、pgvector 或 Python 依赖。
 - 查看日志：`docker compose logs -f kb`；停止：`docker compose down`（保留数据卷）；要连数据卷一起删除：`docker compose down -v`。
-- 不用 dev 身份时，先在 `.env` 设 `KB_DEV_AUTH=0`，然后用镜像里的运维命令建管理员和 Token：
+- 关闭 dev auth（`.env` 设 `KB_DEV_AUTH=0`）后，仍可用默认管理员账号密码登录；`kbadmin` 保留用于创建额外管理员或恢复用 Token：
 
 ```bash
 docker compose exec kb /kbadmin \
@@ -76,7 +76,7 @@ curl -H 'X-KB-Dev-User: alice' http://127.0.0.1:8080/api/docs
 ```
 
 开发身份 `X-KB-Dev-User` 只有在 `KB_DEV_AUTH=1` 时才生效，生产必须接 Okta OIDC。
-浏览器打开 `http://127.0.0.1:8080/`，在开发身份页输入用户名。当前 API：`GET /healthz`、`GET /api/me`、`GET /api/docs`、`POST /api/docs`、`GET /api/docs/{id}`、`PATCH /api/docs/{id}`、`POST /api/docs/{id}/publish`、`PUT /api/docs/{id}/visibility`、`POST /api/docs/{id}/owner`、`POST /api/docs/{id}/status`、`GET /api/groups`、`GET/POST /api/tokens`、`DELETE /api/tokens/{id}`、`POST /api/admin/sources/github`、`GET /api/admin/sources`、`POST /api/admin/sync`、`GET/POST /api/search`。
+浏览器打开 `http://127.0.0.1:8080/`，登录页支持账号密码（默认 `admin / admin`，首登强制改密）、个人访问令牌和本地开发身份。当前 API：`GET /healthz`、`POST /api/auth/login`、`POST /api/auth/change-password`、`GET /api/me`、`GET /api/docs`、`POST /api/docs`、`GET /api/docs/{id}`、`PATCH /api/docs/{id}`、`POST /api/docs/{id}/publish`、`PUT /api/docs/{id}/visibility`、`POST /api/docs/{id}/owner`、`POST /api/docs/{id}/status`、`GET /api/groups`、`GET/POST /api/tokens`、`DELETE /api/tokens/{id}`、`POST /api/admin/sources/github`、`GET /api/admin/sources`、`POST /api/admin/sync`、`GET/POST /api/search`。
 
 ### 用户级访问令牌（API / MCP）
 
@@ -95,7 +95,7 @@ curl -H 'Authorization: Bearer kb_…' http://127.0.0.1:8080/api/tokens
 - UI 登录页也支持粘贴访问令牌；`DELETE /api/tokens/{id}` 可撤销。过期/撤销/错误 token 一律 401。
 - 这替代了“所有个人 Agent 共用一个 Token”的风险；Okta OIDC / 标准 OAuth 流程仍留待后续。
 
-生产/K8s 没有 `KB_DEV_AUTH` 时，用一次性运维命令创建首位管理员和 Token：
+全新数据库首次启动时，`Bootstrap` 自动创建管理员 `admin`（bcrypt 哈希，`must_change_password=true`），因此不必先跑 `kbadmin` 才能登录。已有的旧 `admin` 行若还没有密码，升级后也会被设置为初始密码 `admin` 并要求改密；已有密码不会被重置。`kbadmin` 仍可作为创建额外管理员 / Token 的运维工具：
 
 ```bash
 KB_DATABASE_URL=... go run ./cmd/kbadmin \
@@ -105,6 +105,19 @@ KB_DATABASE_URL=... go run ./cmd/kbadmin \
 # 之后管理员可用 Bearer Token 创建用户与其 Token：
 # POST /api/admin/users               {"id":"alice","email":"...","groups":["compute"]}
 # POST /api/admin/users/alice/tokens  {"name":"agent-laptop"}
+```
+
+首次密码登录：
+
+```bash
+curl -X POST http://127.0.0.1:8080/api/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"admin","password":"admin"}'
+# → response 含 token 与 must_change_password=true
+
+curl -X POST http://127.0.0.1:8080/api/auth/change-password \
+  -H 'Authorization: Bearer kb_…' -H 'Content-Type: application/json' \
+  -d '{"current_password":"admin","new_password":"<至少 8 个字符的新密码>"}'
 ```
 
 容器镜像与 Kubernetes 最小单副本部署见 `Dockerfile`、`Dockerfile.embed`、`deploy/k8s/README.md`

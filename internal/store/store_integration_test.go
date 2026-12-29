@@ -23,7 +23,7 @@ func integrationStore(t *testing.T) (*Store, context.Context) {
 	if _, err := s.Pool.Exec(ctx, `drop schema if exists public cascade; create schema public;`); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.Migrate(ctx, "0001_init.sql"); err != nil {
+	if err := s.Migrate(ctx, "0004_password_auth.sql"); err != nil {
 		t.Fatal(err)
 	}
 	return s, ctx

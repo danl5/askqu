@@ -23,9 +23,11 @@ Compose 内的连接：
 
 ## 2. 第一位管理员与用户
 
-本地开发模式（`KB_DEV_AUTH=1`）可直接用任意开发身份登录；不要在共享/公网环境保持开启。
+全新数据库首次启动时会自动创建默认管理员 `admin`，初始密码 `admin`，并设置 `must_change_password=true`。用登录页“账号密码”登录后，必须先设置至少 8 个字符的新密码；改密前除 `GET /api/me` 和改密接口外，所有 API 都返回 403 `password_change_required`。改密后旧密码立即失效。`Bootstrap` 不会重置已经设置过的密码。
 
-生产/关闭 dev auth 后，从镜像里的 `/kbadmin` 创建首位管理员并拿一次初始 Token：
+![首次登录强制改密页](images/admin-first-login.png)
+
+本地开发模式（`KB_DEV_AUTH=1`）仍可直接用任意开发身份登录，但不要暴露到共享/公网环境。若需额外管理员或恢复用 Token，仍可使用镜像里的 `/kbadmin`：
 
 ```bash
 docker compose exec kb /kbadmin \
@@ -33,7 +35,7 @@ docker compose exec kb /kbadmin \
   -token-name bootstrap -token-days 30
 ```
 
-raw token 只在输出出现一次，数据库只保存 SHA-256。之后用管理员 Bearer Token：
+raw token 只在输出出现一次，数据库只保存 SHA-256。之后可用管理员 Bearer Token：
 
 ```bash
 curl -X POST http://127.0.0.1:8080/api/admin/users \
@@ -42,6 +44,17 @@ curl -X POST http://127.0.0.1:8080/api/admin/users \
 curl -X POST http://127.0.0.1:8080/api/admin/users/alice/tokens \
   -H "Authorization: Bearer kb_..." -H 'Content-Type: application/json' \
   -d '{"name":"laptop","expires_in_days":30}'
+```
+
+首次密码登录 / 改密（浏览器会自动完成同样的流程）：
+
+```bash
+curl -X POST http://127.0.0.1:8080/api/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"admin","password":"admin"}'
+curl -X POST http://127.0.0.1:8080/api/auth/change-password \
+  -H 'Authorization: Bearer kb_…' -H 'Content-Type: application/json' \
+  -d '{"current_password":"admin","new_password":"at-least-eight-chars"}'
 ```
 
 管理员登录 Web 后，左侧导航会出现“管理台”（`/admin`）。管理台顶部是四个可点击标签，也支持直接访问 `/admin?tab=...`：

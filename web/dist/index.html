@@ -7,8 +7,12 @@
     <meta name="description" content="AskQu 问渠：可检索、可追溯、权限感知的共享知识底座。问渠那得清如许？为有源头活水来。" />
     <link rel="icon" href="/askqu-mark.svg" type="image/svg+xml" />
     <title>AskQu · 问渠</title>
-    <script type="module" crossorigin src="/assets/index-D6jm-5BX.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-C97J6FPz.css">
+    <script>
+      try { document.documentElement.dataset.theme = localStorage.getItem('kb.theme') === 'day' ? 'day' : 'night' }
+      catch { document.documentElement.dataset.theme = 'night' }
+    </script>
+    <script type="module" crossorigin src="/assets/index-BvVjr3m3.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-BQRLkOra.css">
   </head>
   <body>
     <div id="root"></div>

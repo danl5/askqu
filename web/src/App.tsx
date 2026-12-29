@@ -52,6 +52,7 @@ const statusMeta: Record<string, { label: string; tone: string }> = {
 
 type Identity = { user: string; signOut: () => void }
 const IdentityContext = createContext<Identity | null>(null)
+type Theme = 'night' | 'day'
 
 function useIdentity(): Identity {
   const ctx = useContext(IdentityContext)
@@ -61,12 +62,57 @@ function useIdentity(): Identity {
 
 export default function App() {
   const [user, setUser] = useState(getDevUser())
+  const [theme, setTheme] = useState<Theme>(() => {
+    try { return localStorage.getItem('kb.theme') === 'day' ? 'day' : 'night' } catch { return 'night' }
+  })
+  const [mustChangePassword, setMustChangePassword] = useState(false)
+  const [checkingIdentity, setCheckingIdentity] = useState(Boolean(getDevUser()))
+  useEffect(() => {
+    if (!user) {
+      setCheckingIdentity(false)
+      return
+    }
+    let alive = true
+    api<Me>('/api/me')
+      .then((me) => {
+        if (!alive) return
+        setMustChangePassword(Boolean(me.must_change_password))
+        setCheckingIdentity(false)
+      })
+      .catch(() => {
+        if (alive) setCheckingIdentity(false)
+      })
+    return () => { alive = false }
+  }, [user])
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    try { localStorage.setItem('kb.theme', theme) } catch { /* storage can be unavailable */ }
+  }, [theme])
   if (!user) {
     return (
       <LoginPage
-        onLogin={(value) => {
+        onLogin={(value, mustChange) => {
           setDevUser(value)
           setUser(value)
+          setMustChangePassword(mustChange)
+          setCheckingIdentity(false)
+        }}
+      />
+    )
+  }
+  if (checkingIdentity) {
+    return <div className="auth-loading"><img src="/askqu-mark.svg" alt="" width={52} height={52} /><p>正在唤醒问渠…</p></div>
+  }
+  if (mustChangePassword) {
+    return (
+      <ChangePasswordPage
+        user={user}
+        onDone={() => setMustChangePassword(false)}
+        onSignOut={() => {
+          setDevUser('')
+          setApiToken('')
+          setUser('')
+          setMustChangePassword(false)
         }}
       />
     )
@@ -80,11 +126,12 @@ export default function App() {
             setDevUser('')
             setApiToken('')
             setUser('')
+            setMustChangePassword(false)
           },
         }}
       >
         <Routes>
-          <Route element={<Layout />}>
+          <Route element={<Layout theme={theme} setTheme={setTheme} />}>
             <Route path="/" element={<SearchPage />} />
             <Route path="/docs" element={<DocsPage />} />
             <Route path="/docs/new" element={<NewDocPage />} />
@@ -100,94 +147,223 @@ export default function App() {
   )
 }
 
-function LoginPage({ onLogin }: { onLogin: (user: string) => void }) {
-  const [value, setValue] = useState('alice')
+type LoginMode = 'password' | 'token' | 'dev'
+
+function LoginStory({ compact = false }: { compact?: boolean }) {
+  return (
+    <section className={`login-story${compact ? ' compact' : ''}`}>
+      <img className="login-story-mark" src="/askqu-mark.svg" alt="" width={76} height={76} />
+      <p className="eyebrow">ASKQU · 问渠</p>
+      <h1>问渠</h1>
+      <p className="login-quote">“问渠那得清如许？<br />为有源头活水来。”</p>
+      <p className="login-copy">
+        让知识有源头，让答案可追溯。<br />
+        一个可检索、可治理、权限感知的团队知识底座。
+      </p>
+      <div className="login-points">
+        <span>逐次权限校验</span>
+        <span>源与版本可追溯</span>
+        <span>Agent 与人都能读</span>
+      </div>
+    </section>
+  )
+}
+
+function LoginPage({ onLogin }: { onLogin: (user: string, mustChangePassword: boolean) => void }) {
+  const [mode, setMode] = useState<LoginMode>('password')
+  const [username, setUsername] = useState('admin')
+  const [password, setPassword] = useState('')
+  const [devValue, setDevValue] = useState('alice')
   const [token, setToken] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  async function finish(me: Me) {
+    setDevUser(me.id)
+    onLogin(me.id, Boolean(me.must_change_password))
+  }
+
+  async function submitPassword(e: FormEvent) {
+    e.preventDefault()
+    if (!username.trim() || !password) {
+      setError('请输入用户名和密码。')
+      return
+    }
+    setBusy(true); setError('')
+    try {
+      const res = await api<{ token: string }>('/api/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ username: username.trim(), password }),
+      })
+      setApiToken(res.token)
+      const me = await api<Me>('/api/me')
+      await finish(me)
+    } catch (err) {
+      setError(errorMessage(err))
+    } finally { setBusy(false) }
+  }
+
+  async function submitToken(e: FormEvent) {
+    e.preventDefault()
+    if (!token.trim()) { setError('请输入访问令牌。'); return }
+    setBusy(true); setError('')
+    const previousToken = getApiToken()
+    const previousUser = getDevUser()
+    setDevUser(''); setApiToken(token.trim())
+    try {
+      const me = await api<Me>('/api/me')
+      await finish(me)
+    } catch (err) {
+      setApiToken(previousToken); setDevUser(previousUser)
+      setError(errorMessage(err))
+    } finally { setBusy(false) }
+  }
+
+  async function submitDev(e: FormEvent) {
+    e.preventDefault()
+    const next = devValue.trim()
+    if (!next) { setError('请输入开发身份。'); return }
+    setBusy(true); setError('')
+    const previousUser = getDevUser()
+    setApiToken(''); setDevUser(next)
+    try {
+      const me = await api<Me>('/api/me')
+      await finish(me)
+    } catch (err) {
+      setDevUser(previousUser)
+      setError(errorMessage(err))
+    } finally { setBusy(false) }
+  }
+
+  return (
+    <div className="login-shell">
+      <div className="login-aura" aria-hidden="true" />
+      <LoginStory />
+      <section className="login-card">
+        <p className="login-kicker">进入工作台</p>
+        <h2>欢迎回来</h2>
+        <div className="login-methods" role="tablist" aria-label="登录方式">
+          {([
+            ['password', '账号密码'],
+            ['token', '访问令牌'],
+            ['dev', '开发身份'],
+          ] as [LoginMode, string][]).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={mode === key}
+              className={`login-method${mode === key ? ' active' : ''}`}
+              onClick={() => { setMode(key); setError('') }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {mode === 'password' && (
+          <form onSubmit={submitPassword} className="stack" aria-label="账号密码登录">
+            <label>
+              用户名
+              <input
+                autoFocus
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                placeholder="admin"
+                autoComplete="username"
+              />
+            </label>
+            <label>
+              密码
+              <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="输入密码…" autoComplete="current-password" />
+            </label>
+            {error && <div className="alert error">{error}</div>}
+            <button className="button primary" disabled={busy}>{busy ? '正在登录…' : '登录问渠'}</button>
+            <div className="first-run-hint">
+              <strong>首次启动</strong>
+              <span>默认管理员 <code>admin</code>，初始密码 <code>admin</code>。首次登录后必须先修改密码。</span>
+            </div>
+          </form>
+        )}
+        {mode === 'token' && (
+          <form onSubmit={submitToken} className="stack" aria-label="访问令牌登录">
+            <label>
+              个人访问令牌
+              <input type="password" value={token} onChange={(e) => setToken(e.target.value)} placeholder="kb_..." autoComplete="off" />
+            </label>
+            {error && <div className="alert error">{error}</div>}
+            <button className="button primary" disabled={busy}>{busy ? '正在验证…' : '使用令牌登录'}</button>
+            <p className="login-hint">访问令牌可在已登录环境的 <code>/account</code> 创建。它仍然是 API / MCP 的主要凭据。</p>
+          </form>
+        )}
+        {mode === 'dev' && (
+          <form onSubmit={submitDev} className="stack" aria-label="开发身份登录">
+            <label>
+              开发身份（用户 ID）
+              <input value={devValue} onChange={(e) => setDevValue(e.target.value)} placeholder="例如 alice" autoComplete="username" />
+            </label>
+            {error && <div className="alert error">{error}</div>}
+            <button className="button primary" disabled={busy}>{busy ? '正在验证…' : '使用开发身份'}</button>
+            <p className="login-hint">仅当服务以 <code>KB_DEV_AUTH=1</code> 启动时可用。不要把这个方式暴露到不受信任网络。</p>
+          </form>
+        )}
+      </section>
+    </div>
+  )
+}
+
+function ChangePasswordPage({ user, onDone, onSignOut }: {
+  user: string
+  onDone: () => void
+  onSignOut: () => void
+}) {
+  const [currentPassword, setCurrentPassword] = useState('')
+  const [newPassword, setNewPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   async function submit(e: FormEvent) {
     e.preventDefault()
-    const next = value.trim()
-    if (!next && !token.trim()) {
-      setError('请输入开发身份或访问令牌。')
-      return
-    }
-    setBusy(true)
-    setError('')
+    if (newPassword.length < 8) { setError('新密码至少需要 8 个字符。'); return }
+    if (newPassword !== confirmPassword) { setError('两次输入的新密码不一致。'); return }
+    setBusy(true); setError('')
     try {
-      if (token.trim()) {
-        const previousToken = getApiToken()
-        const previousUser = getDevUser()
-        setDevUser('')
-        setApiToken(token.trim())
-        try {
-          const me = await api<Me>('/api/me')
-          setDevUser(me.id)
-          onLogin(me.id)
-        } catch (err) {
-          setApiToken(previousToken)
-          setDevUser(previousUser)
-          throw err
-        }
-      } else {
-        const previous = getDevUser()
-        setApiToken('')
-        setDevUser(next)
-        try {
-          const me = await api<Me>('/api/me')
-          onLogin(me.id)
-        } catch (err) {
-          setDevUser(previous)
-          throw err
-        }
-      }
+      await api('/api/auth/change-password', {
+        method: 'POST',
+        body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }),
+      })
+      onDone()
     } catch (err) {
       setError(errorMessage(err))
-    } finally {
-      setBusy(false)
-    }
+    } finally { setBusy(false) }
   }
   return (
     <div className="login-shell">
-      <div className="login-card">
-        <img className="brand-mark" src="/askqu-mark.svg" alt="" width={52} height={52} />
-        <p className="eyebrow">ASKQU · 问渠</p>
-        <h1>问渠</h1>
-        <p className="login-quote">“问渠那得清如许？为有源头活水来。”</p>
+      <div className="login-aura" aria-hidden="true" />
+      <LoginStory compact />
+      <section className="login-card">
+        <p className="login-kicker">首次登录 · 安全步骤</p>
+        <h2>先给管理员换把钥匙</h2>
         <p className="muted">
-          一个可检索、可追溯、权限感知的共享知识底座。你可以使用个人访问令牌，或在本地开发模式使用开发身份。
+          账号 <code>{user}</code> 仍在使用初始密码。设置新密码后才能进入 AskQu 工作台。
         </p>
-        <form onSubmit={submit} className="stack">
+        <form onSubmit={submit} className="stack" aria-label="修改初始密码">
           <label>
-            开发身份（用户 ID）
-            <input
-              autoFocus
-              value={value}
-              onChange={(e) => setValue(e.target.value)}
-              placeholder="例如 alice"
-              autoComplete="username"
-            />
+            当前密码
+            <input type="password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} placeholder="初始密码" autoComplete="current-password" autoFocus />
           </label>
           <label>
-            访问令牌（可选，优先于开发身份）
-            <input
-              type="password"
-              value={token}
-              onChange={(e) => setToken(e.target.value)}
-              placeholder="kb_..."
-              autoComplete="off"
-            />
+            新密码（至少 8 个字符）
+            <input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder="设置一个只有你知道的密码…" autoComplete="new-password" />
+          </label>
+          <label>
+            确认新密码
+            <input type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="再次输入新密码…" autoComplete="new-password" />
           </label>
           {error && <div className="alert error">{error}</div>}
-          <button className="button primary" disabled={busy}>
-            {busy ? '正在验证…' : '进入问渠'}
-          </button>
+          <button className="button primary" disabled={busy}>{busy ? '正在更新…' : '保存新密码并继续'}</button>
+          <button type="button" className="button ghost" onClick={onSignOut}>退出登录</button>
         </form>
-        <p className="login-hint">
-          开发身份仅当服务以 <code>KB_DEV_AUTH=1</code> 启动时可用。访问令牌可在已登录环境的
-          <code>/api/tokens</code> 创建。
-        </p>
-      </div>
+      </section>
     </div>
   )
 }
@@ -204,7 +380,7 @@ function NavIcon({ kind }: { kind: 'search' | 'docs' | 'new' | 'account' | 'admi
   )
 }
 
-function Layout() {
+function Layout({ theme, setTheme }: { theme: Theme; setTheme: (theme: Theme) => void }) {
   const { user, signOut } = useIdentity()
   const [me, setMe] = useState<Me | null>(null)
   useEffect(() => {
@@ -251,6 +427,14 @@ function Layout() {
             <div><strong>{user}</strong><span>当前身份</span></div>
           </div>
           <button className="sidebar-switch" onClick={signOut}>切换身份</button>
+          <button
+            className="theme-toggle"
+            type="button"
+            onClick={() => setTheme(theme === 'night' ? 'day' : 'night')}
+            aria-label="切换界面主题"
+          >
+            {theme === 'night' ? '晨光主题' : '夜涌主题'}
+          </button>
         </div>
       </aside>
       <div className="app-main">

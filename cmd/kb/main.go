@@ -92,6 +92,9 @@ func main() {
 		logger.Error("bootstrap knowledge base", "err", err)
 		os.Exit(1)
 	}
+	if boot.DefaultAdminInitialized {
+		logger.Info("default admin initialized; username=admin password=admin; change it after first login")
+	}
 	devAuth := envBool("KB_DEV_AUTH")
 	if devAuth {
 		logger.Warn("KB_DEV_AUTH is enabled: X-KB-Dev-User header identity is trusted for development only")

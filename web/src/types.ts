@@ -3,6 +3,7 @@ export interface Me {
   email: string
   group_ids: string[]
   is_admin: boolean
+  must_change_password?: boolean
 }
 
 export interface KBGroup {

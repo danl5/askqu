@@ -37,6 +37,9 @@ func TestPersonalTokenAuthFlow(t *testing.T) {
 	if err := st.Migrate(ctx, "0003_api_tokens.sql"); err != nil {
 		t.Fatal(err)
 	}
+	if err := st.Migrate(ctx, "0004_password_auth.sql"); err != nil {
+		t.Fatal(err)
+	}
 	boot, err := st.Bootstrap(ctx)
 	if err != nil {
 		t.Fatal(err)

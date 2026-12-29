@@ -53,6 +53,8 @@ func NewServer(st *store.Store, boot store.BootstrapInfo, devAuth bool, logger *
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", s.handleHealth)
+	mux.HandleFunc("POST /api/auth/login", s.handlePasswordLogin)
+	mux.HandleFunc("POST /api/auth/change-password", s.withAuth(s.handleChangePassword))
 	mux.HandleFunc("GET /api/me", s.withAuth(s.handleMe))
 	mux.HandleFunc("GET /api/docs", s.withAuth(s.handleListDocs))
 	mux.HandleFunc("POST /api/docs", s.withAuth(s.handleCreateNative))
@@ -143,8 +145,16 @@ func (s *Server) withAuth(next func(http.ResponseWriter, *http.Request, domain.P
 			}
 			return
 		}
+		if p.MustChangePassword && !passwordChangeAllowed(r.URL.Path) {
+			writeError(w, http.StatusForbidden, "password_change_required", "change the initial password before continuing")
+			return
+		}
 		next(w, r, p)
 	}
+}
+
+func passwordChangeAllowed(path string) bool {
+	return path == "/api/me" || path == "/api/auth/change-password"
 }
 
 // principal resolves the caller. In development the header value is the user
@@ -204,6 +214,7 @@ func (s *Server) handleMe(w http.ResponseWriter, _ *http.Request, p domain.Princ
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"id": string(p.ID), "email": p.Email, "group_ids": groups, "is_admin": p.IsAdmin,
+		"must_change_password": p.MustChangePassword,
 	})
 }
 

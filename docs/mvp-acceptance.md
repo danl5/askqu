@@ -13,15 +13,15 @@
 | 精确 + 模糊混合检索 | 已实现并在真实 pgvector 上验证 | 词法 + dense + RRF；真实 BGE-M3：词面无重合查询 lexical-only hit=0，hybrid hit=1 top-1（1024 维、HNSW） |
 | 文档级 ACL | 已实现 | 源 ACL ∩ KB policy；restricted 替换默认；fail-closed；admin superuser；直读、列表、搜索、outline 都用同一授权逻辑 |
 | Owner 治理 | 已实现 | 默认 owner=创建者 team；owner 转移；deprecated/reactivate/superseded 生命周期；审计 |
-| 用户级认证 | 已实现（pilot） | per-user opaque token（hash 存储、过期、撤销）；REST/MCP Bearer；UI 令牌登录；401 验证 |
+| 用户级认证 | 已实现（pilot） | 用户名密码登录：默认 `admin/admin`、bcrypt 哈希、首登强制改密（弱密码/旧密码验证 + 403 门禁）；per-user opaque token（hash 存储、过期、撤销）；REST/MCP Bearer；401 验证 |
 | MCP 接入 | 已实现 | 官方 Go SDK：Streamable HTTP `/mcp`，`kb_search / kb_outline / kb_read / kb_list`；dev 身份和 Bearer 都验证 |
-| Web UI | 已实现 | 搜索、文档列表/详情、新建/编辑、发布、可见性、owner/lifecycle、登录；Vite build 通过，内嵌 Go 服务 |
+| Web UI | 已实现 | 夜涌/晨光双主题、登录页、强制改密页、搜索、文档列表/详情、新建/编辑、发布、可见性、owner/lifecycle；管理台四个可点击标签；Vite build 通过，内嵌 Go 服务 |
 | 评测 harness | 已实现，并有固定 baseline | 51-case fixture（16 docs/45 chunks，稳定 doc UUID）；hybrid Hit@10=1.0、Recall=1.0、MRR=.972、section hit=41/41、leak=0、expected-empty=10/10；lexical-only ablation=Hit .927；见 `eval/BASELINE.md` |
 | Glean 基础兜底 | 已实现（mock 验证） | 0 本地结果触发；用户邮箱 `X-Glean-ActAs`；结果不写本地索引；Glean 失败不影响本地搜索 |
 | 本地 embedding | 已实现 | `tools/embed_server.py` BAAI/bge-m3；`HTTPEmbedder`；pgvector HNSW 实际读写验证 |
 | Embedding provider 可切换 | 已实现 | 本地 BGE-M3 / OpenAI-compatible external API；`cmd/kbreindex` 全量或单篇重建；改模型切换流程已验证 |
-| 管理闭环 / 生命周期 | 已实现 | `/admin`、`/account`；用户/组/Token；最后一个 admin 409 保护；原生文档删除（导入文档由源治理）；来源状态/立即同步/重建索引 |
-| 标签与搜索过滤 | 已实现 | tags 来自 frontmatter → `default_tags` → 空；UI/API 可编辑；搜索按 doc_type/domain/audience/applies_to/tag 收窄 |
+| 管理闭环 / 生命周期 | 已实现 | `/admin` 概览/用户/组/来源标签、`/account`；用户/组/Token；最后一个 admin 409 保护；原生文档删除（导入文档由源治理）；来源状态/立即同步/重建索引 |
+| 标签与搜索过滤 | 已实现 | tags 来自 frontmatter → `default_tags`/`path_tag_rules` → 内置路径目录 + 标题关键词；UI/API 可编辑；搜索按 doc_type/domain/audience/applies_to/tag 收窄 |
 
 ## 验证命令
 
