@@ -30,6 +30,7 @@ import type {
   KBGroup,
   Me,
   SearchResponse,
+  SummaryJob,
 } from './types'
 
 const docTypeOptions = ['note', 'howto', 'runbook', 'reference', 'faq', 'adr', 'postmortem']
@@ -48,6 +49,13 @@ const statusMeta: Record<string, { label: string; tone: string }> = {
   deprecated: { label: '已过期', tone: 'amber' },
   superseded: { label: '已被替代', tone: 'amber' },
   source_deleted: { label: '源已删除', tone: 'red' },
+}
+const summaryStatusMeta: Record<string, { label: string; tone: string }> = {
+  running: { label: '进行中', tone: 'blue' },
+  succeeded: { label: '已完成', tone: 'green' },
+  partial: { label: '部分成功', tone: 'amber' },
+  failed: { label: '失败', tone: 'red' },
+  cancelled: { label: '已取消', tone: 'slate' },
 }
 
 type Identity = { user: string; signOut: () => void }
@@ -696,6 +704,7 @@ function SearchPage() {
                       </Badge>
                     ))}
                     <span>更新于 {formatDate(r.document.updated_at)}</span>
+                    {r.document.summary_source === 'llm' && <Badge tone="light">AI 摘要</Badge>}
                     {r.match_reason && <span>命中：{matchLabel(r.match_reason)}</span>}
                   </div>
                   {r.document.summary && <p className="result-summary">{r.document.summary}</p>}
@@ -954,6 +963,11 @@ function DocDetailPage() {
           </div>
           <h1>{doc.title}</h1>
           {doc.summary && <p className="detail-summary">{doc.summary}</p>}
+          {doc.summary_source === 'llm' && (
+            <p className="summary-origin">
+              AI 生成摘要 · {doc.summary_model || 'LLM'}{doc.summary_generated_at ? ` · ${formatDate(doc.summary_generated_at)}` : ''}
+            </p>
+          )}
         </div>
         <div className="detail-actions">
           {doc.can_manage && doc.status === 'draft' && (
@@ -1562,12 +1576,13 @@ function AccountPage() {
 function AdminPage() {
   const [adminParams, setAdminParams] = useSearchParams()
   const tabParam = adminParams.get('tab') ?? 'overview'
-  const activeTab = ['overview', 'users', 'groups', 'sources'].includes(tabParam) ? tabParam : 'overview'
+  const activeTab = ['overview', 'users', 'groups', 'sources', 'summaries'].includes(tabParam) ? tabParam : 'overview'
   const adminTabs = [
     { key: 'overview', label: '概览' },
     { key: 'users', label: '用户' },
     { key: 'groups', label: '组与成员' },
     { key: 'sources', label: 'GitHub 来源' },
+    { key: 'summaries', label: '摘要' },
   ]
   const [users, setUsers] = useState<AdminUser[]>([])
   const [groups, setGroups] = useState<AdminGroup[]>([])
@@ -1586,20 +1601,38 @@ function AdminPage() {
   const [newGroup, setNewGroup] = useState({ name: '', description: '' })
   const [busy, setBusy] = useState(false)
   const sourceDocuments = sources.reduce((sum, source) => sum + source.documents, 0)
+  const [summaryConfigured, setSummaryConfigured] = useState(false)
+  const [summaryModel, setSummaryModel] = useState('')
+  const [summaryJobs, setSummaryJobs] = useState<SummaryJob[]>([])
+  const [summarySourceId, setSummarySourceId] = useState('')
+  const [summaryDomain, setSummaryDomain] = useState('')
+  const [summaryBusy, setSummaryBusy] = useState(false)
 
   async function load() {
     try {
-      const [u, g, s] = await Promise.all([
+      const [u, g, s, sm] = await Promise.all([
         api<{ users: AdminUser[] }>('/api/admin/users'),
         api<{ groups: AdminGroup[] }>('/api/admin/groups'),
         api<{ sources: GitHubSourceStatus[]; can_sync: boolean; token_configured: boolean }>('/api/admin/sources'),
+        api<{ configured: boolean; model: string; jobs: SummaryJob[] }>('/api/admin/summaries'),
       ])
       setUsers(u.users ?? []); setGroups(g.groups ?? [])
       setSources(s.sources ?? []); setCanSync(Boolean(s.can_sync))
       setTokenConfigured(Boolean(s.token_configured))
+      setSummaryConfigured(Boolean(sm.configured)); setSummaryModel(sm.model ?? '')
+      setSummaryJobs(sm.jobs ?? [])
     } catch (err) { setError(errorMessage(err)) }
   }
   useEffect(() => { void load() }, [])
+  useEffect(() => {
+    if (!summaryJobs.some((job) => job.status === 'running')) return
+    const timer = window.setInterval(() => {
+      api<{ jobs: SummaryJob[] }>('/api/admin/summaries')
+        .then((res) => setSummaryJobs(res.jobs ?? []))
+        .catch(() => {})
+    }, 2000)
+    return () => window.clearInterval(timer)
+  }, [summaryJobs])
 
   async function createUser() {
     setBusy(true); setError(''); setNote('')
@@ -1722,6 +1755,36 @@ function AdminPage() {
       }
     } catch (err) { setError(errorMessage(err)); setNote('') } finally { setBusy(false) }
   }
+  async function loadSummaries() {
+    const res = await api<{ jobs: SummaryJob[] }>('/api/admin/summaries')
+    setSummaryJobs(res.jobs ?? [])
+  }
+  async function startSummaryJob() {
+    setSummaryBusy(true); setError(''); setNote('')
+    try {
+      const res = await api<{ job: SummaryJob }>('/api/admin/summaries/jobs', {
+        method: 'POST',
+        body: JSON.stringify({ source_id: summarySourceId, domain: summaryDomain.trim() }),
+      })
+      setNote(res.job.total > 0 ? `已提交 ${res.job.total} 篇文档的摘要任务` : '没有需要补摘要的文档')
+      await loadSummaries()
+    } catch (err) { setError(errorMessage(err)) } finally { setSummaryBusy(false) }
+  }
+  async function cancelSummaryJob(id: string) {
+    if (!window.confirm('取消这个摘要任务？已完成的摘要不会回滚。')) return
+    setSummaryBusy(true); setError(''); setNote('')
+    try {
+      await api(`/api/admin/summaries/jobs/${id}/cancel`, { method: 'POST' })
+      setNote('摘要任务已取消'); await loadSummaries()
+    } catch (err) { setError(errorMessage(err)) } finally { setSummaryBusy(false) }
+  }
+  async function retrySummaryJob(id: string) {
+    setSummaryBusy(true); setError(''); setNote('')
+    try {
+      await api(`/api/admin/summaries/jobs/${id}/retry-failed`, { method: 'POST' })
+      setNote('失败项已重新入队'); await loadSummaries()
+    } catch (err) { setError(errorMessage(err)) } finally { setSummaryBusy(false) }
+  }
   return (
     <div className="page admin-page">
       <div className="page-heading admin-heading"><div>
@@ -1800,6 +1863,9 @@ function AdminPage() {
                 </button>
                 <button type="button" className="overview-link" onClick={() => setAdminParams({ tab: 'sources' })}>
                   <strong>来源与索引</strong><span>配置 GitHub 导入并立即同步</span>
+                </button>
+                <button type="button" className="overview-link" onClick={() => setAdminParams({ tab: 'summaries' })}>
+                  <strong>批量摘要</strong><span>为缺失摘要的文档异步生成 summary</span>
                 </button>
               </div>
             </section>
@@ -1948,6 +2014,79 @@ function AdminPage() {
           ))}
         </select>
       </section>)}
+      </>)}
+
+      {activeTab === 'summaries' && (<>
+      <section className="card">
+        <h3>批量生成摘要</h3>
+        <p className="muted small">
+          只选择 summary 去除空白后为空的文档；已有摘要和人工摘要不会被覆盖。生成结果标记为 LLM 来源，人工编辑后会转为人工来源。
+        </p>
+        {!summaryConfigured && (
+          <div className="notice subtle">
+            摘要模型尚未配置。启动服务时设置 <code>KB_SUMMARY_LLM_BASE_URL</code> 与 <code>KB_SUMMARY_LLM_MODEL</code> 后重启。
+          </div>
+        )}
+        <div className="form-grid">
+          <label>
+            来源范围（可选）
+            <select value={summarySourceId} onChange={(e) => setSummarySourceId(e.target.value)}>
+              <option value="">全部来源</option>
+              {sources.map((s) => <option key={s.id} value={s.id}>{s.display_name}</option>)}
+            </select>
+          </label>
+          <label>
+            Domain（可选）
+            <input value={summaryDomain} onChange={(e) => setSummaryDomain(e.target.value)} placeholder="例如 luobu-compute" />
+          </label>
+        </div>
+        <div className="form-actions">
+          <button className="button primary small" disabled={summaryBusy || !summaryConfigured} onClick={() => void startSummaryJob()}>
+            {summaryBusy ? '处理中…' : '开始批量生成摘要'}
+          </button>
+          <span className="muted small">模型：{summaryModel || '未配置'} · 异步执行，页面会自动刷新进度</span>
+        </div>
+      </section>
+
+      <section className="card">
+        <h3>最近摘要任务</h3>
+        {summaryJobs.length === 0 && <p className="muted small">还没有摘要任务。点击上方按钮为缺失摘要的文档批量生成。</p>}
+        {summaryJobs.map((job) => {
+          const meta = summaryStatusMeta[job.status] ?? { label: job.status, tone: 'slate' }
+          const done = job.succeeded + job.failed + job.skipped
+          const pct = job.total > 0 ? Math.round(done / job.total * 100) : 0
+          return (
+            <div className="summary-job" key={job.id}>
+              <div className="summary-job-head">
+                <strong className="mono">{job.id.slice(0, 8)}</strong>
+                <Badge tone={meta.tone}>{meta.label}</Badge>
+                <span className="muted small">{formatDate(job.created_at)} · {job.model || '—'}</span>
+                {job.status === 'running' && (
+                  <button className="button ghost small" disabled={summaryBusy} onClick={() => void cancelSummaryJob(job.id)}>取消</button>
+                )}
+                {(job.status === 'partial' || job.status === 'failed') && job.failed > 0 && (
+                  <button className="button secondary small" disabled={summaryBusy} onClick={() => void retrySummaryJob(job.id)}>重试失败项</button>
+                )}
+              </div>
+              <div className="progress" aria-label={`任务进度 ${pct}%`}><span style={{ width: `${pct}%` }} /></div>
+              <div className="summary-counts">
+                <span>总计 <strong>{job.total}</strong></span>
+                <span>排队 <strong>{job.queued}</strong></span>
+                <span>处理中 <strong>{job.running}</strong></span>
+                <span>成功 <strong>{job.succeeded}</strong></span>
+                <span>失败 <strong>{job.failed}</strong></span>
+                <span>跳过 <strong>{job.skipped}</strong></span>
+              </div>
+              {job.last_error && <div className="alert error">{job.last_error}</div>}
+              {job.errors?.map((e) => (
+                <div className="summary-error" key={e.doc_id}>
+                  <strong>{e.title}</strong>: {e.error}（{e.attempts} 次）
+                </div>
+              ))}
+            </div>
+          )
+        })}
+      </section>
       </>)}
     </div>
   )

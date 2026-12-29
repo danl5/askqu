@@ -47,6 +47,7 @@ import (
 	"teamkb/internal/mcpserver"
 	"teamkb/internal/retrieval"
 	"teamkb/internal/store"
+	"teamkb/internal/summarizer"
 )
 
 func envBool(name string) bool {
@@ -125,6 +126,21 @@ func main() {
 		os.Exit(2)
 	}
 	api.Retrieval = &retrieval.Service{Store: st, Embedder: emb, DenseMinScore: denseMinScore, LexicalMinScore: lexicalMinScore}
+	summaryCfg, err := summarizer.FromEnv()
+	if err != nil {
+		logger.Error("summary configuration", "err", err)
+		os.Exit(2)
+	}
+	if summaryCfg.Enabled() {
+		api.SummaryConfigured = true
+		api.SummaryModel = summaryCfg.Model
+		api.SummaryPromptVersion = summaryCfg.PromptVersion
+		go summarizer.NewWorker(st, api.Indexer, summaryCfg, logger).Run(ctx)
+		logger.Info("summary worker configured", "model", summaryCfg.Model,
+			"base_url", summaryCfg.BaseURL, "concurrency", summaryCfg.Concurrency)
+	} else {
+		logger.Info("summary generation disabled (set KB_SUMMARY_LLM_BASE_URL and KB_SUMMARY_LLM_MODEL)")
+	}
 	if gbase, gtoken := os.Getenv("KB_GLEAN_API_BASE"), os.Getenv("KB_GLEAN_TOKEN"); gbase != "" && gtoken != "" {
 		api.Retrieval.Glean = &glean.Client{
 			BaseURL: gbase, Token: gtoken, GlobalToken: os.Getenv("KB_GLEAN_GLOBAL_TOKEN") != "0",

@@ -79,9 +79,10 @@ func (s *Store) CreateNativeDocument(ctx context.Context, in CreateNativeInput) 
 		insert into documents
 		  (id, space_id, source_connection_id, external_id, source_url, source_version,
 		   title, summary, doc_type, domain, audience, applies_to,
-		   owner_type, owner_id, creator_id, status, acl_mode, freshness_policy, content_hash)
+		   owner_type, owner_id, creator_id, status, acl_mode, freshness_policy, content_hash, summary_source)
 		values ($1::uuid, $2::uuid, $3::uuid, $1, $4, '1', $5, $6, $7, $8, $9, $10,
-		        $11, $12, $13, 'draft', 'inherit', 'evergreen', $14)`,
+		        $11, $12, $13, 'draft', 'inherit', 'evergreen', $14,
+		        case when btrim($6) <> '' then 'human' else null end)`,
 		id, in.SpaceID, in.SourceConnectionID, "/kb/docs/"+id, in.Title, in.Summary, in.DocType,
 		nonNilStrings(in.Domain), nonNilStrings(in.Audience), nonNilStrings(in.AppliesTo),
 		in.OwnerType, in.OwnerID, in.Creator, hash)

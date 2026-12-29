@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 
 	"teamkb/internal/chunker"
 	"teamkb/internal/embedding"
@@ -37,7 +38,11 @@ func (ix *Indexer) IndexDocument(ctx context.Context, docID string) error {
 	if err != nil {
 		return fmt.Errorf("latest version: %w", err)
 	}
-	chunks := chunker.Split(rec.Title, rec.Summary, ver.ContentMarkdown)
+	chunkSummary := rec.Summary
+	if rec.SummarySource == "llm" {
+		chunkSummary = ""
+	}
+	chunks := chunker.SplitWithSummary(rec.Title, chunkSummary, ver.ContentMarkdown)
 
 	var embs [][]float32
 	model := ""
@@ -112,5 +117,66 @@ func (ix *Indexer) IndexDocument(ctx context.Context, docID string) error {
 	if err := tx.Commit(ctx); err != nil {
 		return err
 	}
+	if err := ix.IndexSummary(ctx, docID); err != nil {
+		return fmt.Errorf("index summary: %w", err)
+	}
 	return nil
+}
+
+// IndexSummary maintains the independent document-level L0 summary record.
+// LLM-generated summaries are never injected into chunk SearchText; author /
+// human summary text may still be kept there for prior-vector compatibility.
+func (ix *Indexer) IndexSummary(ctx context.Context, docID string) error {
+	rec, err := ix.Store.GetDocument(ctx, docID)
+	if err != nil {
+		return err
+	}
+	if strings.TrimSpace(rec.Summary) == "" {
+		_, err := ix.Store.Pool.Exec(ctx, `delete from document_summary_index where doc_id=$1::uuid`, docID)
+		return err
+	}
+	ver, err := ix.Store.LatestVersion(ctx, docID)
+	if err != nil {
+		return err
+	}
+	searchText := store.SummarySearchText(rec.Title, rec.Summary)
+	inputHash := rec.SummaryInputHash
+	if inputHash == "" {
+		inputHash = store.SummaryInputHash(rec.Title, ver.ContentMarkdown)
+	}
+	var vec []float32
+	embeddingModel := ""
+	if ix.Embedder != nil {
+		vecs, err := ix.Embedder.Embed(ctx, []string{searchText})
+		if err != nil {
+			return fmt.Errorf("embed summary: %w", err)
+		}
+		if len(vecs) != 1 || len(vecs[0]) != ix.Embedder.Dimension() {
+			return fmt.Errorf("embedder returned invalid summary vector")
+		}
+		vec = vecs[0]
+		embeddingModel = ix.Embedder.Model()
+	}
+	if len(vec) > 0 {
+		_, err = ix.Store.Pool.Exec(ctx, `
+			insert into document_summary_index
+			  (doc_id, search_text, summary_text, source_hash, embedding, embedding_model, updated_at)
+			values ($1::uuid, $2, $3, $4, $5::vector, $6, now())
+			on conflict (doc_id) do update
+			  set search_text=excluded.search_text, summary_text=excluded.summary_text,
+			      source_hash=excluded.source_hash, embedding=excluded.embedding,
+			      embedding_model=excluded.embedding_model, updated_at=now()`,
+			docID, searchText, rec.Summary, inputHash, store.VectorLiteral(vec), embeddingModel)
+		return err
+	}
+	_, err = ix.Store.Pool.Exec(ctx, `
+		insert into document_summary_index
+		  (doc_id, search_text, summary_text, source_hash, embedding_model, updated_at)
+		values ($1::uuid, $2, $3, $4, '', now())
+		on conflict (doc_id) do update
+		  set search_text=excluded.search_text, summary_text=excluded.summary_text,
+		      source_hash=excluded.source_hash, embedding=null,
+		      embedding_model='', updated_at=now()`,
+		docID, searchText, rec.Summary, inputHash)
+	return err
 }

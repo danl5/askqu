@@ -21,11 +21,11 @@ import (
 )
 
 type Service struct {
-	Store         *store.Store
-	Embedder      embedding.Embedder // nil means lexical-only (dev fallback)
-	Glean         *glean.Client      // nil means external fallback is not configured
-	DenseMinScore *float64           // nil = DefaultDenseMinScore; 0 disables
-	LexicalMinScore *float64         // nil/0 = no lexical floor; see LexicalMinScoreFromEnv
+	Store           *store.Store
+	Embedder        embedding.Embedder // nil means lexical-only (dev fallback)
+	Glean           *glean.Client      // nil means external fallback is not configured
+	DenseMinScore   *float64           // nil = DefaultDenseMinScore; 0 disables
+	LexicalMinScore *float64           // nil/0 = no lexical floor; see LexicalMinScoreFromEnv
 
 	cacheMu    sync.Mutex
 	queryCache map[string][]float32
@@ -133,6 +133,33 @@ func (s *Service) Search(ctx context.Context, p domain.Principal, req Request) (
 	}
 	lists := []search.RankedList{{Name: "lexical", IDs: lexIDs}}
 
+	const summaryIDPrefix = "summary:"
+	var summaryLists []search.RankedList
+	if sumLex, serr := s.Store.SearchSummaryLexical(ctx, q, allowed, 40); serr == nil {
+		if s.LexicalMinScore != nil && *s.LexicalMinScore > 0 {
+			floor := *s.LexicalMinScore
+			kept := sumLex[:0]
+			for _, h := range sumLex {
+				if h.Score >= floor {
+					kept = append(kept, h)
+				}
+			}
+			sumLex = kept
+		}
+		if len(sumLex) > 0 {
+			ids := make([]string, 0, len(sumLex))
+			for _, h := range sumLex {
+				id := summaryIDPrefix + h.DocID
+				ids = append(ids, id)
+			}
+			summaryLists = append(summaryLists, search.RankedList{Name: "summary_lexical", IDs: ids})
+		}
+	} else {
+		// The summary index is an auxiliary L0 recall channel. A failure there
+		// must not make the existing lexical/dense search unusable.
+		resp.Degraded = true
+	}
+
 	if s.Embedder != nil {
 		vec, eerr := s.embedQueryCached(ctx, q)
 		if eerr == nil && len(vec) == s.Embedder.Dimension() {
@@ -159,6 +186,23 @@ func (s *Service) Search(ctx context.Context, p domain.Principal, req Request) (
 					lists = append(lists, search.RankedList{Name: "dense", IDs: denseIDs})
 				}
 			}
+			if sumDense, serr := s.Store.SearchSummaryDense(ctx, vec, s.Embedder.Model(), allowed, 40); serr == nil {
+				floor := DefaultDenseMinScore
+				if s.DenseMinScore != nil {
+					floor = *s.DenseMinScore
+				}
+				ids := make([]string, 0, len(sumDense))
+				for _, h := range sumDense {
+					if floor > 0 && h.Score < floor {
+						continue
+					}
+					id := summaryIDPrefix + h.DocID
+					ids = append(ids, id)
+				}
+				if len(ids) > 0 {
+					summaryLists = append(summaryLists, search.RankedList{Name: "summary_dense", IDs: ids})
+				}
+			}
 		} else if eerr != nil {
 			resp.Degraded = true
 		}
@@ -166,8 +210,33 @@ func (s *Service) Search(ctx context.Context, p domain.Principal, req Request) (
 		resp.Degraded = true // dense disabled: lexical-only result is explicit
 	}
 
+	if len(summaryLists) > 0 {
+		fusedSummary := search.RRF(summaryLists, 60)
+		ids := make([]string, 0, 40)
+		for _, h := range fusedSummary {
+			if len(ids) >= 40 {
+				break
+			}
+			if !strings.HasPrefix(h.ID, summaryIDPrefix) {
+				continue
+			}
+			chunkToDoc[h.ID] = strings.TrimPrefix(h.ID, summaryIDPrefix)
+			ids = append(ids, h.ID)
+		}
+		if len(ids) > 0 {
+			lists = append(lists, search.RankedList{Name: "summary", IDs: ids})
+			resp.Channels = append(resp.Channels, "summary")
+		}
+	}
+
 	fused := search.RRF(lists, 60)
-	groups := search.GroupByDocument(fused, chunkToDoc, 2)
+	// Summary synthetic IDs share a document with chunk hits but are not
+	// section records; keep a little room for both in the group.
+	groupLimit := 2
+	if len(summaryLists) > 0 {
+		groupLimit = 3
+	}
+	groups := search.GroupByDocument(fused, chunkToDoc, groupLimit)
 
 	exactTerms := search.ExtractExactTerms(q)
 	for _, g := range groups {
@@ -189,6 +258,9 @@ func (s *Service) Search(ctx context.Context, p domain.Principal, req Request) (
 		res := Result{Document: rec, RRFScore: g.TopScore}
 		var reasons []string
 		for _, chunkID := range g.ChunkIDs {
+			if strings.HasPrefix(chunkID, summaryIDPrefix) {
+				continue
+			}
 			h := hitByChunk[chunkID]
 			f, _ := fusedByID(fused, chunkID)
 			_, hasLex := f.Ranks["lexical"]
@@ -215,6 +287,9 @@ func (s *Service) Search(ctx context.Context, p domain.Principal, req Request) (
 				Anchor: h.Anchor, HeadingPath: h.HeadingPath, Snippet: h.Snippet, MatchReason: reason,
 			})
 			reasons = append(reasons, reason)
+		}
+		if len(res.Sections) > 2 {
+			res.Sections = res.Sections[:2]
 		}
 		res.MatchReason = mergeReasons(reasons)
 		resp.Results = append(resp.Results, res)

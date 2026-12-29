@@ -14,36 +14,43 @@ import (
 // DocumentRecord is the read model for a document row. Permissions are
 // deliberately not embedded here; call GetDocumentAccess for authorization.
 type DocumentRecord struct {
-	ID                 string    `json:"id"`
-	SpaceID            string    `json:"space_id"`
-	SourceConnectionID string    `json:"source_connection_id"`
-	ExternalID         string    `json:"external_id"`
-	SourceURL          string    `json:"source_url"`
-	SourceVersion      string    `json:"source_version"`
-	SourceUpdatedAt    time.Time `json:"source_updated_at"`
-	Title              string    `json:"title"`
-	Summary            string    `json:"summary"`
-	DocType            string    `json:"doc_type"`
-	Domain             []string  `json:"domain"`
-	Audience           []string  `json:"audience"`
-	AppliesTo          []string  `json:"applies_to"`
-	Tags               []string  `json:"tags"`
-	OwnerType          string    `json:"owner_type"`
-	OwnerID            string    `json:"owner_id"`
-	CreatorID          string    `json:"creator_id"`
-	Status             string    `json:"status"`
-	ACLMode            string    `json:"acl_mode"`
-	FreshnessPolicy    string    `json:"freshness_policy"`
-	ContentHash        string    `json:"content_hash"`
-	IndexedVersion     string    `json:"indexed_version"`
-	UpdatedAt          time.Time `json:"updated_at"`
-	LockVersion        int       `json:"lock_version"`
+	ID                   string     `json:"id"`
+	SpaceID              string     `json:"space_id"`
+	SourceConnectionID   string     `json:"source_connection_id"`
+	ExternalID           string     `json:"external_id"`
+	SourceURL            string     `json:"source_url"`
+	SourceVersion        string     `json:"source_version"`
+	SourceUpdatedAt      time.Time  `json:"source_updated_at"`
+	Title                string     `json:"title"`
+	Summary              string     `json:"summary"`
+	SummarySource        string     `json:"summary_source,omitempty"`
+	SummaryModel         string     `json:"summary_model,omitempty"`
+	SummaryGeneratedAt   *time.Time `json:"summary_generated_at,omitempty"`
+	SummaryInputHash     string     `json:"summary_input_hash,omitempty"`
+	SummaryPromptVersion string     `json:"summary_prompt_version,omitempty"`
+	DocType              string     `json:"doc_type"`
+	Domain               []string   `json:"domain"`
+	Audience             []string   `json:"audience"`
+	AppliesTo            []string   `json:"applies_to"`
+	Tags                 []string   `json:"tags"`
+	OwnerType            string     `json:"owner_type"`
+	OwnerID              string     `json:"owner_id"`
+	CreatorID            string     `json:"creator_id"`
+	Status               string     `json:"status"`
+	ACLMode              string     `json:"acl_mode"`
+	FreshnessPolicy      string     `json:"freshness_policy"`
+	ContentHash          string     `json:"content_hash"`
+	IndexedVersion       string     `json:"indexed_version"`
+	UpdatedAt            time.Time  `json:"updated_at"`
+	LockVersion          int        `json:"lock_version"`
 }
 
 const documentSelect = `
 	select id::text, space_id::text, source_connection_id::text, external_id, source_url,
 	       coalesce(source_version,''), coalesce(source_updated_at, 'epoch'::timestamptz),
-	       title, coalesce(summary,''), doc_type, domain, audience, applies_to,
+	       title, coalesce(summary,''), coalesce(summary_source,''), coalesce(summary_model,''),
+	       summary_generated_at, coalesce(summary_input_hash,''), coalesce(summary_prompt_version,''),
+	       doc_type, domain, audience, applies_to,
 	       owner_type, owner_id, creator_id, status, acl_mode, freshness_policy,
 	       coalesce(content_hash,''), coalesce(indexed_version,''), updated_at, lock_version
 	       , coalesce((select array_agg(t.name order by t.name)
@@ -54,7 +61,9 @@ const documentSelect = `
 func scanDocument(row pgx.Row) (DocumentRecord, error) {
 	var d DocumentRecord
 	err := row.Scan(&d.ID, &d.SpaceID, &d.SourceConnectionID, &d.ExternalID, &d.SourceURL,
-		&d.SourceVersion, &d.SourceUpdatedAt, &d.Title, &d.Summary, &d.DocType,
+		&d.SourceVersion, &d.SourceUpdatedAt, &d.Title, &d.Summary,
+		&d.SummarySource, &d.SummaryModel, &d.SummaryGeneratedAt, &d.SummaryInputHash, &d.SummaryPromptVersion,
+		&d.DocType,
 		&d.Domain, &d.Audience, &d.AppliesTo, &d.OwnerType, &d.OwnerID, &d.CreatorID,
 		&d.Status, &d.ACLMode, &d.FreshnessPolicy, &d.ContentHash, &d.IndexedVersion,
 		&d.UpdatedAt, &d.LockVersion, &d.Tags)

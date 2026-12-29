@@ -83,6 +83,11 @@ export interface DocumentRecord {
   source_updated_at?: string
   title: string
   summary: string
+  summary_source?: 'existing' | 'human' | 'frontmatter' | 'llm' | ''
+  summary_model?: string
+  summary_generated_at?: string
+  summary_input_hash?: string
+  summary_prompt_version?: string
   doc_type: string
   domain: string[]
   audience: string[]
@@ -150,4 +155,23 @@ export interface FallbackInfo {
 
 export interface ApiErrorBody {
   error?: { code?: string; message?: string }
+}
+
+export interface SummaryJob {
+  id: string
+  created_by: string
+  status: 'running' | 'succeeded' | 'partial' | 'failed' | 'cancelled'
+  model: string
+  prompt_version: string
+  total: number
+  queued: number
+  running: number
+  succeeded: number
+  failed: number
+  skipped: number
+  created_at: string
+  started_at?: string
+  finished_at?: string
+  last_error?: string
+  errors?: { doc_id: string; title: string; error: string; attempts: number }[]
 }

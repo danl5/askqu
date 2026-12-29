@@ -179,7 +179,7 @@ func main() {
 		}
 		m.Docs[d.Key] = rec.ID
 		m.Titles[d.Key] = d.Title
-		chunks := chunker.Split(d.Title, d.Summary, d.ContentMarkdown)
+		chunks := chunker.SplitWithSummary(d.Title, d.Summary, d.ContentMarkdown)
 		for _, c := range chunks {
 			m.Anchors[d.Key] = append(m.Anchors[d.Key], c.Anchor)
 		}

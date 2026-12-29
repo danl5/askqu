@@ -156,7 +156,35 @@ docker compose exec kb /kbreindex -doc <uuid>
 
 命令会重新切块并替换 chunks/embeddings（保留文档版本和 ACL）。切换期间旧向量可能暂时无法命中新模型，请在维护窗口执行并验证检索。
 
-## 5. 运行与维护
+## 5. 批量生成摘要
+
+摘要生成默认关闭。先在部署环境配置 OpenAI-compatible chat endpoint，然后重启 kb：
+
+```bash
+KB_SUMMARY_LLM_BASE_URL=http://summary-host:8000/v1
+KB_SUMMARY_LLM_MODEL=Qwen3.5-4B-Q4_K_M
+# 可选：KB_SUMMARY_LLM_API_KEY、KB_SUMMARY_CONCURRENCY=2、KB_SUMMARY_TIMEOUT=90s
+```
+
+推荐 Qwen3.5-4B Q4_K_M + llama.cpp CPU-only，使用非 thinking 模式。16 vCPU / 32GB RAM 起步，embedding 与摘要应是独立服务；摘要 worker 初始并发 1–2，给在线检索留 CPU。配置在管理台 → **摘要** 中应显示模型名；若显示“未配置”，检查 env 是否注入 kb 容器并重启。
+
+管理台 → **摘要** → 选择来源范围（可选）/ domain（可选）→ **开始批量生成摘要**。任务异步运行并自动刷新进度；可取消，失败项可重试。默认只选择 `coalesce(btrim(summary),'')=''` 且非 `source_deleted` 的文档。已有摘要、frontmatter 摘要和 `summary_source='llm'` 的 stale 摘要都不在默认范围；同一文档不能同时处于两个 queued/running 任务项。
+
+来源追踪：LLM 结果写 `summary_source='llm'`、`summary_model`、`summary_generated_at`、`summary_input_hash`、`summary_prompt_version`。人工在编辑页改 summary 后变成 `human`；下一次默认任务不会覆盖。`summary_source='llm'` 但 hash 与当前 title+content 不一致是 stale（不是 missing）。
+
+等价 API：
+
+```text
+GET  /api/admin/summaries
+POST /api/admin/summaries/jobs        {"source_id": "<uuid, 可空>", "domain": "可空"}
+GET  /api/admin/summaries/jobs/{id}
+POST /api/admin/summaries/jobs/{id}/cancel
+POST /api/admin/summaries/jobs/{id}/retry-failed
+```
+
+`POST /jobs` 在模型未配置时返回 `503 summary_disabled`。worker 使用 PostgreSQL `FOR UPDATE SKIP LOCKED`、5 分钟租约、最多 3 次尝试和退避；进程重启会回收过期租约。摘要另建文档级 `document_summary_index`（BGE-M3 1024 维向量 + FTS）；检索响应 `channels` 中出现 `summary` 表示它参与了 RRF。查看设计依据见 [summary-design.md](summary-design.md)。
+
+## 6. 运行与维护
 
 - 日志：`docker compose logs -f kb`；健康检查：`GET /healthz`。
 - `docker compose down` 保留 `pgdata` / `hf_cache`；`down -v` 会清空数据库和模型缓存。

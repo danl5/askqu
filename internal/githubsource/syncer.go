@@ -272,6 +272,12 @@ func (s *Syncer) upsertFile(ctx context.Context, cfg RepoConfig, connID, spaceID
 			"github:"+cfg.Owner+"/"+cfg.Repo); err != nil {
 			return false, false, err
 		}
+		if seed.Summary != "" {
+			if _, err := tx.Exec(ctx, `
+				update documents set summary_source='frontmatter' where id=$1::uuid`, id); err != nil {
+				return false, false, err
+			}
+		}
 		if err := s.setSourceACL(ctx, tx, id, readerGroupID); err != nil {
 			return false, false, err
 		}

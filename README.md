@@ -223,6 +223,26 @@ go run ./cmd/kb
 - 标签 `tags` 来源：frontmatter `tags` → repo 配置 `default_tags` 与匹配的 `path_tag_rules.tags` 的并集 → 内置确定性兜底（有意义的目录段 + 标题关键词）。不会调用 LLM，也不会凭空捏造；第一版没有 `frontmatter`/配置的 repo 也能得到比如 `runbook`、`payment`、`retry` 这样的默认 tags。`path_tag_rules` 示例：`{"prefix":"docs/adr/","tags":["architecture"],"doc_type":"adr"}`。之后以控制面编辑为准。
 - 新建/编辑页面可修改 tags，搜索支持 `doc_type`、`domain`、`tag` 过滤。`domain`、`audience`、`applies_to` 仍是独立元数据，不是 ACL。详见管理员手册。
 
+### 批量生成摘要（可选）
+
+管理台 → **摘要** 可为缺少 summary 的文档手动创建异步任务。默认只选 `coalesce(btrim(summary),'')=''` 的文档，不覆盖已有摘要、人工摘要或 stale 的 LLM 摘要；LLM 生成的摘要会标记 `summary_source='llm'`、模型和输入 hash，人工修改后转为 `human`。任务队列在 PostgreSQL 中（`summary_jobs`/`summary_job_items`），支持进度、取消、失败重试和租约恢复。
+
+摘要服务走 OpenAI-compatible chat completions（默认关闭，配置后启用）。CPU 生产建议 16 vCPU / 32GB RAM 以上，Qwen3.5-4B Q4_K_M + llama.cpp，关闭 thinking。例如：
+
+```bash
+# 将 KB_SUMMARY_LLM_BASE_URL 指向这个服务（通常以 /v1 结尾）
+llama-server -m Qwen3.5-4B-Q4_K_M.gguf --host 0.0.0.0 --port 8000 \
+  --ctx-size 8192 --parallel 2
+```
+
+```bash
+KB_SUMMARY_LLM_BASE_URL=http://127.0.0.1:8000/v1
+KB_SUMMARY_LLM_MODEL=Qwen3.5-4B-Q4_K_M
+KB_SUMMARY_CONCURRENCY=2
+```
+
+不设置 `KB_SUMMARY_LLM_BASE_URL` / `KB_SUMMARY_LLM_MODEL` 时不会启动 worker，管理台会显示“未配置”。其它参数和设计取舍见 [docs/summary-design.md](docs/summary-design.md)。摘要另建文档级 L0 索引（向量 + FTS），`/api/search` 的 `channels` 会出现 `summary`；LLM 摘要不再塞进每个 chunk 的检索文本，已有/frontmatter 摘要保留原有 chunk 上下文以兼容旧索引。
+
 ### MCP 接入
 
 MCP 端点：`http://<kb-host>:8080/mcp`（Streamable HTTP）。

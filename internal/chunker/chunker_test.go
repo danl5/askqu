@@ -7,7 +7,7 @@ import (
 
 func TestSplitHeadingHierarchy(t *testing.T) {
 	md := "# Title\nIntro text\n\n## Setup\nInstall it\n\n### Details\nMore detail\n\n## Usage\nUse it\n"
-	got := Split("My Doc", "my summary", md)
+	got := Split("My Doc", md)
 	if len(got) != 4 {
 		t.Fatalf("got %d chunks, want 4: %+v", len(got), got)
 	}
@@ -21,9 +21,6 @@ func TestSplitHeadingHierarchy(t *testing.T) {
 		if got[i].Ordinal != i {
 			t.Errorf("chunk %d ordinal=%d", i, got[i].Ordinal)
 		}
-		if !strings.Contains(got[i].SearchText, "my summary") {
-			t.Errorf("chunk %d search text missing summary", i)
-		}
 	}
 	if got[0].Anchor != "title" || got[1].Anchor != "setup" || got[2].Anchor != "details" {
 		t.Fatalf("unexpected anchors: %q %q %q", got[0].Anchor, got[1].Anchor, got[2].Anchor)
@@ -32,7 +29,7 @@ func TestSplitHeadingHierarchy(t *testing.T) {
 
 func TestSplitIgnoresHeadingInsideCodeFence(t *testing.T) {
 	md := "# Doc\n\n```sh\n## not a heading\necho hi\n```\n\nAfter code\n"
-	got := Split("Doc", "", md)
+	got := Split("Doc", md)
 	if len(got) != 1 {
 		t.Fatalf("fenced fake heading split document: %+v", got)
 	}
@@ -44,7 +41,7 @@ func TestSplitIgnoresHeadingInsideCodeFence(t *testing.T) {
 func TestSplitLongSection(t *testing.T) {
 	para := strings.Repeat("word ", 220)
 	md := "# Big\n\n" + strings.Join([]string{para, para, para, para}, "\n\n")
-	got := Split("Doc", "", md)
+	got := Split("Doc", md)
 	if len(got) < 2 {
 		t.Fatalf("long section was not split: %d chunks", len(got))
 	}
@@ -59,11 +56,11 @@ func TestSplitLongSection(t *testing.T) {
 }
 
 func TestSplitNoHeadingAndDuplicateSlugs(t *testing.T) {
-	got := Split("My Title", "", "Just text without headings.")
+	got := Split("My Title", "Just text without headings.")
 	if len(got) != 1 || got[0].HeadingPath[0] != "My Title" {
 		t.Fatalf("no-heading doc path wrong: %+v", got)
 	}
-	dup := Split("Doc", "", "# Same\nOne\n\n# Same\nTwo\n")
+	dup := Split("Doc", "# Same\nOne\n\n# Same\nTwo\n")
 	if len(dup) != 2 || dup[0].Anchor == dup[1].Anchor {
 		t.Fatalf("duplicate headings need unique anchors: %+v", dup)
 	}
@@ -71,7 +68,7 @@ func TestSplitNoHeadingAndDuplicateSlugs(t *testing.T) {
 
 func TestSplitStripsFrontmatter(t *testing.T) {
 	md := "---\ntitle: x\ntype: note\n---\n# Real\nBody\n"
-	got := Split("Doc", "", md)
+	got := Split("Doc", md)
 	if len(got) != 1 || strings.Contains(got[0].Body, "type: note") {
 		t.Fatalf("frontmatter leaked into chunk: %+v", got)
 	}

@@ -6,8 +6,8 @@
     "answerable_cases": 41,
     "hit_rate": 1,
     "mean_recall": 1,
-    "mrr": 0.9715447154471545,
-    "ndcg": 0.976677349003708,
+    "mrr": 0.983739837398374,
+    "ndcg": 0.9817384248471173,
     "section_hit_rate": 1,
     "section_checked": 41,
     "leak_count": 0,
@@ -20,8 +20,8 @@
       "answerable_cases": 5,
       "hit_rate": 1,
       "mean_recall": 1,
-      "mrr": 0.9,
-      "ndcg": 0.9087542618304051,
+      "mrr": 1,
+      "ndcg": 0.9502550837463621,
       "section_hit_rate": 1,
       "section_checked": 5,
       "leak_count": 0,
@@ -135,7 +135,8 @@
       "section_checked": true,
       "channels": [
         "lexical",
-        "dense"
+        "dense",
+        "summary"
       ]
     },
     {
@@ -153,7 +154,8 @@
       "section_checked": true,
       "channels": [
         "lexical",
-        "dense"
+        "dense",
+        "summary"
       ]
     },
     {
@@ -175,7 +177,8 @@
       "section_checked": true,
       "channels": [
         "lexical",
-        "dense"
+        "dense",
+        "summary"
       ]
     },
     {
@@ -184,9 +187,9 @@
       "query": "kubectl rollout undo deployment/worker",
       "returned_doc_ids": [
         "6a355236-9d1f-edc8-0b8a-444b5ae324ca",
+        "e9d789f0-2740-7c40-daeb-3b40f16ccf86",
         "fc0c6096-78c1-db8a-c317-550fadb687d6",
         "41cdb0a5-c8d0-fac3-7f36-72a78df39838",
-        "e9d789f0-2740-7c40-daeb-3b40f16ccf86",
         "d09a594c-ddfe-a2c9-b4b0-ed50e392eef7"
       ],
       "hit": true,
@@ -197,7 +200,8 @@
       "section_checked": true,
       "channels": [
         "lexical",
-        "dense"
+        "dense",
+        "summary"
       ]
     },
     {
@@ -206,8 +210,8 @@
       "query": "MAX_RETRIES",
       "returned_doc_ids": [
         "e9d789f0-2740-7c40-daeb-3b40f16ccf86",
-        "a0b86229-6814-d96f-1c81-2171fc70a65c",
-        "1493a37a-f35a-5e64-ce97-a8df58365602"
+        "1493a37a-f35a-5e64-ce97-a8df58365602",
+        "a0b86229-6814-d96f-1c81-2171fc70a65c"
       ],
       "hit": true,
       "recall": 1,
@@ -217,7 +221,8 @@
       "section_checked": true,
       "channels": [
         "lexical",
-        "dense"
+        "dense",
+        "summary"
       ]
     },
     {
@@ -235,7 +240,8 @@
       "section_checked": true,
       "channels": [
         "lexical",
-        "dense"
+        "dense",
+        "summary"
       ]
     },
     {
@@ -254,7 +260,8 @@
       "section_checked": true,
       "channels": [
         "lexical",
-        "dense"
+        "dense",
+        "summary"
       ]
     },
     {
@@ -265,8 +272,8 @@
         "6a355236-9d1f-edc8-0b8a-444b5ae324ca",
         "fc0c6096-78c1-db8a-c317-550fadb687d6",
         "41cdb0a5-c8d0-fac3-7f36-72a78df39838",
-        "e9d789f0-2740-7c40-daeb-3b40f16ccf86",
-        "d09a594c-ddfe-a2c9-b4b0-ed50e392eef7"
+        "d09a594c-ddfe-a2c9-b4b0-ed50e392eef7",
+        "e9d789f0-2740-7c40-daeb-3b40f16ccf86"
       ],
       "hit": true,
       "recall": 1,
@@ -276,7 +283,8 @@
       "section_checked": true,
       "channels": [
         "lexical",
-        "dense"
+        "dense",
+        "summary"
       ]
     },
     {
@@ -294,7 +302,8 @@
       "section_checked": true,
       "channels": [
         "lexical",
-        "dense"
+        "dense",
+        "summary"
       ]
     },
     {
@@ -331,7 +340,8 @@
       "section_checked": true,
       "channels": [
         "lexical",
-        "dense"
+        "dense",
+        "summary"
       ]
     },
     {
@@ -352,7 +362,8 @@
       "section_checked": true,
       "channels": [
         "lexical",
-        "dense"
+        "dense",
+        "summary"
       ]
     },
     {
@@ -364,12 +375,12 @@
         "d09a594c-ddfe-a2c9-b4b0-ed50e392eef7",
         "a0b86229-6814-d96f-1c81-2171fc70a65c",
         "e9d789f0-2740-7c40-daeb-3b40f16ccf86",
-        "d49b1f94-3260-ad03-e2e3-bc176ad436f9",
-        "688e6f13-4650-597e-b346-e23701741dee",
-        "3157ec27-8e15-7e64-e737-d1a500311461",
-        "bdf12996-6a4a-4b03-cb44-3590f4e3df6f",
         "fc0c6096-78c1-db8a-c317-550fadb687d6",
-        "6a355236-9d1f-edc8-0b8a-444b5ae324ca"
+        "bdf12996-6a4a-4b03-cb44-3590f4e3df6f",
+        "d49b1f94-3260-ad03-e2e3-bc176ad436f9",
+        "3157ec27-8e15-7e64-e737-d1a500311461",
+        "6a355236-9d1f-edc8-0b8a-444b5ae324ca",
+        "688e6f13-4650-597e-b346-e23701741dee"
       ],
       "hit": true,
       "recall": 1,
@@ -379,7 +390,8 @@
       "section_checked": true,
       "channels": [
         "lexical",
-        "dense"
+        "dense",
+        "summary"
       ]
     },
     {
@@ -393,9 +405,9 @@
         "d09a594c-ddfe-a2c9-b4b0-ed50e392eef7",
         "fc0c6096-78c1-db8a-c317-550fadb687d6",
         "1493a37a-f35a-5e64-ce97-a8df58365602",
+        "bdf12996-6a4a-4b03-cb44-3590f4e3df6f",
         "d49b1f94-3260-ad03-e2e3-bc176ad436f9",
         "3157ec27-8e15-7e64-e737-d1a500311461",
-        "bdf12996-6a4a-4b03-cb44-3590f4e3df6f",
         "41cdb0a5-c8d0-fac3-7f36-72a78df39838"
       ],
       "hit": true,
@@ -406,7 +418,8 @@
       "section_checked": true,
       "channels": [
         "lexical",
-        "dense"
+        "dense",
+        "summary"
       ]
     },
     {
@@ -427,7 +440,8 @@
       "section_checked": true,
       "channels": [
         "lexical",
-        "dense"
+        "dense",
+        "summary"
       ]
     },
     {
@@ -436,10 +450,10 @@
       "query": "I cannot start my workload because no machines are free",
       "returned_doc_ids": [
         "bdf12996-6a4a-4b03-cb44-3590f4e3df6f",
-        "d49b1f94-3260-ad03-e2e3-bc176ad436f9",
         "d09a594c-ddfe-a2c9-b4b0-ed50e392eef7",
-        "e9d789f0-2740-7c40-daeb-3b40f16ccf86",
-        "5f23cc0b-a5b3-3bcf-2215-5974c6cb9faa"
+        "d49b1f94-3260-ad03-e2e3-bc176ad436f9",
+        "5f23cc0b-a5b3-3bcf-2215-5974c6cb9faa",
+        "e9d789f0-2740-7c40-daeb-3b40f16ccf86"
       ],
       "hit": true,
       "recall": 1,
@@ -449,7 +463,8 @@
       "section_checked": true,
       "channels": [
         "lexical",
-        "dense"
+        "dense",
+        "summary"
       ]
     },
     {
@@ -458,8 +473,8 @@
       "query": "what is the acceptable data loss window for the disaster recovery plan?",
       "returned_doc_ids": [
         "5f23cc0b-a5b3-3bcf-2215-5974c6cb9faa",
-        "a0b86229-6814-d96f-1c81-2171fc70a65c",
-        "cf7d23da-bd25-71a2-78c4-eda270892722"
+        "cf7d23da-bd25-71a2-78c4-eda270892722",
+        "a0b86229-6814-d96f-1c81-2171fc70a65c"
       ],
       "hit": true,
       "recall": 1,
@@ -469,7 +484,8 @@
       "section_checked": true,
       "channels": [
         "lexical",
-        "dense"
+        "dense",
+        "summary"
       ]
     },
     {
@@ -491,7 +507,8 @@
       "section_checked": true,
       "channels": [
         "lexical",
-        "dense"
+        "dense",
+        "summary"
       ]
     },
     {
@@ -534,7 +551,8 @@
       "section_checked": true,
       "channels": [
         "lexical",
-        "dense"
+        "dense",
+        "summary"
       ]
     },
     {
@@ -553,7 +571,8 @@
       "section_checked": true,
       "channels": [
         "lexical",
-        "dense"
+        "dense",
+        "summary"
       ]
     },
     {
@@ -564,9 +583,9 @@
         "3157ec27-8e15-7e64-e737-d1a500311461",
         "396950f3-161f-69c0-0000-b5c3fc2198e4",
         "41cdb0a5-c8d0-fac3-7f36-72a78df39838",
-        "e9d789f0-2740-7c40-daeb-3b40f16ccf86",
         "cf7d23da-bd25-71a2-78c4-eda270892722",
-        "d09a594c-ddfe-a2c9-b4b0-ed50e392eef7"
+        "d09a594c-ddfe-a2c9-b4b0-ed50e392eef7",
+        "e9d789f0-2740-7c40-daeb-3b40f16ccf86"
       ],
       "hit": true,
       "recall": 1,
@@ -576,7 +595,8 @@
       "section_checked": true,
       "channels": [
         "lexical",
-        "dense"
+        "dense",
+        "summary"
       ]
     },
     {
@@ -600,7 +620,8 @@
       "section_checked": true,
       "channels": [
         "lexical",
-        "dense"
+        "dense",
+        "summary"
       ]
     },
     {
@@ -620,7 +641,8 @@
       "section_checked": true,
       "channels": [
         "lexical",
-        "dense"
+        "dense",
+        "summary"
       ]
     },
     {
@@ -629,8 +651,8 @@
       "query": "ERR_NO_CAPACITY gp-general node pool recovery steps",
       "returned_doc_ids": [
         "bdf12996-6a4a-4b03-cb44-3590f4e3df6f",
-        "5f23cc0b-a5b3-3bcf-2215-5974c6cb9faa",
         "fc0c6096-78c1-db8a-c317-550fadb687d6",
+        "5f23cc0b-a5b3-3bcf-2215-5974c6cb9faa",
         "688e6f13-4650-597e-b346-e23701741dee",
         "41cdb0a5-c8d0-fac3-7f36-72a78df39838",
         "1493a37a-f35a-5e64-ce97-a8df58365602",
@@ -644,7 +666,8 @@
       "section_checked": true,
       "channels": [
         "lexical",
-        "dense"
+        "dense",
+        "summary"
       ]
     },
     {
@@ -663,7 +686,8 @@
       "section_checked": true,
       "channels": [
         "lexical",
-        "dense"
+        "dense",
+        "summary"
       ]
     },
     {
@@ -683,7 +707,8 @@
       "section_checked": true,
       "channels": [
         "lexical",
-        "dense"
+        "dense",
+        "summary"
       ]
     },
     {
@@ -706,7 +731,8 @@
       "section_checked": true,
       "channels": [
         "lexical",
-        "dense"
+        "dense",
+        "summary"
       ]
     },
     {
@@ -717,8 +743,8 @@
         "396950f3-161f-69c0-0000-b5c3fc2198e4",
         "3157ec27-8e15-7e64-e737-d1a500311461",
         "fc0c6096-78c1-db8a-c317-550fadb687d6",
-        "1493a37a-f35a-5e64-ce97-a8df58365602",
-        "a0b86229-6814-d96f-1c81-2171fc70a65c"
+        "a0b86229-6814-d96f-1c81-2171fc70a65c",
+        "1493a37a-f35a-5e64-ce97-a8df58365602"
       ],
       "hit": true,
       "recall": 1,
@@ -728,7 +754,8 @@
       "section_checked": true,
       "channels": [
         "lexical",
-        "dense"
+        "dense",
+        "summary"
       ]
     },
     {
@@ -747,7 +774,8 @@
       "section_checked": true,
       "channels": [
         "lexical",
-        "dense"
+        "dense",
+        "summary"
       ]
     },
     {
@@ -769,7 +797,8 @@
       "section_checked": true,
       "channels": [
         "lexical",
-        "dense"
+        "dense",
+        "summary"
       ]
     },
     {
@@ -779,8 +808,8 @@
       "returned_doc_ids": [
         "d09a594c-ddfe-a2c9-b4b0-ed50e392eef7",
         "1493a37a-f35a-5e64-ce97-a8df58365602",
-        "a0b86229-6814-d96f-1c81-2171fc70a65c",
-        "e9d789f0-2740-7c40-daeb-3b40f16ccf86"
+        "e9d789f0-2740-7c40-daeb-3b40f16ccf86",
+        "a0b86229-6814-d96f-1c81-2171fc70a65c"
       ],
       "hit": true,
       "recall": 1,
@@ -790,7 +819,8 @@
       "section_checked": true,
       "channels": [
         "lexical",
-        "dense"
+        "dense",
+        "summary"
       ]
     },
     {
@@ -801,8 +831,8 @@
         "396950f3-161f-69c0-0000-b5c3fc2198e4",
         "3157ec27-8e15-7e64-e737-d1a500311461",
         "a0b86229-6814-d96f-1c81-2171fc70a65c",
-        "1493a37a-f35a-5e64-ce97-a8df58365602",
-        "d09a594c-ddfe-a2c9-b4b0-ed50e392eef7"
+        "d09a594c-ddfe-a2c9-b4b0-ed50e392eef7",
+        "1493a37a-f35a-5e64-ce97-a8df58365602"
       ],
       "hit": true,
       "recall": 1,
@@ -812,7 +842,8 @@
       "section_checked": true,
       "channels": [
         "lexical",
-        "dense"
+        "dense",
+        "summary"
       ]
     },
     {
@@ -823,20 +854,21 @@
         "688e6f13-4650-597e-b346-e23701741dee",
         "41cdb0a5-c8d0-fac3-7f36-72a78df39838",
         "6a355236-9d1f-edc8-0b8a-444b5ae324ca",
+        "bdf12996-6a4a-4b03-cb44-3590f4e3df6f",
         "d49b1f94-3260-ad03-e2e3-bc176ad436f9",
         "5f23cc0b-a5b3-3bcf-2215-5974c6cb9faa",
-        "bdf12996-6a4a-4b03-cb44-3590f4e3df6f",
         "e9d789f0-2740-7c40-daeb-3b40f16ccf86"
       ],
       "hit": true,
       "recall": 1,
       "mrr": 1,
-      "ndcg": 0.8503449055347547,
+      "ndcg": 0.8315546295836226,
       "section_hit": true,
       "section_checked": true,
       "channels": [
         "lexical",
-        "dense"
+        "dense",
+        "summary"
       ]
     },
     {
@@ -844,8 +876,8 @@
       "bucket": "ambiguous",
       "query": "Where are refund failures handled and how should retry work?",
       "returned_doc_ids": [
-        "e9d789f0-2740-7c40-daeb-3b40f16ccf86",
         "a0b86229-6814-d96f-1c81-2171fc70a65c",
+        "e9d789f0-2740-7c40-daeb-3b40f16ccf86",
         "1493a37a-f35a-5e64-ce97-a8df58365602",
         "d09a594c-ddfe-a2c9-b4b0-ed50e392eef7",
         "bdf12996-6a4a-4b03-cb44-3590f4e3df6f",
@@ -853,13 +885,14 @@
       ],
       "hit": true,
       "recall": 1,
-      "mrr": 0.5,
-      "ndcg": 0.6934264036172708,
+      "mrr": 1,
+      "ndcg": 0.9197207891481877,
       "section_hit": true,
       "section_checked": true,
       "channels": [
         "lexical",
-        "dense"
+        "dense",
+        "summary"
       ]
     },
     {
@@ -879,7 +912,8 @@
       "section_checked": true,
       "channels": [
         "lexical",
-        "dense"
+        "dense",
+        "summary"
       ]
     },
     {
@@ -898,7 +932,8 @@
       "section_checked": true,
       "channels": [
         "lexical",
-        "dense"
+        "dense",
+        "summary"
       ]
     },
     {
@@ -916,7 +951,8 @@
       "section_checked": true,
       "channels": [
         "lexical",
-        "dense"
+        "dense",
+        "summary"
       ]
     },
     {
@@ -934,7 +970,8 @@
       "section_checked": true,
       "channels": [
         "lexical",
-        "dense"
+        "dense",
+        "summary"
       ]
     },
     {
@@ -952,7 +989,8 @@
       "section_checked": true,
       "channels": [
         "lexical",
-        "dense"
+        "dense",
+        "summary"
       ]
     },
     {
@@ -970,7 +1008,8 @@
       "section_checked": true,
       "channels": [
         "lexical",
-        "dense"
+        "dense",
+        "summary"
       ]
     },
     {

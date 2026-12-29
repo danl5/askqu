@@ -37,10 +37,16 @@ type part struct {
 	body  []string
 }
 
-// Split parses markdown into heading-aware chunks. title and summary are
-// prepended to each chunk's search_text for BM25/embedding context, but are
-// not included in Body (the quoted passage content).
-func Split(title, summary, markdown string) []Chunk {
+// Split parses markdown into heading-aware chunks without repeating an
+// LLM-generated document summary in every chunk.
+func Split(title, markdown string) []Chunk {
+	return SplitWithSummary(title, "", markdown)
+}
+
+// SplitWithSummary keeps the author-provided/frontmatter summary as chunk
+// context for backwards compatibility. Generated summaries use Split so they
+// only live in the document-level L0 index.
+func SplitWithSummary(title, summary, markdown string) []Chunk {
 	lines := strings.Split(strings.ReplaceAll(markdown, "\r\n", "\n"), "\n")
 	lines = stripFrontmatter(lines)
 

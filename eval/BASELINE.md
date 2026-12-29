@@ -66,8 +66,8 @@ filter cases carry `must_not_return` distractors. The `channels` /
 |---|---:|
 | Hit@10 (answerable) | 1.000 |
 | Mean recall@10 | 1.000 |
-| MRR | 0.972 |
-| nDCG@10 | 0.977 |
+| MRR | 0.984 |
+| nDCG@10 | 0.982 |
 | section hit | 41/41 = 1.000 |
 | leak count | 0 |
 | no-answer correct | 10/10 = 1.000 (5 no_answer + 3 permission + 2 lifecycle) |
@@ -77,18 +77,23 @@ filter cases carry `must_not_return` distractors. The `channels` /
 | exact | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | — | 0 |
 | fuzzy | 1.000 | 1.000 | 0.939 | 0.955 | 1.000 | — | 0 |
 | mixed | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | — | 0 |
-| ambiguous | 1.000 | 1.000 | 0.900 | 0.909 | 1.000 | — | 0 |
+| ambiguous | 1.000 | 1.000 | 1.000 | 0.950 | 1.000 | — | 0 |
 | filter | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | — | 0 |
 | no_answer | — | — | — | — | — | 5/5 | 0 |
 | permission | — | — | — | — | — | 3/3 | 0 |
 | lifecycle | — | — | — | — | — | 2/2 | 0 |
 
-Two ranking imperfections remain and are intentionally left in the baseline:
-`q-ambig-005` finds both gold documents in the top 10 but ranks a non-gold
-compute doc (matching “retry”) first (MRR 0.5); `q-fuzzy-002` puts the refund
-reference at rank 3 behind the payment retry runbook and gateway FAQ
-(MRR 0.333). Hit and recall remain 1.0, and these signals are not hidden by
-the overall average.
+A few ranking imperfections remain and are intentionally left in the baseline:
+`q-ambig-004` returns its second gold document at rank 6 (nDCG 0.832);
+`q-ambig-005` returns its second gold document at rank 3 (nDCG 0.920);
+`q-fuzzy-002` puts the refund reference at rank 3 behind the payment retry
+runbook and gateway FAQ (MRR 0.333). Hit and recall remain 1.0, and these
+signals are not hidden by the overall average.
+
+This hybrid run includes the document-level L0 summary channel: `channels`
+contains `summary`. Authored/frontmatter summaries remain in chunk context;
+LLM-generated summaries are excluded from chunk `SearchText` and live in the
+L0 index only (see [docs/summary-design.md](../docs/summary-design.md)).
 
 ## Dense-score floor
 
@@ -103,7 +108,7 @@ before treating absolute numbers as general quality.
 
 ## Lexical-only ablation (KB_EMBEDDING_MODE=off)
 
-Hit@10 0.927, recall 0.915, MRR 0.881, section hit 0.902; no-answer 10/10,
+Hit@10 0.927, recall 0.915, MRR 0.869, nDCG@10 0.879, section hit 0.927; no-answer 10/10,
 leak 0. Dense improves fuzzy/symbol coverage (e.g. `RefundService.createRefund`,
 both Chinese queries). This ablation also confirms degradation is safe and
 does not leak.
@@ -111,7 +116,7 @@ does not leak.
 ## Stability
 
 The baseline was run twice against the same seeded database; both JSON reports
-were byte-identical (sha256 `3d13b24cc51d1e23e0f4a7327737dfeaa8d6bde30ec29edc074d005ea1120340`).
+were byte-identical (sha256 `1c223c5fc54f64cd3a4bdc723ad8e78eb980d454e97598c6c659395b1051a912`).
 `kbevalseed` derives stable UUIDs from `doc_key`, so a reseed reproduces the
 same IDs, tie-breaking and report. `baseline-report.json` remains a snapshot;
 rerun with a fresh manifest after changing the fixture.

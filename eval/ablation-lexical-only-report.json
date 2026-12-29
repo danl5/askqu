@@ -6,9 +6,9 @@
     "answerable_cases": 41,
     "hit_rate": 0.926829268292683,
     "mean_recall": 0.9146341463414634,
-    "mrr": 0.880758807588076,
-    "ndcg": 0.8873490050369706,
-    "section_hit_rate": 0.9024390243902439,
+    "mrr": 0.8693379790940765,
+    "ndcg": 0.8791351779940636,
+    "section_hit_rate": 0.926829268292683,
     "section_checked": 41,
     "leak_count": 0,
     "no_answer_cases": 10,
@@ -44,8 +44,8 @@
       "answerable_cases": 6,
       "hit_rate": 1,
       "mean_recall": 1,
-      "mrr": 1,
-      "ndcg": 1,
+      "mrr": 0.9166666666666666,
+      "ndcg": 0.9384882922619097,
       "section_hit_rate": 1,
       "section_checked": 6,
       "leak_count": 0,
@@ -56,8 +56,8 @@
       "answerable_cases": 11,
       "hit_rate": 0.8181818181818182,
       "mean_recall": 0.8181818181818182,
-      "mrr": 0.7373737373737373,
-      "ndcg": 0.7546390905149074,
+      "mrr": 0.7402597402597402,
+      "ndcg": 0.7575757575757575,
       "section_hit_rate": 0.8181818181818182,
       "section_checked": 11,
       "leak_count": 0,
@@ -83,7 +83,7 @@
       "mean_recall": 1,
       "mrr": 1,
       "ndcg": 1,
-      "section_hit_rate": 0.875,
+      "section_hit_rate": 1,
       "section_checked": 8,
       "leak_count": 0,
       "no_answer_cases": 0
@@ -130,7 +130,8 @@
       "section_hit": true,
       "section_checked": true,
       "channels": [
-        "lexical"
+        "lexical",
+        "summary"
       ],
       "degraded": true
     },
@@ -148,7 +149,8 @@
       "section_hit": true,
       "section_checked": true,
       "channels": [
-        "lexical"
+        "lexical",
+        "summary"
       ],
       "degraded": true
     },
@@ -166,7 +168,8 @@
       "section_hit": true,
       "section_checked": true,
       "channels": [
-        "lexical"
+        "lexical",
+        "summary"
       ],
       "degraded": true
     },
@@ -178,8 +181,8 @@
         "6a355236-9d1f-edc8-0b8a-444b5ae324ca",
         "fc0c6096-78c1-db8a-c317-550fadb687d6",
         "41cdb0a5-c8d0-fac3-7f36-72a78df39838",
-        "e9d789f0-2740-7c40-daeb-3b40f16ccf86",
-        "d09a594c-ddfe-a2c9-b4b0-ed50e392eef7"
+        "d09a594c-ddfe-a2c9-b4b0-ed50e392eef7",
+        "e9d789f0-2740-7c40-daeb-3b40f16ccf86"
       ],
       "hit": true,
       "recall": 1,
@@ -188,7 +191,8 @@
       "section_hit": true,
       "section_checked": true,
       "channels": [
-        "lexical"
+        "lexical",
+        "summary"
       ],
       "degraded": true
     },
@@ -206,7 +210,8 @@
       "section_hit": true,
       "section_checked": true,
       "channels": [
-        "lexical"
+        "lexical",
+        "summary"
       ],
       "degraded": true
     },
@@ -224,7 +229,8 @@
       "section_hit": true,
       "section_checked": true,
       "channels": [
-        "lexical"
+        "lexical",
+        "summary"
       ],
       "degraded": true
     },
@@ -251,8 +257,8 @@
         "6a355236-9d1f-edc8-0b8a-444b5ae324ca",
         "fc0c6096-78c1-db8a-c317-550fadb687d6",
         "41cdb0a5-c8d0-fac3-7f36-72a78df39838",
-        "e9d789f0-2740-7c40-daeb-3b40f16ccf86",
-        "d09a594c-ddfe-a2c9-b4b0-ed50e392eef7"
+        "d09a594c-ddfe-a2c9-b4b0-ed50e392eef7",
+        "e9d789f0-2740-7c40-daeb-3b40f16ccf86"
       ],
       "hit": true,
       "recall": 1,
@@ -261,7 +267,8 @@
       "section_hit": true,
       "section_checked": true,
       "channels": [
-        "lexical"
+        "lexical",
+        "summary"
       ],
       "degraded": true
     },
@@ -315,7 +322,8 @@
       "section_hit": true,
       "section_checked": true,
       "channels": [
-        "lexical"
+        "lexical",
+        "summary"
       ],
       "degraded": true
     },
@@ -335,7 +343,8 @@
       "section_hit": true,
       "section_checked": true,
       "channels": [
-        "lexical"
+        "lexical",
+        "summary"
       ],
       "degraded": true
     },
@@ -346,22 +355,23 @@
       "returned_doc_ids": [
         "d09a594c-ddfe-a2c9-b4b0-ed50e392eef7",
         "1493a37a-f35a-5e64-ce97-a8df58365602",
-        "d49b1f94-3260-ad03-e2e3-bc176ad436f9",
-        "688e6f13-4650-597e-b346-e23701741dee",
-        "3157ec27-8e15-7e64-e737-d1a500311461",
-        "bdf12996-6a4a-4b03-cb44-3590f4e3df6f",
         "fc0c6096-78c1-db8a-c317-550fadb687d6",
-        "e9d789f0-2740-7c40-daeb-3b40f16ccf86",
-        "a0b86229-6814-d96f-1c81-2171fc70a65c"
+        "bdf12996-6a4a-4b03-cb44-3590f4e3df6f",
+        "d49b1f94-3260-ad03-e2e3-bc176ad436f9",
+        "3157ec27-8e15-7e64-e737-d1a500311461",
+        "a0b86229-6814-d96f-1c81-2171fc70a65c",
+        "688e6f13-4650-597e-b346-e23701741dee",
+        "e9d789f0-2740-7c40-daeb-3b40f16ccf86"
       ],
       "hit": true,
       "recall": 1,
-      "mrr": 0.1111111111111111,
-      "ndcg": 0.3010299956639812,
+      "mrr": 0.14285714285714285,
+      "ndcg": 0.3333333333333333,
       "section_hit": true,
       "section_checked": true,
       "channels": [
-        "lexical"
+        "lexical",
+        "summary"
       ],
       "degraded": true
     },
@@ -374,12 +384,12 @@
         "d09a594c-ddfe-a2c9-b4b0-ed50e392eef7",
         "fc0c6096-78c1-db8a-c317-550fadb687d6",
         "1493a37a-f35a-5e64-ce97-a8df58365602",
-        "d49b1f94-3260-ad03-e2e3-bc176ad436f9",
-        "688e6f13-4650-597e-b346-e23701741dee",
-        "3157ec27-8e15-7e64-e737-d1a500311461",
         "bdf12996-6a4a-4b03-cb44-3590f4e3df6f",
+        "d49b1f94-3260-ad03-e2e3-bc176ad436f9",
+        "3157ec27-8e15-7e64-e737-d1a500311461",
         "41cdb0a5-c8d0-fac3-7f36-72a78df39838",
-        "e9d789f0-2740-7c40-daeb-3b40f16ccf86"
+        "a0b86229-6814-d96f-1c81-2171fc70a65c",
+        "688e6f13-4650-597e-b346-e23701741dee"
       ],
       "hit": true,
       "recall": 1,
@@ -388,7 +398,8 @@
       "section_hit": true,
       "section_checked": true,
       "channels": [
-        "lexical"
+        "lexical",
+        "summary"
       ],
       "degraded": true
     },
@@ -409,7 +420,8 @@
       "section_hit": true,
       "section_checked": true,
       "channels": [
-        "lexical"
+        "lexical",
+        "summary"
       ],
       "degraded": true
     },
@@ -419,10 +431,10 @@
       "query": "I cannot start my workload because no machines are free",
       "returned_doc_ids": [
         "bdf12996-6a4a-4b03-cb44-3590f4e3df6f",
-        "d49b1f94-3260-ad03-e2e3-bc176ad436f9",
         "d09a594c-ddfe-a2c9-b4b0-ed50e392eef7",
-        "e9d789f0-2740-7c40-daeb-3b40f16ccf86",
-        "5f23cc0b-a5b3-3bcf-2215-5974c6cb9faa"
+        "d49b1f94-3260-ad03-e2e3-bc176ad436f9",
+        "5f23cc0b-a5b3-3bcf-2215-5974c6cb9faa",
+        "e9d789f0-2740-7c40-daeb-3b40f16ccf86"
       ],
       "hit": true,
       "recall": 1,
@@ -431,7 +443,8 @@
       "section_hit": true,
       "section_checked": true,
       "channels": [
-        "lexical"
+        "lexical",
+        "summary"
       ],
       "degraded": true
     },
@@ -441,8 +454,8 @@
       "query": "what is the acceptable data loss window for the disaster recovery plan?",
       "returned_doc_ids": [
         "5f23cc0b-a5b3-3bcf-2215-5974c6cb9faa",
-        "a0b86229-6814-d96f-1c81-2171fc70a65c",
-        "cf7d23da-bd25-71a2-78c4-eda270892722"
+        "cf7d23da-bd25-71a2-78c4-eda270892722",
+        "a0b86229-6814-d96f-1c81-2171fc70a65c"
       ],
       "hit": true,
       "recall": 1,
@@ -451,7 +464,8 @@
       "section_hit": true,
       "section_checked": true,
       "channels": [
-        "lexical"
+        "lexical",
+        "summary"
       ],
       "degraded": true
     },
@@ -473,7 +487,8 @@
       "section_hit": true,
       "section_checked": true,
       "channels": [
-        "lexical"
+        "lexical",
+        "summary"
       ],
       "degraded": true
     },
@@ -536,9 +551,9 @@
         "3157ec27-8e15-7e64-e737-d1a500311461",
         "396950f3-161f-69c0-0000-b5c3fc2198e4",
         "41cdb0a5-c8d0-fac3-7f36-72a78df39838",
-        "e9d789f0-2740-7c40-daeb-3b40f16ccf86",
         "cf7d23da-bd25-71a2-78c4-eda270892722",
-        "d09a594c-ddfe-a2c9-b4b0-ed50e392eef7"
+        "d09a594c-ddfe-a2c9-b4b0-ed50e392eef7",
+        "e9d789f0-2740-7c40-daeb-3b40f16ccf86"
       ],
       "hit": true,
       "recall": 1,
@@ -547,7 +562,8 @@
       "section_hit": true,
       "section_checked": true,
       "channels": [
-        "lexical"
+        "lexical",
+        "summary"
       ],
       "degraded": true
     },
@@ -557,8 +573,8 @@
       "query": "ERR_RATE_LIMIT retry policy for payment requests",
       "returned_doc_ids": [
         "1493a37a-f35a-5e64-ce97-a8df58365602",
-        "e9d789f0-2740-7c40-daeb-3b40f16ccf86",
         "d09a594c-ddfe-a2c9-b4b0-ed50e392eef7",
+        "e9d789f0-2740-7c40-daeb-3b40f16ccf86",
         "a0b86229-6814-d96f-1c81-2171fc70a65c",
         "bdf12996-6a4a-4b03-cb44-3590f4e3df6f",
         "fc0c6096-78c1-db8a-c317-550fadb687d6",
@@ -571,7 +587,8 @@
       "section_hit": true,
       "section_checked": true,
       "channels": [
-        "lexical"
+        "lexical",
+        "summary"
       ],
       "degraded": true
     },
@@ -587,9 +604,11 @@
       "recall": 1,
       "mrr": 1,
       "ndcg": 1,
+      "section_hit": true,
       "section_checked": true,
       "channels": [
-        "lexical"
+        "lexical",
+        "summary"
       ],
       "degraded": true
     },
@@ -609,7 +628,8 @@
       "section_hit": true,
       "section_checked": true,
       "channels": [
-        "lexical"
+        "lexical",
+        "summary"
       ],
       "degraded": true
     },
@@ -628,7 +648,8 @@
       "section_hit": true,
       "section_checked": true,
       "channels": [
-        "lexical"
+        "lexical",
+        "summary"
       ],
       "degraded": true
     },
@@ -648,7 +669,8 @@
       "section_hit": true,
       "section_checked": true,
       "channels": [
-        "lexical"
+        "lexical",
+        "summary"
       ],
       "degraded": true
     },
@@ -671,7 +693,8 @@
       "section_hit": true,
       "section_checked": true,
       "channels": [
-        "lexical"
+        "lexical",
+        "summary"
       ],
       "degraded": true
     },
@@ -683,8 +706,8 @@
         "396950f3-161f-69c0-0000-b5c3fc2198e4",
         "3157ec27-8e15-7e64-e737-d1a500311461",
         "fc0c6096-78c1-db8a-c317-550fadb687d6",
-        "1493a37a-f35a-5e64-ce97-a8df58365602",
-        "a0b86229-6814-d96f-1c81-2171fc70a65c"
+        "a0b86229-6814-d96f-1c81-2171fc70a65c",
+        "1493a37a-f35a-5e64-ce97-a8df58365602"
       ],
       "hit": true,
       "recall": 1,
@@ -693,7 +716,8 @@
       "section_hit": true,
       "section_checked": true,
       "channels": [
-        "lexical"
+        "lexical",
+        "summary"
       ],
       "degraded": true
     },
@@ -712,7 +736,8 @@
       "section_hit": true,
       "section_checked": true,
       "channels": [
-        "lexical"
+        "lexical",
+        "summary"
       ],
       "degraded": true
     },
@@ -734,7 +759,8 @@
       "section_hit": true,
       "section_checked": true,
       "channels": [
-        "lexical"
+        "lexical",
+        "summary"
       ],
       "degraded": true
     },
@@ -764,8 +790,8 @@
       "returned_doc_ids": [
         "396950f3-161f-69c0-0000-b5c3fc2198e4",
         "3157ec27-8e15-7e64-e737-d1a500311461",
-        "1493a37a-f35a-5e64-ce97-a8df58365602",
-        "a0b86229-6814-d96f-1c81-2171fc70a65c"
+        "a0b86229-6814-d96f-1c81-2171fc70a65c",
+        "1493a37a-f35a-5e64-ce97-a8df58365602"
       ],
       "hit": true,
       "recall": 1,
@@ -774,7 +800,8 @@
       "section_hit": true,
       "section_checked": true,
       "channels": [
-        "lexical"
+        "lexical",
+        "summary"
       ],
       "degraded": true
     },
@@ -785,9 +812,9 @@
       "returned_doc_ids": [
         "41cdb0a5-c8d0-fac3-7f36-72a78df39838",
         "688e6f13-4650-597e-b346-e23701741dee",
+        "bdf12996-6a4a-4b03-cb44-3590f4e3df6f",
         "d49b1f94-3260-ad03-e2e3-bc176ad436f9",
         "6a355236-9d1f-edc8-0b8a-444b5ae324ca",
-        "bdf12996-6a4a-4b03-cb44-3590f4e3df6f",
         "e9d789f0-2740-7c40-daeb-3b40f16ccf86"
       ],
       "hit": true,
@@ -797,7 +824,8 @@
       "section_hit": true,
       "section_checked": true,
       "channels": [
-        "lexical"
+        "lexical",
+        "summary"
       ],
       "degraded": true
     },
@@ -819,7 +847,8 @@
       "section_hit": true,
       "section_checked": true,
       "channels": [
-        "lexical"
+        "lexical",
+        "summary"
       ],
       "degraded": true
     },
@@ -828,18 +857,19 @@
       "bucket": "filter",
       "query": "payment retry",
       "returned_doc_ids": [
-        "1493a37a-f35a-5e64-ce97-a8df58365602",
         "d09a594c-ddfe-a2c9-b4b0-ed50e392eef7",
+        "1493a37a-f35a-5e64-ce97-a8df58365602",
         "a0b86229-6814-d96f-1c81-2171fc70a65c"
       ],
       "hit": true,
       "recall": 1,
-      "mrr": 1,
-      "ndcg": 1,
+      "mrr": 0.5,
+      "ndcg": 0.6309297535714574,
       "section_hit": true,
       "section_checked": true,
       "channels": [
-        "lexical"
+        "lexical",
+        "summary"
       ],
       "degraded": true
     },
@@ -858,7 +888,8 @@
       "section_hit": true,
       "section_checked": true,
       "channels": [
-        "lexical"
+        "lexical",
+        "summary"
       ],
       "degraded": true
     },
@@ -876,7 +907,8 @@
       "section_hit": true,
       "section_checked": true,
       "channels": [
-        "lexical"
+        "lexical",
+        "summary"
       ],
       "degraded": true
     },
@@ -894,7 +926,8 @@
       "section_hit": true,
       "section_checked": true,
       "channels": [
-        "lexical"
+        "lexical",
+        "summary"
       ],
       "degraded": true
     },
@@ -912,7 +945,8 @@
       "section_hit": true,
       "section_checked": true,
       "channels": [
-        "lexical"
+        "lexical",
+        "summary"
       ],
       "degraded": true
     },
@@ -930,7 +964,8 @@
       "section_hit": true,
       "section_checked": true,
       "channels": [
-        "lexical"
+        "lexical",
+        "summary"
       ],
       "degraded": true
     },

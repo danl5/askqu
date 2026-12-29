@@ -66,6 +66,10 @@ func (s *Store) UpdateDocument(ctx context.Context, docID string, in UpdateDocum
 	}
 	if in.Summary != nil {
 		add("summary=$%d", *in.Summary)
+		sets = append(sets,
+			"summary_source='human'", "summary_model=null",
+			"summary_generated_at=null", "summary_input_hash=null",
+			"summary_prompt_version=null")
 	}
 	if in.DocType != nil {
 		add("doc_type=$%d", *in.DocType)

@@ -41,6 +41,11 @@ type Server struct {
 	// GitHubTokenConfigured reports whether a server-level read token is set.
 	// Tokens are deliberately never stored in source_connections.config.
 	GitHubTokenConfigured bool
+	// Summary generation is optional; these describe the configured model
+	// endpoint (the API key stays in the environment, never in the server).
+	SummaryConfigured    bool
+	SummaryModel         string
+	SummaryPromptVersion string
 }
 
 func NewServer(st *store.Store, boot store.BootstrapInfo, devAuth bool, logger *slog.Logger) *Server {
@@ -80,6 +85,11 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/admin/sync", s.withAuth(s.handleAdminSync))
 	mux.HandleFunc("POST /api/admin/reindex", s.withAuth(s.handleAdminReindex))
 	mux.HandleFunc("POST /api/admin/sources/github", s.withAuth(s.handleAdminSaveGitHubSource))
+	mux.HandleFunc("GET /api/admin/summaries", s.withAuth(s.handleAdminSummaries))
+	mux.HandleFunc("POST /api/admin/summaries/jobs", s.withAuth(s.handleAdminStartSummaryJob))
+	mux.HandleFunc("GET /api/admin/summaries/jobs/{id}", s.withAuth(s.handleAdminGetSummaryJob))
+	mux.HandleFunc("POST /api/admin/summaries/jobs/{id}/cancel", s.withAuth(s.handleAdminCancelSummaryJob))
+	mux.HandleFunc("POST /api/admin/summaries/jobs/{id}/retry-failed", s.withAuth(s.handleAdminRetrySummaryJob))
 	mux.HandleFunc("POST /api/search", s.withAuth(s.handleSearch))
 	mux.HandleFunc("GET /api/search", s.withAuth(s.handleSearch))
 	if s.MCPHandler != nil {
