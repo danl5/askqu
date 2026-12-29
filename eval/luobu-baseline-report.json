@@ -1,0 +1,804 @@
+{
+  "k": 10,
+  "total": 37,
+  "overall": {
+    "cases": 37,
+    "answerable_cases": 33,
+    "hit_rate": 1,
+    "mean_recall": 0.9525252525252526,
+    "mrr": 0.9090909090909091,
+    "ndcg": 0.9040265866274394,
+    "section_hit_rate": 0,
+    "section_checked": 1,
+    "leak_count": 0,
+    "no_answer_cases": 4,
+    "no_answer_correct_rate": 1
+  },
+  "buckets": {
+    "ambiguous": {
+      "cases": 4,
+      "answerable_cases": 4,
+      "hit_rate": 1,
+      "mean_recall": 0.775,
+      "mrr": 1,
+      "ndcg": 0.8199574990263694,
+      "section_hit_rate": 0,
+      "section_checked": 0,
+      "leak_count": 0,
+      "no_answer_cases": 0
+    },
+    "exact": {
+      "cases": 8,
+      "answerable_cases": 8,
+      "hit_rate": 1,
+      "mean_recall": 0.9583333333333333,
+      "mrr": 0.75,
+      "ndcg": 0.8107508980921787,
+      "section_hit_rate": 0,
+      "section_checked": 0,
+      "leak_count": 0,
+      "no_answer_cases": 0
+    },
+    "filter": {
+      "cases": 5,
+      "answerable_cases": 5,
+      "hit_rate": 1,
+      "mean_recall": 0.9333333333333332,
+      "mrr": 1,
+      "ndcg": 1,
+      "section_hit_rate": 0,
+      "section_checked": 0,
+      "leak_count": 0,
+      "no_answer_cases": 0
+    },
+    "fuzzy": {
+      "cases": 10,
+      "answerable_cases": 10,
+      "hit_rate": 1,
+      "mean_recall": 1,
+      "mrr": 0.95,
+      "ndcg": 0.9436110424291133,
+      "section_hit_rate": 0,
+      "section_checked": 1,
+      "leak_count": 0,
+      "no_answer_cases": 0
+    },
+    "mixed": {
+      "cases": 6,
+      "answerable_cases": 6,
+      "hit_rate": 1,
+      "mean_recall": 1,
+      "mrr": 0.9166666666666666,
+      "ndcg": 0.9384882922619097,
+      "section_hit_rate": 0,
+      "section_checked": 0,
+      "leak_count": 0,
+      "no_answer_cases": 0
+    },
+    "no_answer": {
+      "cases": 4,
+      "answerable_cases": 0,
+      "hit_rate": 0,
+      "mean_recall": 0,
+      "mrr": 0,
+      "ndcg": 0,
+      "section_hit_rate": 0,
+      "section_checked": 0,
+      "leak_count": 0,
+      "no_answer_cases": 4,
+      "no_answer_correct_rate": 1
+    }
+  },
+  "cases": [
+    {
+      "id": "q-exact-001",
+      "bucket": "exact",
+      "query": "LUOB-3675",
+      "returned_doc_ids": [
+        "3feff412-a264-482f-b89c-a88be9befa0c",
+        "973757d2-58e6-4c1f-96c9-8c5787a541be",
+        "bec79a97-d338-4d33-999d-d5525981f58e",
+        "b13ea326-875b-436c-bea3-ee0aaea9a6c5"
+      ],
+      "hit": true,
+      "recall": 0.6666666666666666,
+      "mrr": 0.5,
+      "ndcg": 0.5307212739772434,
+      "channels": [
+        "lexical"
+      ]
+    },
+    {
+      "id": "q-exact-002",
+      "bucket": "exact",
+      "query": "cls-ntuuepgx",
+      "returned_doc_ids": [
+        "014626ac-a06b-4bdb-9896-fa17ee9b3110",
+        "9c8483dd-3f71-4e49-86d6-5b82d94b01cc",
+        "0a348140-27fd-4514-ad65-d33898e3dba4",
+        "18547467-c303-4dde-b6ef-aedd9659aeec"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical"
+      ]
+    },
+    {
+      "id": "q-exact-003",
+      "bucket": "exact",
+      "query": "tc-pek7-557",
+      "returned_doc_ids": [
+        "973757d2-58e6-4c1f-96c9-8c5787a541be",
+        "56ef0397-3d86-4dc0-aa28-56b5fc2b3b3d",
+        "f4babcc2-6c06-420e-85a7-ef02a643689d",
+        "5f76d9a8-335b-44f9-bc6e-15706863b6d3"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 0.5,
+      "ndcg": 0.6309297535714574,
+      "channels": [
+        "lexical"
+      ]
+    },
+    {
+      "id": "q-exact-004",
+      "bucket": "exact",
+      "query": "IRR-2577",
+      "returned_doc_ids": [
+        "3feff412-a264-482f-b89c-a88be9befa0c",
+        "1cfad285-752b-442c-b48e-b72dee58b3b0",
+        "b310b392-f3b2-41d6-9507-4ed19756c46f",
+        "f4babcc2-6c06-420e-85a7-ef02a643689d",
+        "29bf24d8-573e-449a-afc5-495939caca83",
+        "94064e4f-47aa-4e88-929c-c1375ac46266"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 0.5,
+      "ndcg": 0.6934264036172708,
+      "channels": [
+        "lexical"
+      ]
+    },
+    {
+      "id": "q-exact-005",
+      "bucket": "exact",
+      "query": "rks-prober 6769 升级",
+      "returned_doc_ids": [
+        "ca4911ba-3d88-4a53-b5d0-c6c78cb3fded",
+        "9308235a-3171-4a01-816e-34db9d3d30c6",
+        "5f76d9a8-335b-44f9-bc6e-15706863b6d3",
+        "bec6c0dc-7572-4592-bce1-b6472a5986e5",
+        "fc9ece85-06c3-4067-bd28-86c8ba3f04ae",
+        "d187987c-18a5-4035-b13e-830876b93c4c",
+        "99bc0b50-ca56-4ad7-a2be-33c000233ce9",
+        "9fd4f9e8-3b6f-4873-bdad-777675361076",
+        "973757d2-58e6-4c1f-96c9-8c5787a541be",
+        "5e152e6f-4fcd-4643-8894-3ee70d34114e"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "q-exact-006",
+      "bucket": "exact",
+      "query": "RKSIngressCertExpiringSoon",
+      "returned_doc_ids": [
+        "4f19c1cf-e247-46f4-b4c0-db894c6a54e1",
+        "d2f1da9b-4ff3-48bb-8466-56ebb9d25da1",
+        "82c802f8-65b8-4abf-95d8-f1276e0d466f",
+        "ab3bbf2d-2f27-4204-b646-e9cb320fe7db",
+        "3feff412-a264-482f-b89c-a88be9befa0c",
+        "3856ff2b-ce85-4a66-b67e-474bbf37c391",
+        "99bc0b50-ca56-4ad7-a2be-33c000233ce9",
+        "6cb48d99-c566-44f4-a7a8-c28bca08e2b6"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "q-exact-007",
+      "bucket": "exact",
+      "query": "cls-r0a0bb05",
+      "returned_doc_ids": [
+        "a024b57e-de46-45b4-8907-14f73dece1b2",
+        "79eeef33-639b-448a-9c6a-643bb9707437",
+        "8655f319-a3de-48ee-90ec-feda318ee149",
+        "cef5371d-f8ff-415c-9ca7-03881755aa6b"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 0.5,
+      "ndcg": 0.6309297535714574,
+      "channels": [
+        "lexical"
+      ]
+    },
+    {
+      "id": "q-exact-008",
+      "bucket": "exact",
+      "query": "consul 超时 #7085",
+      "returned_doc_ids": [
+        "8bf26ebe-4d28-4630-a982-739f720e60f9",
+        "1efe7b18-f98c-4d1b-81ca-c16e78eba8b3",
+        "e0cd9c1f-8693-46b9-ae8d-8a57b862a22e",
+        "973757d2-58e6-4c1f-96c9-8c5787a541be",
+        "f4babcc2-6c06-420e-85a7-ef02a643689d",
+        "99bc0b50-ca56-4ad7-a2be-33c000233ce9"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "q-fuzzy-001",
+      "bucket": "fuzzy",
+      "query": "etcd quorum 丢了怎么救回来的",
+      "returned_doc_ids": [
+        "1a286d3c-abc5-4c7b-9320-279d02409ed1",
+        "973757d2-58e6-4c1f-96c9-8c5787a541be",
+        "840f67d7-19be-460b-9c27-81f9e496fa40"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "section_checked": true,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "q-fuzzy-002",
+      "bucket": "fuzzy",
+      "query": "c100 镜像滚动卡住 ssh ca 信任断了",
+      "returned_doc_ids": [
+        "3231abba-3623-4e1c-804a-41f5da6e16fd",
+        "973757d2-58e6-4c1f-96c9-8c5787a541be",
+        "d87cb9c1-fae9-4886-b279-044927d1123e",
+        "99bc0b50-ca56-4ad7-a2be-33c000233ce9",
+        "bec79a97-d338-4d33-999d-d5525981f58e",
+        "6796612c-181b-4230-82a8-89f888ad6fad",
+        "1a286d3c-abc5-4c7b-9320-279d02409ed1",
+        "8bf26ebe-4d28-4630-a982-739f720e60f9",
+        "840f67d7-19be-460b-9c27-81f9e496fa40"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "q-fuzzy-003",
+      "bucket": "fuzzy",
+      "query": "vault 集群整个挂了怎么恢复",
+      "returned_doc_ids": [
+        "840f67d7-19be-460b-9c27-81f9e496fa40",
+        "5f76d9a8-335b-44f9-bc6e-15706863b6d3",
+        "d87cb9c1-fae9-4886-b279-044927d1123e",
+        "d187987c-18a5-4035-b13e-830876b93c4c",
+        "bec6c0dc-7572-4592-bce1-b6472a5986e5",
+        "0b3e6b7c-00dc-4daa-b1c7-58e09d36a65d",
+        "ca4911ba-3d88-4a53-b5d0-c6c78cb3fded",
+        "1a286d3c-abc5-4c7b-9320-279d02409ed1",
+        "8bf26ebe-4d28-4630-a982-739f720e60f9",
+        "014626ac-a06b-4bdb-9896-fa17ee9b3110"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 0.8854598815714875,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "q-fuzzy-004",
+      "bucket": "fuzzy",
+      "query": "cell 一台一台滚动升级的步骤",
+      "returned_doc_ids": [
+        "9308235a-3171-4a01-816e-34db9d3d30c6",
+        "d187987c-18a5-4035-b13e-830876b93c4c",
+        "5f76d9a8-335b-44f9-bc6e-15706863b6d3",
+        "4e886042-2049-49b0-9769-40b9b90e7a30",
+        "dd71bc6f-0a6d-41d3-a060-3931b0dc0f2b",
+        "8bf26ebe-4d28-4630-a982-739f720e60f9",
+        "0b3e6b7c-00dc-4daa-b1c7-58e09d36a65d",
+        "973757d2-58e6-4c1f-96c9-8c5787a541be",
+        "876ef977-5d4c-4421-bbc1-9e4d0c994099",
+        "82c802f8-65b8-4abf-95d8-f1276e0d466f"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 0.5,
+      "ndcg": 0.6309297535714574,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "q-fuzzy-005",
+      "bucket": "fuzzy",
+      "query": "机器卡住了 生命周期 排查",
+      "returned_doc_ids": [
+        "56ef0397-3d86-4dc0-aa28-56b5fc2b3b3d",
+        "96395e3d-bf68-4813-8efc-94f00248734d",
+        "973757d2-58e6-4c1f-96c9-8c5787a541be",
+        "1f384091-cca0-4b47-8598-22f129b261f0",
+        "840f67d7-19be-460b-9c27-81f9e496fa40",
+        "aab7b3b1-bf66-4ebd-a164-caf372a3297d"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "q-fuzzy-006",
+      "bucket": "fuzzy",
+      "query": "证书快到期了怎么换发",
+      "returned_doc_ids": [
+        "4f19c1cf-e247-46f4-b4c0-db894c6a54e1",
+        "99bc0b50-ca56-4ad7-a2be-33c000233ce9",
+        "18547467-c303-4dde-b6ef-aedd9659aeec",
+        "973757d2-58e6-4c1f-96c9-8c5787a541be",
+        "6cb48d99-c566-44f4-a7a8-c28bca08e2b6",
+        "d2f1da9b-4ff3-48bb-8466-56ebb9d25da1"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "q-fuzzy-007",
+      "bucket": "fuzzy",
+      "query": "堡垒机 agent 免密通道怎么搭的",
+      "returned_doc_ids": [
+        "53aa5edf-e968-48d7-94ce-219c069baf2b",
+        "9fd4f9e8-3b6f-4873-bdad-777675361076"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "q-fuzzy-008",
+      "bucket": "fuzzy",
+      "query": "值班排查问题的方法论",
+      "returned_doc_ids": [
+        "aab7b3b1-bf66-4ebd-a164-caf372a3297d",
+        "9c8483dd-3f71-4e49-86d6-5b82d94b01cc",
+        "6cb48d99-c566-44f4-a7a8-c28bca08e2b6"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "q-fuzzy-009",
+      "bucket": "fuzzy",
+      "query": "12月第一周的周报里 chaos 做了什么",
+      "returned_doc_ids": [
+        "29bf24d8-573e-449a-afc5-495939caca83",
+        "f93fed32-19b7-4f73-9dd1-b1fe25ae1f73",
+        "4c4ceeaa-8c0b-416c-91e7-e0b5f695559a"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 0.9197207891481877,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "q-fuzzy-010",
+      "bucket": "fuzzy",
+      "query": "2026年11月的月报",
+      "returned_doc_ids": [
+        "0598f8aa-26f1-4cf6-a2ef-c734c9302867",
+        "3856ff2b-ce85-4a66-b67e-474bbf37c391"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "q-mixed-001",
+      "bucket": "mixed",
+      "query": "game join 压测怎么跑",
+      "returned_doc_ids": [
+        "75c48550-40e7-4aa3-a7ad-3b5ac9eb2db5",
+        "56ef7e5a-fdad-4083-8689-72ac956a8c85",
+        "e0cd9c1f-8693-46b9-ae8d-8a57b862a22e"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "q-mixed-002",
+      "bucket": "mixed",
+      "query": "friends 流量流水线 k6",
+      "returned_doc_ids": [
+        "56ef7e5a-fdad-4083-8689-72ac956a8c85"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "q-mixed-003",
+      "bucket": "mixed",
+      "query": "roblox.local DNS 劫持的原理",
+      "returned_doc_ids": [
+        "5f76d9a8-335b-44f9-bc6e-15706863b6d3",
+        "79eeef33-639b-448a-9c6a-643bb9707437",
+        "1efe7b18-f98c-4d1b-81ca-c16e78eba8b3",
+        "9fd4f9e8-3b6f-4873-bdad-777675361076",
+        "9308235a-3171-4a01-816e-34db9d3d30c6"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 0.5,
+      "ndcg": 0.6309297535714574,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "q-mixed-004",
+      "bucket": "mixed",
+      "query": "chaos 实验验证 playbook",
+      "returned_doc_ids": [
+        "f4babcc2-6c06-420e-85a7-ef02a643689d",
+        "e0cd9c1f-8693-46b9-ae8d-8a57b862a22e",
+        "c1e8b229-6ec7-442d-91f1-61371a10aedf",
+        "f93fed32-19b7-4f73-9dd1-b1fe25ae1f73",
+        "8655f319-a3de-48ee-90ec-feda318ee149",
+        "cec1ccd0-1b31-423d-a5d4-48098703ebe3",
+        "b13ea326-875b-436c-bea3-ee0aaea9a6c5",
+        "755327e7-2d6c-4ce5-995f-bc6ad4168aaf"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "q-mixed-005",
+      "bucket": "mixed",
+      "query": "TKE 集群怎么接入和使用",
+      "returned_doc_ids": [
+        "0a348140-27fd-4514-ad65-d33898e3dba4",
+        "014626ac-a06b-4bdb-9896-fa17ee9b3110",
+        "a024b57e-de46-45b4-8907-14f73dece1b2"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "q-mixed-006",
+      "bucket": "mixed",
+      "query": "wave-4a nomad 卡死事故",
+      "returned_doc_ids": [
+        "96395e3d-bf68-4813-8efc-94f00248734d",
+        "973757d2-58e6-4c1f-96c9-8c5787a541be",
+        "f4babcc2-6c06-420e-85a7-ef02a643689d",
+        "9fd4f9e8-3b6f-4873-bdad-777675361076"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "q-ambig-001",
+      "bucket": "ambiguous",
+      "query": "chaos 计划的设计文档",
+      "returned_doc_ids": [
+        "8655f319-a3de-48ee-90ec-feda318ee149",
+        "c1e8b229-6ec7-442d-91f1-61371a10aedf",
+        "f4babcc2-6c06-420e-85a7-ef02a643689d",
+        "cec1ccd0-1b31-423d-a5d4-48098703ebe3",
+        "755327e7-2d6c-4ce5-995f-bc6ad4168aaf"
+      ],
+      "hit": true,
+      "recall": 0.6,
+      "mrr": 1,
+      "ndcg": 0.6992148198508501,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "q-ambig-002",
+      "bucket": "ambiguous",
+      "query": "vault quorum 出问题的那次",
+      "returned_doc_ids": [
+        "840f67d7-19be-460b-9c27-81f9e496fa40",
+        "d87cb9c1-fae9-4886-b279-044927d1123e",
+        "d187987c-18a5-4035-b13e-830876b93c4c",
+        "bec6c0dc-7572-4592-bce1-b6472a5986e5",
+        "0b3e6b7c-00dc-4daa-b1c7-58e09d36a65d",
+        "8bf26ebe-4d28-4630-a982-739f720e60f9",
+        "ca4911ba-3d88-4a53-b5d0-c6c78cb3fded",
+        "1a286d3c-abc5-4c7b-9320-279d02409ed1",
+        "4f19c1cf-e247-46f4-b4c0-db894c6a54e1",
+        "5f76d9a8-335b-44f9-bc6e-15706863b6d3"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 0.9674679834891693,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "q-ambig-003",
+      "bucket": "ambiguous",
+      "query": "CIDR 耗尽的事件",
+      "returned_doc_ids": [
+        "014626ac-a06b-4bdb-9896-fa17ee9b3110",
+        "973757d2-58e6-4c1f-96c9-8c5787a541be"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "q-ambig-004",
+      "bucket": "ambiguous",
+      "query": "cell bringup 有哪些坑",
+      "returned_doc_ids": [
+        "6796612c-181b-4230-82a8-89f888ad6fad",
+        "dd71bc6f-0a6d-41d3-a060-3931b0dc0f2b",
+        "8bf26ebe-4d28-4630-a982-739f720e60f9",
+        "5f76d9a8-335b-44f9-bc6e-15706863b6d3",
+        "d187987c-18a5-4035-b13e-830876b93c4c",
+        "4e886042-2049-49b0-9769-40b9b90e7a30",
+        "0b3e6b7c-00dc-4daa-b1c7-58e09d36a65d",
+        "973757d2-58e6-4c1f-96c9-8c5787a541be",
+        "876ef977-5d4c-4421-bbc1-9e4d0c994099",
+        "9308235a-3171-4a01-816e-34db9d3d30c6"
+      ],
+      "hit": true,
+      "recall": 0.5,
+      "mrr": 1,
+      "ndcg": 0.6131471927654585,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "q-filter-001",
+      "bucket": "filter",
+      "query": "升级",
+      "returned_doc_ids": [
+        "9308235a-3171-4a01-816e-34db9d3d30c6",
+        "5f76d9a8-335b-44f9-bc6e-15706863b6d3"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "q-filter-002",
+      "bucket": "filter",
+      "query": "恢复",
+      "returned_doc_ids": [
+        "d87cb9c1-fae9-4886-b279-044927d1123e",
+        "840f67d7-19be-460b-9c27-81f9e496fa40"
+      ],
+      "hit": true,
+      "recall": 0.6666666666666666,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "q-filter-003",
+      "bucket": "filter",
+      "query": "extensions",
+      "returned_doc_ids": [
+        "4e886042-2049-49b0-9769-40b9b90e7a30",
+        "0b3e6b7c-00dc-4daa-b1c7-58e09d36a65d"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "q-filter-004",
+      "bucket": "filter",
+      "query": "etcd",
+      "returned_doc_ids": [
+        "1a286d3c-abc5-4c7b-9320-279d02409ed1"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical"
+      ]
+    },
+    {
+      "id": "q-filter-005",
+      "bucket": "filter",
+      "query": "压测 CPU 瓶颈",
+      "returned_doc_ids": [
+        "c663398b-b3c3-46c7-8fcc-02782a762548",
+        "34259589-89ee-43af-a1c5-98d00fc4f31c"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "q-noans-001",
+      "bucket": "no_answer",
+      "query": "如何申请婚假",
+      "returned_doc_ids": [],
+      "hit": false,
+      "recall": 0,
+      "mrr": 0,
+      "ndcg": 0,
+      "no_answer": true,
+      "no_answer_correct": true,
+      "channels": [
+        "lexical"
+      ]
+    },
+    {
+      "id": "q-noans-002",
+      "bucket": "no_answer",
+      "query": "GPT-5 的发布日期是什么时候",
+      "returned_doc_ids": [],
+      "hit": false,
+      "recall": 0,
+      "mrr": 0,
+      "ndcg": 0,
+      "no_answer": true,
+      "no_answer_correct": true,
+      "channels": [
+        "lexical"
+      ]
+    },
+    {
+      "id": "q-noans-003",
+      "bucket": "no_answer",
+      "query": "production 数据库的 root 密码",
+      "returned_doc_ids": [],
+      "hit": false,
+      "recall": 0,
+      "mrr": 0,
+      "ndcg": 0,
+      "no_answer": true,
+      "no_answer_correct": true,
+      "channels": [
+        "lexical"
+      ]
+    },
+    {
+      "id": "q-noans-004",
+      "bucket": "no_answer",
+      "query": "Roblox 今天的股价",
+      "returned_doc_ids": [],
+      "hit": false,
+      "recall": 0,
+      "mrr": 0,
+      "ndcg": 0,
+      "no_answer": true,
+      "no_answer_correct": true,
+      "channels": [
+        "lexical"
+      ]
+    }
+  ]
+}

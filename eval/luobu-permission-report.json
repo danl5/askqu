@@ -1,0 +1,89 @@
+{
+  "k": 10,
+  "total": 3,
+  "overall": {
+    "cases": 3,
+    "answerable_cases": 0,
+    "hit_rate": 0,
+    "mean_recall": 0,
+    "mrr": 0,
+    "ndcg": 0,
+    "section_hit_rate": 0,
+    "section_checked": 0,
+    "leak_count": 0,
+    "no_answer_cases": 3,
+    "no_answer_correct_rate": 0.6666666666666666
+  },
+  "buckets": {
+    "permission": {
+      "cases": 3,
+      "answerable_cases": 0,
+      "hit_rate": 0,
+      "mean_recall": 0,
+      "mrr": 0,
+      "ndcg": 0,
+      "section_hit_rate": 0,
+      "section_checked": 0,
+      "leak_count": 0,
+      "no_answer_cases": 3,
+      "no_answer_correct_rate": 0.6666666666666666
+    }
+  },
+  "cases": [
+    {
+      "id": "q-perm-001",
+      "bucket": "permission",
+      "query": "etcd quorum 丢失恢复",
+      "returned_doc_ids": [],
+      "hit": false,
+      "recall": 0,
+      "mrr": 0,
+      "ndcg": 0,
+      "no_answer": true,
+      "no_answer_correct": true,
+      "channels": [
+        "lexical"
+      ]
+    },
+    {
+      "id": "q-perm-002",
+      "bucket": "permission",
+      "query": "vault 灾难恢复全记录",
+      "returned_doc_ids": [],
+      "hit": false,
+      "recall": 0,
+      "mrr": 0,
+      "ndcg": 0,
+      "no_answer": true,
+      "no_answer_correct": true,
+      "channels": [
+        "lexical"
+      ]
+    },
+    {
+      "id": "q-perm-003",
+      "bucket": "permission",
+      "query": "chaos self-service 设计",
+      "returned_doc_ids": [
+        "1efe7b18-f98c-4d1b-81ca-c16e78eba8b3",
+        "22032652-d1c7-4175-970e-2cab1cb855b0",
+        "23493ca8-6a3e-4426-813b-6c82ba66e369",
+        "0dbb9589-a207-4421-a8bb-344777690fbd",
+        "bf344201-3441-4301-953c-53a633bde2e2",
+        "ddc90bfe-aa76-4471-9dbe-2c22fc206c06",
+        "cc8e91a9-47c9-4f50-a95b-f4d67a9ca158",
+        "4fa2e01b-98d9-47d3-9db8-364971246323",
+        "2652b67b-b4a5-4183-add9-c64da82bf8da",
+        "9d786240-c37c-45a4-b38a-d87142726770"
+      ],
+      "hit": false,
+      "recall": 0,
+      "mrr": 0,
+      "ndcg": 0,
+      "no_answer": true,
+      "channels": [
+        "lexical"
+      ]
+    }
+  ]
+}
