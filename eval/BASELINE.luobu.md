@@ -109,3 +109,39 @@ noans-002 根因不是阈值而是查询构造："GPT-5 的发布日期" 的 loo
 | 每桶 MRR | — | ambiguous 1.000→0.833、fuzzy 1.000→0.917 变差；exact 0.833→0.893、mixed 0.917→1.000 变好 | 互相抵消 |
 
 **结论：不上。** 全部差异在 ±1 条用例的噪声内；代价是每查询 +150ms（30 候选 MPS 前向）和线上多一个模型服务。cross-encoder 的价值在大候选集/强噪声场景，54 篇精治理语料 + 校准 floor 已经把噪声挡在门外。这也回答了"业界标配 hybrid+rerank 比我们强多少"：**在这个语料上，不强**。rerank 代码保留在 eval 侧（`cmd/kbeval/rerank.go`、`tools/embed_server.py --reranker-model`），语料上到万级 chunks 后可复测。
+
+## 开源系统实测对比（2026-12-29 晚，v1.1 32 例 k=10，同语料同金标同评分器）
+
+方法：语料导出为 54 个 md 文件（corpus@0f47b22e），每个系统各自索引、各自用**原始 query 文本**检索 top10，统一用 `tools/bakeoff/score.py` 评分。除 AskQu 外均不喂结构化 filter（搜索框行为，query 里有的信息它们自己提）。AskQu 数字为 v1.1 基线（含校准 floor 0.58/0.65 与 query 理解，即其开箱部署配置）。
+
+| 系统 | 配置 | hit@10 | recall | MRR | nDCG | no_answer |
+|---|---|---|---|---|---|---|
+| **AskQu** | hybrid RRF + 校准 floor + filter | **1.000** | **0.926** | **0.940** | **0.912** | **1.000** |
+| txtai 9.16 | 整篇索引，hybrid BM25+dense(bge-m3)，默认 | 1.000 | 0.805 | 0.745 | 0.713 | 0.000 |
+| OpenViking 0.6.0 | bge-m3 + gemma4:12b VLM 摘要（架构必需），find 默认 | 0.929 | 0.757 | 0.741 | 0.675 | 0.000 |
+| RAGFlow 1.1.0 | general chunking 512tok + bge-m3(Ollama)，检索默认（thr=0.2, vec_w=0.3） | 0.893 | 0.739 | 0.714 | 0.659 | 0.000 |
+
+嵌入模型全部对齐 bge-m3，差距来自检索架构与门禁，不来自嵌入。
+
+分桶（hit / MRR）：
+
+| 桶 | AskQu | txtai | OpenViking | RAGFlow |
+|---|---|---|---|---|
+| exact (7) | 1.000 / 0.893 | 1.000 / 0.810 | 0.857 / 0.607 | 1.000 / 0.810 |
+| fuzzy (6) | 1.000 / 1.000 | 0.833 / 0.639 | 1.000 / 0.778 | 0.833 / 0.639 |
+| mixed (6) | 1.000 / 0.917 | 1.000 / 0.806 | 1.000 / 0.917 | 1.000 / 0.806 |
+| ambiguous (4) | 1.000 / 1.000 | 1.000 / 0.833 | 1.000 / 0.875 | 1.000 / 0.833 |
+| filter (5) | 1.000 / 1.000 | 0.600 / 0.467 | 0.800 / 0.567 | 0.600 / 0.467 |
+| no_answer (4) | 拒答 4/4 | 全答 | 全答 | 全答 |
+
+观察：
+
+1. **no_answer 是有无之分，不是调参之分**：三家都没有相关性下限/拒答概念，4 条拒答用例全部返回了貌似相关的结果（no_answer=0.000 是构造性的）。AskQu 的校准 floor 是这 4 条全对的唯一原因。
+2. **filter 桶是第二大差距**（AskQu 1.000 vs 0.6–0.8）：团队/时间等结构化约束，纯搜索框系统只能从文本里猜。AskQu 的 query 理解 + 元数据过滤直接命中。
+3. **OpenViking 的 VLM 摘要双刃剑**：mixed 概念桶与 AskQu 持平（0.917，三家最强），但 exact 桶唯一掉 hit（0.857）——VLM 改写稀释了精确字符串，词法通道的价值正在于此。
+4. **排序质量（MRR/nDCG）差距大于命中差距**：txtai/OpenViking 大多把对的文档放进了 top10 但位置靠后；AskQu 的 RRF+floor 组合把对的放前面。用户只看前几条，MRR 0.94 vs 0.74 是体感差距。
+5. ambiguous 桶各家 recall 都 ~0.5，是真难题（一词多义需消歧），不是哪家的问题。
+
+工程成本（54 篇入库，M 系列 64GB 本地）：txtai ~1 分钟；RAGFlow ~2 分钟（docker stack + 解析）；AskQu 分钟级（git sync 增量）；**OpenViking ~4 小时**（每篇必经本地 12B VLM 摘要，且 0.6.0 有 pathlock lease bug——每成功一篇后下一篇大概率报 `unknown pathlock lease ref`，需重启 server 恢复，本次靠自动重启脚本收敛）。
+
+公平性备注：AskQu 数字含其部署清单里的校准 floor（开箱配置，非为本次对比特调）；三家 OSS 均为默认参数 + 原始 query 文本。若给 RAGFlow 调 similarity_threshold、给 txtai 加 score floor，no_answer 可救回一部分，但那正是"需要 AskQu 式的校准工作"的论据。
