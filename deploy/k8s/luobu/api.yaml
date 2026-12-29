@@ -15,6 +15,15 @@ data:
   # 换 embedding 模型必须重新校准（tools/tune_thresholds.py）。
   KB_DENSE_MIN_SCORE: "0.58"
   KB_LEXICAL_MIN_SCORE: "0.65"
+  # Manual batch summaries via kb-summary (llama.cpp + Qwen3.5-4B Q4_K_M).
+  # Keep one worker while llama-server has one slot; see summary.yaml.
+  KB_SUMMARY_LLM_BASE_URL: "http://kb-summary:8080/v1"
+  KB_SUMMARY_LLM_MODEL: "Qwen3.5-4B-Q4_K_M"
+  KB_SUMMARY_CONCURRENCY: "1"
+  KB_SUMMARY_TIMEOUT: "300s"
+  KB_SUMMARY_MAX_INPUT_TOKENS: "4096"
+  KB_SUMMARY_MAX_OUTPUT_TOKENS: "256"
+  KB_SUMMARY_THINKING_OFF: "1"
   KB_GITHUB_SYNC_INTERVAL: "30m"
   # 源声明：与试点导入配置一致（84 docs / 1099 chunks）。reader_group=compute 是
   # 第一个非 allow_all 源；compute 组需先创建（见 README 第 4 步）。

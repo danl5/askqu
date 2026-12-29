@@ -127,6 +127,8 @@ POST /api/admin/summaries/jobs/{id}/retry-failed
 - 本地默认按 10 vCPU / 8GB Docker VM 调参：`ctx-size=8192`、`parallel=1`、`threads=6`、`threads-batch=6`、`batch-size=1024`、`ubatch-size=256`、`cache-ram=256MiB`、`ctx-checkpoints=0`、summary CPU=6；embedding 4 CPU/4 线程、max batch 32；worker 本地并发 1。`--reasoning off --no-webui` 同时关闭 thinking 和 Web UI。
 - 这只是本地测试默认值。生产容量仍按前面的 16 vCPU / 32GB 参考；实测结果与调参见 `docs/ADMIN_GUIDE.md`。
 
+Kubernetes 部署：通用清单 `deploy/k8s/summary.yaml` 用 initContainer 把 Qwen GGUF 下载到 5Gi PVC；Luobu 的 `deploy/k8s/luobu/summary.yaml` 使用烘焙权重的 `Dockerfile.summary` 镜像，运行时无外网依赖。两套都定义 `kb-summary` Service（`http://kb-summary:8080/v1`），`kb-config` 已接好摘要 worker 配置；默认按 16 vCPU / 32GiB 节点、summary 8 threads / 1 slot / 8192 ctx 配置。
+
 ## 资料依据（2026-12-29 查询）
 
 - [Qwen3.5-4B 官方 model card](https://huggingface.co/Qwen/Qwen3.5-4B)

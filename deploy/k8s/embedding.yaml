@@ -34,14 +34,19 @@ spec:
           env:
             - name: HF_HOME
               value: /models/huggingface
-          args: ["--host", "0.0.0.0", "--port", "8090", "--model", "BAAI/bge-m3", "--device", "cpu"]
+            # Leave CPU/memory headroom for kb-summary on the same node.
+            - name: OMP_NUM_THREADS
+              value: "4"
+            - name: MKL_NUM_THREADS
+              value: "4"
+          args: ["--host", "0.0.0.0", "--port", "8090", "--model", "BAAI/bge-m3", "--device", "cpu", "--max-batch", "32"]
           resources:
             requests:
-              cpu: "1"
-              memory: 3Gi
+              cpu: "4"
+              memory: 4Gi
             limits:
-              cpu: "2"
-              memory: 6Gi
+              cpu: "8"
+              memory: 8Gi
           readinessProbe:
             httpGet:
               path: /health

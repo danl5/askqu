@@ -1,0 +1,136 @@
+# Qwen3.5-4B summary model (CPU-only, llama.cpp OpenAI-compatible /v1).
+# The GGUF is baked into the image by Dockerfile.summary, so runtime needs no
+# external network and no model PVC. Sizing assumes a >=16 vCPU / 32GiB node
+# shared with kb-tei: summary requests 8 CPU / 8GiB, limit 12 CPU / 16GiB.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kb-summary-tuning
+  namespace: askqu
+data:
+  QWEN_GGUF_FILENAME: "Qwen3.5-4B-Q4_K_M.gguf"
+  SUMMARY_CTX_SIZE: "8192"
+  SUMMARY_PARALLEL: "1"
+  SUMMARY_THREADS: "8"
+  SUMMARY_THREADS_BATCH: "8"
+  SUMMARY_BATCH_SIZE: "1024"
+  SUMMARY_UBATCH_SIZE: "256"
+  SUMMARY_CACHE_RAM: "256"
+  SUMMARY_CTX_CHECKPOINTS: "0"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kb-summary
+  namespace: askqu
+  labels:
+    app: kb-summary
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: kb-summary
+  template:
+    metadata:
+      labels:
+        app: kb-summary
+    spec:
+      securityContext:
+        fsGroup: 10001
+      containers:
+        - name: summary
+          image: docker.artifactory.rbx.cn/REPLACE_ME/askqu-qwen3.5-4b:cpu-0.1
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          args:
+            - --model
+            - /models/$(QWEN_GGUF_FILENAME)
+            - --alias
+            - Qwen3.5-4B-Q4_K_M
+            - --host
+            - "0.0.0.0"
+            - --port
+            - "8080"
+            - --ctx-size
+            - $(SUMMARY_CTX_SIZE)
+            - --parallel
+            - $(SUMMARY_PARALLEL)
+            - --threads
+            - $(SUMMARY_THREADS)
+            - --threads-batch
+            - $(SUMMARY_THREADS_BATCH)
+            - --batch-size
+            - $(SUMMARY_BATCH_SIZE)
+            - --ubatch-size
+            - $(SUMMARY_UBATCH_SIZE)
+            - --cache-ram
+            - $(SUMMARY_CACHE_RAM)
+            - --ctx-checkpoints
+            - $(SUMMARY_CTX_CHECKPOINTS)
+            - --reasoning
+            - "off"
+            - --no-webui
+          envFrom:
+            - configMapRef:
+                name: kb-summary-tuning
+          env:
+            - name: HOME
+              value: /tmp
+            - name: TMPDIR
+              value: /tmp
+          resources:
+            requests:
+              cpu: "8"
+              memory: 8Gi
+            limits:
+              cpu: "12"
+              memory: 16Gi
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 5
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kb-summary
+  namespace: askqu
+spec:
+  selector:
+    app: kb-summary
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

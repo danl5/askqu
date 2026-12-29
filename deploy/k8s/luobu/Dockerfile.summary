@@ -1,0 +1,23 @@
+# Qwen3.5-4B summary model image (llama.cpp server + Q4_K_M GGUF baked in).
+# Build in an environment with Hugging Face access, then push to luobu artifactory;
+# the runtime Pod then needs no egress and no model PVC.
+#
+#   docker build -f deploy/k8s/luobu/Dockerfile.summary \
+#     -t docker.artifactory.rbx.cn/REPLACE_ME/askqu-qwen3.5-4b:cpu-0.1 .
+#
+# Override QWEN_GGUF_URL for an internal mirror or LLAMA_CPP_IMAGE for an
+# artifactory mirror of the llama.cpp server image.
+ARG LLAMA_CPP_IMAGE=ghcr.io/ggml-org/llama.cpp@sha256:f4f011fbe563d864a1cac994d9f12962c58ce6b2cc62eaf75da758a85e2fb6b2
+FROM ${LLAMA_CPP_IMAGE}
+
+ARG QWEN_GGUF_URL=https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/main/Qwen3.5-4B-Q4_K_M.gguf
+ARG QWEN_GGUF_SHA256=00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4
+RUN set -eu; \
+    mkdir -p /models; \
+    curl -fL --retry 5 --retry-delay 5 --retry-all-errors \
+      -o /models/Qwen3.5-4B-Q4_K_M.gguf "$QWEN_GGUF_URL"; \
+    printf '%s  %s\n' "$QWEN_GGUF_SHA256" /models/Qwen3.5-4B-Q4_K_M.gguf | sha256sum -c -; \
+    test "$(stat -c '%s' /models/Qwen3.5-4B-Q4_K_M.gguf)" = "2740937888"
+
+EXPOSE 8080
+CMD ["--model", "/models/Qwen3.5-4B-Q4_K_M.gguf", "--alias", "Qwen3.5-4B-Q4_K_M", "--host", "0.0.0.0", "--port", "8080", "--ctx-size", "8192", "--parallel", "1", "--threads", "8", "--threads-batch", "8", "--reasoning", "off", "--no-webui"]

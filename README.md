@@ -123,7 +123,7 @@ curl -X POST http://127.0.0.1:8080/api/auth/change-password \
 ```
 
 容器镜像与 Kubernetes 最小单副本部署见 `Dockerfile`、`Dockerfile.embed`、`deploy/k8s/README.md`
-（API 1 副本、embedding 1 副本、PVC 缓存 BGE-M3；生产不要设 `KB_DEV_AUTH`）。
+（API 1 副本、embedding 1 副本、summary-model 1 副本、PVC 缓存 BGE-M3；生产不要设 `KB_DEV_AUTH`）。
 
 ### 构建 Web UI
 
