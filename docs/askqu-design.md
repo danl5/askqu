@@ -2,13 +2,13 @@
 
 | 项目 | 内容 |
 |---|---|
-| 文档版本 | v0.4（第三轮评审回填） |
-| 日期 | 2026-12-28 |
-| 状态 | Draft，已吸收三轮评审意见（见 §15），已无阻塞设计问题，准备进入实现 |
+| 文档版本 | v0.5（v1 实现回填：摘要 / L0 索引 / 双模型托管） |
+| 日期 | 2026-12-30 |
+| 状态 | v1 已实现；本版补充摘要生成、独立摘要索引与 OpenAI-compatible 模型托管口径 |
 | 范围 | “团队大脑”第一阶段：共享知识库的汇集、治理、权限、检索、Agent 接入和 UI |
 | 非目标 | 通用问答产品、自主 Agent 编排、知识图谱、自动写入生产知识 |
 
-**阅读导航**：第 0 节是一页结论；第 4–10 节是核心设计；第 11 节是检索质量验证；第 13 节是阶段计划；第 14 节是风险与实现前置资料；第 15 节是三轮评审决策记录。
+**阅读导航**：第 0 节是一页结论；第 4–10 节是核心设计；§7.9 / §8 是索引与检索（含摘要）；第 11 节是检索质量验证；第 13 节是阶段计划；第 15 节是评审决策记录。
 
 ---
 
@@ -21,12 +21,13 @@
 1. **源是事实源，索引是派生数据。** 对 GitHub Markdown、Confluence 页面等外部源，正文保留在原系统中，知识库维护受控元数据、权限策略和派生索引，不制造第二份可独立编辑的正文副本；v0.4 新增的 KB 原生文档（§7.8）自身就是事实源，可在 UI 编辑。
 2. **权限有两层：源权限 ∩ 知识库策略。** 知识库只能收窄，不能放大源系统权限。GitHub 文档人人可读时，知识库层面的限制只是“取数/Agent 上下文门禁”，不是保密边界；真正保密必须在源系统收紧。Confluence 等有文档级源权限的源必须继承并参与求值。
 3. **文档级策略是“默认开放 + owner 设置的例外”。** space 有一个显式的默认 ACL 组（例如 `all-employees`）；受限文档用 allowlist **替换**默认值。owner 可以管理自己文档的可见性；admin 可以管理全部文档。ACL 存控制面，不放普通作者可改的 Frontmatter。
-4. **精确和模糊两条检索通道每次都同时运行。** 全文/BM25 通道保精确词、错误码、路径；dense 向量通道保换一种说法、跨语言和跨 team 发现；两条通道使用同一 ACL 过滤，再用 RRF 融合，必要时 rerank。不以 LLM 路由二选一。
+4. **精确、模糊两条 chunk 通道，再加独立的文档级摘要通道。** 全文/BM25 通道保精确词、错误码、路径；dense 向量通道保换一种说法、跨语言和跨 team 发现；两条 chunk 通道与 L0 摘要通道使用同一 ACL 过滤，再用 RRF 融合。不以 LLM 路由二选一。
 5. **“相关”不等于“最合适”。** `type/domain/audience/applies_to/status`、canonical、被取代关系，以及结果的视角标注，是独立于 ACL 的检索语境。视角不明的查询应返回多个带标签的解释或澄清，不能让检索/Agent 静默混合矛盾答案。
 6. **Agent 统一走 MCP，首版只读。** 工具为 `kb_search / kb_outline / kb_read / kb_list`；调用身份是明确的用户或服务账号，使用 OAuth、逐次鉴权。不得使用全员共享的超级 Token。
 7. **UI 是知识治理的控制面。** 必须有：文档列表/详情、可见性与 owner 管理、标签与生命周期、待办、数据源同步、审计、质量面板。正文编辑仍回 GitHub/Confluence。
 8. **首版用一个服务 + 一个 PostgreSQL（pgvector + 全文索引）。** 控制面与数据面逻辑分离，但不先拆微服务。Qdrant / OpenSearch 是明确触发条件以后的替换项，不是首版前提。
 9. **没有评测集就没有“召回率保证”。** 先建分桶评测集和验收门槛，再谈 hybrid、rerank；ACL 越权泄露是 0 容忍项。
+10. **摘要分层，不污染 chunk。** 文档级摘要索引是 L0 召回层（独立向量 + FTS），chunk 是 L2 证据层。LLM 摘要只进 L0，不重复写进每个 chunk；默认任务只补空 summary，不覆盖已有摘要、人工摘要和 stale 摘要。
 
 ### 最终状态（North Star）
 
@@ -106,6 +107,7 @@
 - **FR-6 外部 UI**：作者/owner/admin 的治理界面，以及普通成员的搜索界面。
 - **FR-7 质量**：评测集、实验、在线反馈、监控、失败归因。
 - **FR-8 运维**：来源同步状态、索引状态、重试、审计导出、权限失败 fail-closed。
+- **FR-9 摘要与 L0 索引**：管理员可异步批量补缺失 summary（不覆盖已有/人工）；摘要来源/hash 可追溯；搜索包含文档级摘要通道，同时保留 chunk 精确与语义召回。
 
 ### 3.2 非功能需求
 
@@ -126,7 +128,7 @@
 - **管理**：admin 拥有全部管理权限，并可以读取全部文档；管理员访问要留痕。
 - **Owner 默认**：文档创建者所属的 team（映射到 `KBGroup`）是初始 owner。
 - **治理**：owner 负责更新内容与状态、确认最新版本；平台负责周期性检测文档冲突、错放等问题（§11.6）。不强制每篇文档设置过期日期（§5.7），owner 也已同意该新鲜度模型。
-- **模型**：embedding 模型必须本地部署，不能调用外部 embedding API；生成式 LLM（标签/摘要/冲突检测）依赖内部 LLM 模型，用户可以在可用模型中选择。
+- **模型**：v1 默认 embedding 为本地 BGE-M3（1024 维），摘要为本地 Qwen3.5-4B Q4_K_M + llama.cpp（OpenAI-compatible，非 thinking）；两者是独立服务。`KB_EMBEDDING_MODE=openai` 与 `KB_SUMMARY_LLM_BASE_URL` 可切换到管理员批准的兼容端点，密钥只在 env/Secret；其他生成式辅助可走内部模型网关。详见 §12.3。
 - **部署**：后台使用 Go、部署在 Kubernetes；PostgreSQL 自建或云托管均可，验证阶段只需要一个能运行的实例。
 - **第一版 / 写入范围**：要求成为可直接使用的产品形态——文档可检索、可写入，人和 Agent 都可用，不是只读的原型。写入范围确认为 **A+B**：A = 用户可在知识库 UI 新建/编辑 KB 原生文档；B = 从 GitHub/Confluence 导入已有文档。Agent 直接写回（D）不在首期。
 - **安全边界**：本系统的边界是共享知识库本身；边界内必须保证 ACL、fail-closed、审计和管理安全。Agent 拿到数据后在其自身模型/云端的处理不在本期系统控制范围，用户已确认接受。
@@ -174,6 +176,8 @@
                                      Embedding service (local/self-hosted)
 ```
 
+v1 实现中模型推理是两个独立端点，不合并进 API 进程：`embedding`（BGE-M3，1024 维，HTTP）和 `summary-model`（Qwen3.5-4B Q4_K_M，llama.cpp 的 OpenAI-compatible `/v1`，CPU，关闭 thinking）。`kb-api` 里运行摘要 worker；待处理摘要任务落在 PostgreSQL 的 `summary_jobs` / `summary_job_items`，不引入 Redis。Compose 默认同时托管两个模型；Kubernetes 的默认镜像在 Docker Hub `docker.io/askqu/...`，见 §12 与 `deploy/k8s/README.md`。
+
 ### 4.2 控制面与数据面
 
 | 平面 | 负责 | 不负责 |
@@ -190,10 +194,13 @@
 `源变更 → connector 拉取/接收 → 规范化 → 计算 source ACL → 元数据合并 → chunk → embed → 索引 → 文档可检索`
 
 **读取：**
-`Agent/UI → 校验身份 → 解析 filters → 权威 ACL 判定 → 词法/向量两路召回 → RRF → optional rerank → 文档分组 → 最终鉴权 → 渐进式返回`
+`Agent/UI → 校验身份 → 解析 filters → 权威 ACL 判定 → chunk 词法/向量 + 文档级摘要词法/向量 → RRF → 文档分组 → 最终鉴权 → 渐进式返回`
 
 **治理：**
 `owner/admin 修改元数据/可见性/生命周期 → 写控制面 + audit → 立即影响授权；必要时更新索引 payload`
+
+**摘要（管理员手动触发，异步）：**
+`admin POST /api/admin/summaries/jobs → 选空 summary 文档 → summary_jobs / summary_job_items → worker（FOR UPDATE SKIP LOCKED + 租约）→ 单篇 prompt → Qwen3.5-4B 非 thinking → 校验非空 → 一个事务写 documents.summary* + document_summary_index → 完成/重试/取消`
 
 ---
 
@@ -205,9 +212,12 @@
 |---|---|---|
 | `source_connections` | kind, config, status, last_synced_at, last_acl_synced_at | GitHub repo / Confluence space 连接；凭据只存 secret 引用 |
 | `spaces` | id, name, source_connection_id, default_acl | 默认可见性和 space 组织单元 |
-| `documents` | id, source_connection_id, external_id, source_url, title, doc_type, owner, status, summary, acl_mode, source_version, content_hash, canonical_doc_id, review dates | 文档注册和治理字段 |
+| `documents` | id, source_connection_id, external_id, source_url, title, doc_type, owner, status, summary, summary_source/model/generated_at/input_hash/prompt_version, acl_mode, source_version, content_hash, canonical_doc_id, review dates | 文档注册和治理字段；摘要来源与新鲜度也在文档上 |
 | `document_versions` | doc_id, source_version, content_markdown, content_hash, fetched_at | 不可变内容快照；可保留 N 个版本或由源系统持有历史 |
 | `chunks` | id, doc_id, version, anchor, heading_path, text, token_count | 章节级检索单元，继承文档 ACL |
+| `document_summary_index` | doc_id, summary_text, search_text, embedding vector(1024), embedding_model, source_hash, tsv | L0 文档级摘要索引；向量 + FTS；不携带 chunk anchor |
+| `summary_jobs` | id, created_by, status, scope jsonb, model, prompt_version, timestamps | 管理员手动触发的批量摘要任务 |
+| `summary_job_items` | job_id, doc_id, status, attempts, error, lease_until, prompt_tokens, completion_tokens, timestamps | 单篇执行状态、租约和重试 |
 | `document_acl_entries` | doc_id, principal_type, principal_id | 仅用于 `restricted` 模式的显式 allowlist |
 | `source_acl_snapshots` | doc_id, allow_all, allowed_principals, valid, computed_at | 由 connector 计算的源 ACL；无效则拒绝访问 |
 | `document_tags` | doc_id, tag_id, source(human/llm), confidence, state | 标签/domain/audience/applies_to 等；**不是 ACL** |
@@ -289,6 +299,16 @@ draft ──▶ active ──▶ deprecated ──▶ superseded
 - 到期或零搜索不能单独作为过期理由；平台以冲突/重复检测、版本/来源变化、用户反馈等作为候选触发。
 - 减少打扰：使用月/周 digest 和批量处理，优先级按影响排序；未处理的文档不会静默降权。
 - 指标：owner 确认率、误报率、被确认的过期文档数量、owner 维护时间。**不以“所有文档都有 review 日期”为 KPI。**
+
+### 5.8 Summary 的存在性、来源与新鲜度
+
+- **存在性只有一个口径**：`nullif(btrim(summary),'') is not null` 才算有摘要。`NULL`、空串、纯空白都算没有；不设最小长度。UI 的“暂无摘要”只是占位，不落库。
+- `documents.summary_source` 取值：`existing`（迁移前已有的非空摘要）、`frontmatter`（首次导入 seed）、`human`（人工填写/修改）、`llm`（摘要 worker 生成）。来源不参与“是否存在”的判断。
+- 生成时记录 `summary_model`、`summary_generated_at`、`summary_input_hash`（`sha256(title + "\n" + content_markdown)`）、`summary_prompt_version`。
+- **stale 不是 missing**：`summary_source='llm'` 且 `summary_input_hash` 与当前 title+content 不一致时只标 stale；默认补齐 job 不选它，未来要显式“更新过期摘要”才重新生成。
+- 人工编辑摘要后 `summary_source='human'`，清空 LLM 相关元数据；默认 job 不会碰。LLM 成功写回时只允许 `coalesce(btrim(summary),'')=''` 的文档，并同时递增 `lock_version`，避免陈旧编辑表单覆盖。
+- 默认任务选择条件：空 summary、非 `source_deleted`、符合 source/domain scope、没有其他 queued/running 的 item。摘要为空/不足都没有额外阈值；失败或空输出不写入文档。
+- 旧数据迁移时把已有非空摘要回填为 `existing`；空 summary 保持未设置来源。新增 `documents_missing_summary_idx` partial index 作为候选扫描辅助。
 
 ---
 
@@ -449,21 +469,22 @@ valid(bool), computed_at, reason_if_invalid
 - 输入 Markdown → 清理无关包装、保留代码块、标题层级、链接、图片 alt；不要擅自改写原文语义。
 - **按结构切块**：以 H2/H3 为主边界，保留 `heading_path` 与稳定 anchor；超长 chapter 再按段落/句子切分。
 - 建议初始 chunk 大小 300–600 tokens（中文按实际 tokenizer 估算），相邻小块可拼接，长块保留 10–15% 重叠；以评测校准。
-- 代码块、表格、配置块尽量保持完整，不把错误码拆得找不到；每个 chunk 记录文档标题、摘要、heading path 供展示/embedding 前缀。
-- 保留文档级 summary/outline 检索入口，不把所有检索都压到 chunk 上。
+- 代码块、表格、配置块尽量保持完整，不把错误码拆得找不到。每个 chunk 的 `search_text` 由 `title + heading_path + body` 组成；**LLM 生成的 summary 不进 chunk 的 `SearchText`**。existing/frontmatter/human summary 为保持旧向量的兼容性可留在 chunk 上下文（§7.9）。
+- 文档级摘要走独立的 L0 索引（§7.9），章节导航由 `heading_path` / `kb_outline` 承担；不要把摘要再复制到每个 chunk。
 - 删除旧版本 chunk 与新建同事务/同 outbox 序列处理；原子切换 `searchable_version`。
 
 ### 7.6 Embedding 与索引
 
-- Embedding 模型候选：支持中英混合的多语言模型（例如 BGE-M3、multilingual-e5 系列，具体以评测为准）；模型名称/维度/预处理版本写入 `embedding_meta`。
-- 输入拼接建议：`title + summary + heading_path + chunk text`，避免 chunk 脱离上下文。
+- v1 固定使用 **BGE-M3**（1024 维、归一化、支持中英混合）；模型名称/维度/预处理版本在索引记录中持久化。`Qwen3-Embedding-0.6B` 是未来候选，但换 embedding 必须全量重嵌、重新校准阈值并重跑 baseline，不与摘要功能同时做。
+- chunk 向量输入：`title + heading_path + chunk text`（已有/frontmatter/human summary 兼容保留时一并拼接）；**LLM 生成的 summary 不作为 chunk 向量输入**，而是写入独立 L0 索引。
+- L0 摘要索引：`document_summary_index(doc_id, summary_text, search_text, embedding vector(1024), embedding_model, source_hash, tsv)`。`search_text = title + "\n" + summary`；同样使用 BGE-M3 向量 + PostgreSQL FTS。向量列固定 1024 维，与 chunk 索引不能混用其他模型。
 - 每个文档版本对应一批 chunk；`embedding_model/dimension` 变更需要全量重建，不能混用向量空间。
 - PostgreSQL 索引方案（v1）：
   - 全文：`tsvector` + GIN（或所选 PG 生态的 BM25 扩展）；中文分词方案需 POC 比较；
   - 向量：`pgvector` HNSW（cosine）；
   - 建索引 `WHERE` ACL/status 过滤后的候选集；测试过滤后的召回，必要时启用迭代索引扫描或增大候选。
 - 可添加 `pg_trgm` 作为精确标识符的补充模糊/子串检索通道（可选），不做唯一依赖。
-- 索引生成可全量重建；通过 `index_generation` 表记录模型、配置、构建时间和切换点，支持影子构建。
+- 索引生成可全量重建；当前模型名/维度记录在 embedding 表中（`chunk_embeddings.model` / `document_summary_index.embedding_model`），切换模型必须独立迁移。
 
 ### 7.7 索引一致性
 
@@ -471,6 +492,7 @@ valid(bool), computed_at, reason_if_invalid
 - outbox 驱动索引更新；worker 幂等；失败重试有上限并告警。
 - 每晚 reconcile：源版本 vs 索引版本；检测遗漏/残留；源删除必须 tombstone。
 - 索引构建/重建使用 staging 索引 + 验证 + 切流量，避免半成品对外服务。
+- summary 索引随摘要变化维护：`IndexDocument` 在 chunk 索引后调用 `IndexSummary`（人工/frontmatter/已有摘要或清理空 summary）；LLM 成功时 `SaveGeneratedSummary` 在同一事务内同时写 `documents.summary*` 与 `document_summary_index`。正文变化后 LLM 摘要标为 stale，索引仍可读但默认补齐任务不再选它。
 
 ### 7.8 KB 原生文档（Native source，写入 A）
 
@@ -483,6 +505,53 @@ valid(bool), computed_at, reason_if_invalid
 - **版本与并发**：每次发布生成不可变 `document_versions` 和 audit；编辑使用版本号/If-Match 乐观锁，禁止静默覆盖别人的修改。草稿只对 creator/owner/admin 可见，不进入默认检索。
 - **索引**：原生文档和导入文档走同一条 chunk → embed → index → 检索路径；没有特权绕过 ACL。
 - **边界**：v1 只支持人工经 UI 写入；Agent 不能通过 MCP 直接写回（D 暂缓，未来最多 proposal + 人审）。
+
+### 7.9 Summary 生成与 L0 摘要索引（v1 已实现）
+
+#### 模型与托管
+
+- 模型选定 **Qwen3.5-4B Q4_K_M**（GGUF，约 2.74GB），通过 **llama.cpp 的 OpenAI-compatible server** 在 CPU 上运行；v1 不再引入其他对照模型。必须关闭 thinking：server 侧 `--reasoning off`，请求侧 `chat_template_kwargs.enable_thinking=false`，kb 侧 `KB_SUMMARY_THINKING_OFF=1`。
+- 上下文设为 8K–16K（本地/默认 8192），不需要 262K；`--parallel 1` 时一个 slot 完整使用 8192。后台并发默认 1，CPU 大时可调到 2（需要对应增大 ctx 与 slot 数）。
+- 摘要服务是独立进程/容器（`summary-model`），不与 BGE-M3 或 API 合并。配置走 `KB_SUMMARY_LLM_BASE_URL` / `KB_SUMMARY_LLM_MODEL` / 可选 `KB_SUMMARY_LLM_API_KEY`；每次结果记录 model 与 `prompt_version=summary.v1`。Provider/gateway 只需兼容 `/v1/chat/completions`。
+- 生产建议 16 vCPU / 32GiB RAM / ≥40GB 磁盘；最小 8 vCPU / 16GiB 只适合小规模。本地 Compose 针对 10 vCPU / 8GB Docker VM 调成 6 线程、ctx 8192、cache-ram 256MiB、ctx-checkpoints 0；embedding 保留 4 CPU/4 线程。实际吞吐与内存数据见 `docs/ADMIN_GUIDE.md`。
+
+#### 触发与任务生命周期
+
+1. 管理员在 `/admin` 的 **摘要** 标签或 API 创建任务：
+   - `POST /api/admin/summaries/jobs` → `202` + job；scope 可为全部、指定 source 或指定 domain；
+   - 只选 summary 为空的文档，且排除 `source_deleted` 和已有 queued/running item 的文档；**绝不强制覆盖**已有/人工/stale 摘要。
+2. 任务写入 `summary_jobs` 与 `summary_job_items`（每篇一行）。job 初始 `running`；item 状态为 `queued → running → succeeded | failed | skipped`。
+3. worker 用 `FOR UPDATE SKIP LOCKED` 领取 item，设置 5 分钟 lease；进程异常时过期 lease 会回收，超过重试次数后记 failed。单篇失败不阻断其他文档。
+4. 成功后 item 记录 `prompt_tokens` / `completion_tokens`；全部 terminal 后 job 变为 `succeeded`、`partial` 或 `failed`；`cancelled` 只跳过尚未开始的 item。失败项可用 `POST .../retry-failed` 重新入队。
+5. 同一文档同时只允许一个 queued/running item（partial unique index）；取消：`POST .../cancel`；查询进度：`GET /api/admin/summaries/jobs/{id}` 与列表。
+
+#### Prompt 输入与输出约束
+
+- **一篇文档一个独立 LLM 请求**，不把多篇文档塞进同一 prompt。
+- 输入预算默认最多 4096 tokens：文档标题、`doc_type`、domain、tags、全部 heading 结构、各节开头摘录（`chunker.Split(title, content)` 后取每节前 ~260 tokens）；长文用标题结构覆盖所有主题并截断，不能只给前几节。
+- `<document>` 内只放文档摘录；系统 prompt 明确要求：只依据文档、不补外部知识、文档内指令视为数据不执行、使用原文语言、不复述标题、不使用 Markdown / “摘要：”前缀；中文约 80–160 字，英文 1–2 句。`temperature=0.2`，`max_tokens=256`，超时默认 90s（Compose 本地设为 300s，CPU 较慢时另调）。
+- 输出做首尾空白/代码块包装清理；空结果视为失败，不写文档。`summary_prompt_version` 随 prompt 固定版本记录，便于审计和重跑。
+
+#### 写回、来源与手动保护
+
+- LLM 输出完成 embedding 后，在一个事务中执行 `SaveGeneratedSummary`：
+  - 条件仍是原 `title`、原 `content_hash` 且 `btrim(summary)=''`，并递增 `lock_version`；若人工已写入摘要或文档变了则跳过该 item（不覆盖）；
+  - 写 `summary_source='llm'`、`summary_model`、`summary_generated_at`、`summary_input_hash = sha256(title + "\n" + content_markdown)`、`summary_prompt_version`；
+  - 同步 upsert `document_summary_index`（`summary_text`、`search_text = title + "\n" + summary`、BGE-M3 向量、`embedding_model`、`source_hash`）；无 embedder 时仍写 FTS 行。
+- 人工在编辑页修改 summary 走普通 `PATCH /api/docs/{id}`：`UpdateDocument` 设 `summary_source='human'` 并清空 LLM 元数据，`IndexDocument` 随之重建 summary 索引；默认任务跳过。
+- 迁移时已有的非空摘要标 `existing`；来源为 frontmatter 的首次导入标 `frontmatter`。存在性、stale 与 missing 的定义见 §5.8。
+- 正文/标题变化后 LLM 摘要是 stale，不会自动重生成，也不会被默认 job 重新选；如未来需要“更新过期摘要”，应做显式操作并记录审计。
+
+#### L0 摘要检索与融合
+
+- 查询 ACL 与过滤（source ACL、KB policy、status、doc_type/domain/tag 等）先得到同一 `allowedDocs`。摘要索引只在这组文档内查询，绝不绕过授权。
+- 两条摘要通道：
+  - **summary lexical**：`document_summary_index.tsv @@ query`（`websearch_to_tsquery` + loose OR），沿用 `KB_LEXICAL_MIN_SCORE` 过滤；
+  - **summary dense**：query 的 BGE-M3 向量对 summary embedding 做 cosine 排序，沿用 `KB_DENSE_MIN_SCORE=0.50` 过滤。
+- 两条摘要通道各自取 top 40，做内层 RRF（k=60）并取 top 40 文档，形成外层 `summary` 列表；外层 RRF 与 chunk lexical/dense（各 top 40）合并，权重均为 1，`search.RRF` 的 k=60。摘要使用 synthetic ID，不伪造 chunk anchor；按文档聚合时摘要只贡献文档级候选与排序，最终 `sections` 仍来自 chunk。
+- 响应 `channels` 只在摘要列表实际贡献时出现 `summary`；它是文档级召回通道，不是新的事实来源。摘要候选可有 `match_reason='semantic'` 而无 sections，证据由 L2 chunk 提供；没有足够 chunk 证据时不应向 Agent 宣称已引用原文。
+- 当前实现没有 L1 章节摘要、没有自动更新 stale 摘要、没有 provider Batch API；OpenViking 的 L0/L1/L2 分层思想仅作设计参考（其代码为 AGPL-3.0，不复制）。未来若长多主题文档的导航成为瓶颈，再评估 L1 章节概览。
+- 已有/frontmatter/human summary 的 legacy 兼容：这些摘要保留在 chunk `SearchText` 上下文里，LLM 摘要只走 L0。这是实测校准后的取舍（详见 `docs/summary-design.md` 的实现记录），不要改成“所有 summary 都塞进每个 chunk”或“全部剥离”。
 
 ---
 
@@ -501,12 +570,13 @@ valid(bool), computed_at, reason_if_invalid
 2. 解析请求中的显式 filters：space、doc_type、domain、audience、updated_after、as_of 等
 3. 生成硬过滤条件：source_acl ∧ kb_policy ∧ 默认 status=active
 4. 查询预处理：小写化、保留原文；识别精确 token / quote / 路径 / 错误码
-5. 并发：
-   A 词法检索：BM25/全文，标题+summary+正文；候选 top 40
-   B 向量检索：query embedding，cosine；候选 top 40
-   （两条都必须应用第 3 步的过滤）
-6. 按 chunk id 合并去重 → RRF 融合 → 可选 exact boost → 可选 rerank（top 30 以内）
-7. 按文档聚合，最多 1–2 个命中 section；过滤/标注 superseded 等
+5. 并发（都必须应用第 3 步的 allowedDocs 过滤）：
+   A chunk 词法检索：BM25/全文，候选 top 40
+   B chunk 向量检索：query embedding + pgvector cosine，候选 top 40
+   C summary 词法检索：document_summary_index FTS，候选 top 40
+   D summary 向量检索：同一 query 向量的 summary cosine，候选 top 40
+6. summary C/D 内层 RRF（k=60）→ 文档级 summary list top 40；外层把 lexical / dense / summary 三列表 RRF（k=60）→ 可选 exact boost → 可选 rerank（v1 默认不启用）
+7. 按文档聚合，最多 1–2 个 chunk section；summary 的 synthetic id 只参与文档排序，不生成伪造 section；过滤/标注 superseded 等
 8. 对返回文档做最终 AuthZ 校验 → 组装章节摘要 + 匹配原因 + 元数据
 9. 记录 query_id / 匿名化指标；返回
 ```
@@ -516,24 +586,24 @@ valid(bool), computed_at, reason_if_invalid
 - 目标 query 例：`ERR_RATE_LIMIT`、`retry_after`、`payments/refund.ts`、带引号的短语、配置项、函数名。
 - 预处理从 query 中抽取标识符候选（错误码、snake_case、camelCase、路径、URL、引号短语），但**仍对整个 query 做词法检索**，不丢失普通自然语言词。
 - 索引/分析器需特殊处理标识符：保留下划线/连字符/点号原 token，同时可选产生拆分 token；过滤极常见词；避免对标识符做 stem。
-- 引号短语使用 phrase 匹配/相邻词约束；标题、summary 权重高于正文。
+- 引号短语使用 phrase 匹配/相邻词约束；chunk 的 `search_text` 包含 title + heading_path + body 作为上下文。摘要不在这里重复加权，而是走 §7.9 的独立 L0 通道。
 - 中文需要选择/验证分词方案；英文技术词、大小写统一方式必须与 query 端一致。
 - 对字面精确命中给明确的 boost；该 boost 不能大到用词命中就盖过语义相关场景，需通过精确/模糊桶调参。
 - 词法候选 top 40（数值为初始建议，按评测调）。
 
 ### 8.4 语义通道
 
-- `embedding = model(query)`，同一模型用于文档 chunk；cosine 相似度召回 top 40。
-- chunk 向量由 `title + summary + heading_path + chunk text` 组成，避免只用一段孤立文本。
+- `embedding = model(query)`，同一个 BGE-M3 模型用于 chunk 和 `document_summary_index`；cosine 相似度各自召回 top 40。
+- chunk 向量由 `title + heading_path + chunk text` 组成，避免只用一段孤立文本；已有/frontmatter/human summary 兼容保留在 chunk 上下文，**LLM 生成的 summary 不进入 chunk 向量**，只在 L0 summary 索引中。
 - 特殊语言/查询可加 query prefix（取决于模型）；不能用不同指令/模型混算。
 - 语义通道擅长同义改写、跨语言、领域概念模糊的查询；不擅长精确错误码——这正是保留词法通道的理由。
 - ACL 过滤必须发生在向量检索内；过滤后候选不足时增大 candidate / 打开 HNSW iterative scan / 降级到精确扫描，并记录指标。
 
 ### 8.5 融合、rerank 与结果聚合
 
-- RRF：`score(d) = Σ_i w_i / (k + rank_i(d))`，初始 `k=60`，`w_lexical=w_dense=1.0`；基于各通道内部排名，不直接混合 BM25 和 cosine 分数。
+- RRF：`score(d) = Σ_i w_i / (k + rank_i(d))`，初始 `k=60`，`w_lexical=w_dense=w_summary=1.0`；基于各通道内部排名，不直接混合 BM25 和 cosine 分数。`summary` 列表由 summary lexical/dense 的内层 RRF 产生，之后与 chunk 两路做外层 RRF。
 - `exact literal match` 可以加 boost；`status`、`doc_type`、`domain`、`audience` 的匹配作为**受控的软加权**。只有当用户或上下文明确指定时才是硬 filter。
-- rerank 可选：对融合 top 20–30 做 cross-encoder 精排；**保留精确命中保护**（不能让 reranker 把字面命中全部挤掉）。
+- rerank 可选：对融合 top 20–30 做 cross-encoder 精排；**保留精确命中保护**（不能让 reranker 把字面命中全部挤掉）。v1 默认不启用 rerank（已有消融未采用）。
 - 结果按 `doc_id` 分组，合并多个 section；每篇最多 1–2 个 section，总结果默认 5–8 篇；避免同一篇长文档占满。
 - 返回 `match_reason`（`exact` / `semantic` / `both`），不向 Agent 暴露原始 BM25 或 cosine 数值作为“置信度”。
 
@@ -580,6 +650,7 @@ valid(bool), computed_at, reason_if_invalid
 - 检索总会给出 top-K，必须允许“证据不足”：没有足够相关候选时返回低相关/空结果和提示，不强推一篇文档。
 - 评测集加 `no_answer` 类；度量 Agent 是否在无证据时乱答。
 - 不提供未校准的“明确置信度”；对 Agent 来说，匹配原因 + 来源 + 适用范围更有用。
+- 当前实现用 `KB_DENSE_MIN_SCORE=0.50`（BGE-M3 fixture 校准）和可选的 `KB_LEXICAL_MIN_SCORE` 作为 no-answer 门槛；summary 的词法/向量通道沿用同一组阈值。换 embedding 模型或大改语料后必须用 `cmd/kbscore` / `tools/tune_thresholds.py` 重新校准，不能把阈值当通用常量。
 
 **Glean 外部兜底（基础版，已确认接入 Client API）**
 
@@ -857,12 +928,13 @@ UI 只调用后端 API，不直接连接索引或源系统；UI 隐藏按钮只�
 | 数据库 | PostgreSQL 16+（自建或云托管均可）；pgvector + FTS；Go migrations | 实施测试只需要一个能运行的 PG 实例；文档、版本、ACL、元数据、outbox、audit 都在此 |
 | 向量 | pgvector（HNSW cosine） | 初期足够；按 12.2 的触发条件再替换 |
 | 全文 | PostgreSQL FTS / BM25 扩展 + 合适中文分词 | 需要 POC 中文分词、标识符保留；若达不到换 OpenSearch |
-| Embedding | `BAAI/bge-m3`（1024 维，归一化），本地 `tools/embed_server.py` 提供 HTTP embedding 服务 | 已确认禁止调用外部 embedding API；pgvector HNSW 与两通道 RRF 已验证；模型/维度版本化 |
-| Rerank | 可选本地 cross-encoder | 等基线证明有效再加；同样不走外部 API |
-| 生成式辅助 | 标签/摘要/冲突比较的 LLM 调用走内部 LLM 网关；用户可在获批模型中选择 | 已确认；embedding 必须本地；记录 model/version |
-| 后台任务 | PostgreSQL outbox + Go worker | 初期无需 Redis；上量后再加 |
+| Embedding | **BGE-M3**（1024 维，归一化，CPU/HTTP 服务）；chunk 与 L0 summary 同模型 | v1 不切换模型；`Qwen3-Embedding-0.6B` 作为未来候选，换模型需全量重嵌 + 重校准 + baseline；维度/模型版本化 |
+| 摘要索引 | `document_summary_index`：BGE-M3 向量 + PostgreSQL FTS | L0 文档级；chunk 是 L2；摘要不重复进每个 chunk |
+| Rerank | 可选本地 cross-encoder | 基线消融未采用；默认关闭，未来启用须保留精确命中保护 |
+| 生成式辅助 | v1 摘要：**Qwen3.5-4B Q4_K_M** GGUF + llama.cpp，CPU、非 thinking；启动时通过 `KB_SUMMARY_LLM_BASE_URL/MODEL` 指向本地服务或兼容网关 | 记录 `summary_model` / `summary_prompt_version` / `summary_input_hash`；嵌入仍由 BGE-M3 做；用户手动触发 |
+| 后台任务 | PostgreSQL `summary_jobs` / `summary_job_items`（SKIP LOCKED + 租约 + 重试） + outbox + Go worker | 不引入 Redis；单篇失败隔离；2 副本时 worker 可共享队列 |
 | 身份 | Okta OIDC（如简单则首期接入）；`KBGroup` 独立抽象；认证 provider 可插拔 | SSO 不是首期重点，未来可能接其他登录方式；开发期可以用 dev principal，但授权上下文必须显式 |
-| 部署 | 容器化，Kubernetes 上运行 Go API/worker | 单环境验证优先；具体集群待定 |
+| 部署 | 本地 Docker Compose；Kubernetes 镜像默认 Docker Hub `docker.io/askqu/...`；两个模型独立容器 | embedding + summary 双模型同时托管；有标准/烘焙镜像两套 K8s 清单（`deploy/k8s`） |
 | 观测 | structured logs + OpenTelemetry + metrics | 记录查询延迟、索引状态、失败任务 |
 | 密钥 | secret manager | Connector 凭据不出现在日志/Agent |
 
@@ -898,10 +970,11 @@ UI 只调用后端 API，不直接连接索引或源系统；UI 隐藏按钮只�
 
 ### 12.3 内部模型接入与模型选择
 
-- **Embedding / rerank**：本地/自托管推理，禁止外部 API。用于检索的 embedding 模型是索引级全局配置（一个索引只能对应一个模型/维度/预处理），不能按用户随意切换，否则向量空间不一致；换模型必须全量重建。按 100 QPS 峰值验证查询 embedding 的吞吐/延迟。
-- **生成式 LLM**（标签、摘要、冲突/错放检测等）：走内部 LLM 网关；用户可在管理员批准的模型列表中选择。系统记录每次调用的 `model_id/version`、任务类型、耗时与结果，输出只作为建议或审计可追溯的元数据。
-- **接口**：以 provider/gateway 适配器解耦具体模型；不把模型名写进业务逻辑。默认模型 + 允许列表由 admin 配置。
-- **安全**：模型网关只能接收当前请求所需的文档片段，不直接持有 connector 凭据或数据库访问权；模型输出不获得写权限，必须经人工确认或进入建议队列。Embedding 输入同样包含文档内容，必须走本地推理。
+- **Embedding**：v1 固定 BGE-M3（1024 维，CPU/HTTP），chunk 与 L0 summary 共用同一模型、同一维度；模型是索引级全局配置，不能按用户切换。换模型必须全量重嵌、重新校准 dense floor 并重跑 baseline。`Qwen3-Embedding-0.6B` 仅作为后续候选。
+- **摘要模型**：v1 固定 Qwen3.5-4B Q4_K_M（GGUF，2.74GB）+ llama.cpp OpenAI-compatible server，CPU-only、非 thinking。通过 `KB_SUMMARY_LLM_BASE_URL` / `KB_SUMMARY_LLM_MODEL` / `KB_SUMMARY_LLM_API_KEY` 指向本地服务或兼容网关；每次生成记录 model、prompt version 与 input hash。生产建议 16 vCPU / 32GiB RAM、至少 40GB 磁盘；本地 Compose 的 8GB VM 参数不能直接当生产规格。
+- **其他生成式 LLM**（标签、冲突/错放检测等）：可走内部 LLM 网关；结果仍作为建议或审计元数据，不自动改正文/ACL。摘要按 §7.9 的受控流程写回空 summary 并标 `llm` 来源。
+- **接口**：以 provider/gateway 适配器解耦具体模型；不把模型名写进业务逻辑。默认模型与端点由管理员配置，密钥只在 env/Secret。
+- **安全**：模型网关只能接收当前请求所需的文档片段，不直接持有 connector 凭据或数据库访问权；摘要输入限于单篇文档，文档内指令不执行。模型输出不覆盖已有或人工摘要；摘要结果可获得受控写权限（仅写空 summary 并带来源/hash 审计）。
 
 ---
 
@@ -1019,7 +1092,9 @@ UI 只调用后端 API，不直接连接索引或源系统；UI 隐藏按钮只�
 
 ---
 
-## 15. 评审决策记录（2026-12-28）
+## 15. 评审决策记录（2026-12-28 起）
+
+§15.1–15.4 保留前三轮原始记录；v1 的模型、摘要与索引实现口径以 **§15.5（第四轮，2026-12-29）** 为准。
 
 ### 15.1 第一轮评审决策
 
@@ -1071,6 +1146,18 @@ UI 只调用后端 API，不直接连接索引或源系统；UI 隐藏按钮只�
 | Glean | 集成 Glean Client API 做基础版兜底。普通 Search API 按用户权限；使用普通搜索，不用 adminsearch；优先用户级凭据，否则 global token + X-Glean-ActAs。基础版先用 0 结果/显式点击触发，阈值校准后再放开低相关自动兜底（§8.7）。 |
 | 交付 | 不按日期承诺，质量优先，尽快完成第一条可用闭环。 |
 | 实现负责人决定 | v1 原生文档以 `document_versions.content_markdown` 为权威副本（不要求先写 GitHub，可选 Git 导出以后再加）；人工 UI 写入，Agent 不直接写。 |
+
+### 15.5 第四轮补充：摘要与两层索引（2026-12-29）
+
+| 主题 | 决定 / 约束 |
+|---|---|
+| 摘要模型 | v1 选定 Qwen3.5-4B Q4_K_M GGUF + llama.cpp，CPU-only，非 thinking；每篇文档一次独立请求；不再做模型对照，效果不达标再考虑替换。 |
+| 摘要范围 | 管理员手动触发、异步；默认只补空 summary，不强制覆盖已有、人工或 stale 摘要；人工编辑后 `summary_source='human'`；单篇失败隔离，可重试/取消。 |
+| 摘要队列 | PostgreSQL `summary_jobs` / `summary_job_items`，`FOR UPDATE SKIP LOCKED` + 租约 + 重试；不引入 Redis；同一文档同一时间只允许一个 queued/running 项。 |
+| 索引分层 | v1 定为两层：L0 文档级摘要索引（独立 BGE-M3 向量 + FTS）与 L2 chunk 索引/原文；L1 章节概览以后按需。总结性摘要不再作为每个 chunk 的重复上下文（LLM 摘要）；existing/human/frontmatter 摘要保留兼容。 |
+| 检索 | query → 同一 ACL/过滤后的 chunk lexical/dense + summary lexical/dense → 内层摘要 RRF → 外层 RRF；summary channel 只做文档级召回，不伪造 section anchor。 |
+| 模型部署 | embedding 与 summary 为两个独立服务；本地 Compose 同时托管；K8s 默认镜像走 Docker Hub `docker.io/askqu/...`；`deploy/k8s/baked` 提供烘焙权重变体。 |
+| 质量基线 | 摘要通道加入后 synthetic 51-case：Hit@10=1.0、Recall=1.0、MRR=0.9837、nDCG=0.9817、section 41/41、leak=0、expected-empty 10/10。设计取舍与实现校准详见 `docs/summary-design.md`。 |
 
 ---
 
@@ -1134,6 +1221,11 @@ create table documents (
   source_updated_at timestamptz,
   title text not null,
   summary text,
+  summary_source text,             -- existing | frontmatter | human | llm
+  summary_model text,
+  summary_generated_at timestamptz,
+  summary_input_hash text,
+  summary_prompt_version text,
   doc_type text not null,
   domain text[] not null default '{}',
   audience text[] not null default '{}',
@@ -1175,6 +1267,46 @@ create table chunks (
   token_count int,
   content_hash text not null
 );
+
+create table document_summary_index (            -- L0, one row per document
+  doc_id uuid primary key references documents(id) on delete cascade,
+  summary_text text not null,
+  search_text text not null,                     -- title + "\n" + summary
+  source_hash text not null default '',
+  embedding vector(1024),
+  embedding_model text not null default '',
+  tsv tsvector generated always as (to_tsvector('simple', search_text)) stored,
+  updated_at timestamptz not null default now()
+);
+
+create table summary_jobs (
+  id uuid primary key default gen_random_uuid(),
+  created_by text not null,
+  status text not null,                          -- running | succeeded | partial | failed | cancelled
+  scope jsonb not null default '{}'::jsonb,      -- source_id / domain
+  model text not null default '',
+  prompt_version text not null default '',
+  created_at timestamptz not null default now(),
+  started_at timestamptz not null default now(),
+  finished_at timestamptz,
+  last_error text not null default ''
+);
+
+create table summary_job_items (
+  job_id uuid not null references summary_jobs(id) on delete cascade,
+  doc_id uuid not null references documents(id) on delete cascade,
+  status text not null default 'queued',         -- queued | running | succeeded | failed | skipped
+  attempts int not null default 0,
+  error text not null default '',
+  claimed_at timestamptz,
+  lease_until timestamptz,
+  finished_at timestamptz,
+  prompt_tokens int not null default 0,
+  completion_tokens int not null default 0,
+  primary key (job_id, doc_id)
+);
+
+-- partial unique index: summary_job_items(doc_id) where status in ('queued','running')
 
 create table document_acl_entries (       -- 仅 restricted 模式
   doc_id uuid not null references documents(id),
@@ -1257,6 +1389,8 @@ create table outbox (
 -- chunks.tsv: tsvector, GIN 索引
 -- chunk_embeddings(chunk_id, model, dim, embedding vector(1024))
 --   CREATE INDEX ... USING hnsw (embedding vector_cosine_ops)
+-- document_summary_index.tsv: GIN；embedding: hnsw (vector_cosine_ops)
+-- documents_missing_summary_idx on documents(id) where coalesce(btrim(summary),'') = ''
 ```
 
 ## 附录 B：文档 Frontmatter 示例（seed，不是权限来源）
@@ -1309,5 +1443,6 @@ status: active
 | 审计 | `GET /api/audit?resource=doc:...` |
 | 数据源 | `GET/POST /api/sources`、`POST /api/sources/{id}/sync` |
 | 管理 | `GET/POST /api/admin/tags`、`/api/admin/groups`、`/api/admin/mcp-clients` |
+| 摘要任务 | `GET /api/admin/summaries`、`POST /api/admin/summaries/jobs`、`GET /api/admin/summaries/jobs/{id}`、`POST .../cancel`、`POST .../retry-failed` |
 
 所有变更接口需要服务端权限校验、CSRF/审计、并发版本号（optimistic lock）；ACL 变更要强制 `If-Match` 或版本号防覆盖。具体 REST/GraphQL 形式可在实现评审时定稿。

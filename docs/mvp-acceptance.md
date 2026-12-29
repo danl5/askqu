@@ -1,7 +1,9 @@
 # AskQu（问渠）MVP 验收报告
 
-日期：2026-12-28  
-依据：`docs/askqu-design.md` v0.4  
+日期：2026-12-30（v0.5 更新）
+
+依据：`docs/askqu-design.md` v0.5
+
 结论：**功能闭环可作为内部 pilot 使用；尚有 4 个外部资料/配置项和 1 个容量缺口，未达到无条件签收。**
 
 ## 已验证的能力
@@ -16,11 +18,12 @@
 | 用户级认证 | 已实现（pilot） | 用户名密码登录：默认 `admin/admin`、bcrypt 哈希、首登强制改密（弱密码/旧密码验证 + 403 门禁）；per-user opaque token（hash 存储、过期、撤销）；REST/MCP Bearer；401 验证 |
 | MCP 接入 | 已实现 | 官方 Go SDK：Streamable HTTP `/mcp`，`kb_search / kb_outline / kb_read / kb_list`；dev 身份和 Bearer 都验证 |
 | Web UI | 已实现 | 夜涌/晨光双主题、登录页、强制改密页、搜索、文档列表/详情、新建/编辑、发布、可见性、owner/lifecycle；管理台四个可点击标签；Vite build 通过，内嵌 Go 服务 |
-| 评测 harness | 已实现，并有固定 baseline | 51-case fixture（16 docs/45 chunks，稳定 doc UUID）；hybrid Hit@10=1.0、Recall=1.0、MRR=.972、section hit=41/41、leak=0、expected-empty=10/10；lexical-only ablation=Hit .927；见 `eval/BASELINE.md` |
+| 评测 harness | 已实现，并有固定 baseline | 51-case fixture（16 docs/45 chunks，稳定 doc UUID）；摘要通道加入后 hybrid Hit@10=1.0、Recall=1.0、MRR=.984、nDCG=.982、section hit=41/41、leak=0、expected-empty=10/10；lexical-only ablation=Hit .927；见 `eval/BASELINE.md` |
 | Glean 基础兜底 | 已实现（mock 验证） | 0 本地结果触发；用户邮箱 `X-Glean-ActAs`；结果不写本地索引；Glean 失败不影响本地搜索 |
 | 本地 embedding | 已实现 | `tools/embed_server.py` BAAI/bge-m3；`HTTPEmbedder`；pgvector HNSW 实际读写验证 |
 | Embedding provider 可切换 | 已实现 | 本地 BGE-M3 / OpenAI-compatible external API；`cmd/kbreindex` 全量或单篇重建；改模型切换流程已验证 |
-| 管理闭环 / 生命周期 | 已实现 | `/admin` 概览/用户/组/来源标签、`/account`；用户/组/Token；最后一个 admin 409 保护；原生文档删除（导入文档由源治理）；来源状态/立即同步/重建索引 |
+| 摘要与 L0 索引 | 已实现 | 管理台“摘要”手动 job（PostgreSQL lease/retry/cancel）；Qwen3.5-4B Q4_K_M 本地 llama.cpp 非 thinking；只补空 summary，来源/hash 记录，人工编辑保护；`document_summary_index` 向量 + FTS 接入 RRF `summary` 通道 |
+| 管理闭环 / 生命周期 | 已实现 | `/admin` 概览/用户/组/来源/摘要标签、`/account`；用户/组/Token；最后一个 admin 409 保护；原生文档删除（导入文档由源治理）；来源状态/立即同步/重建索引 |
 | 标签与搜索过滤 | 已实现 | tags 来自 frontmatter → `default_tags`/`path_tag_rules` → 内置路径目录 + 标题关键词；UI/API 可编辑；搜索按 doc_type/domain/audience/applies_to/tag 收窄 |
 
 ## 验证命令
@@ -55,8 +58,8 @@ docker compose build && docker compose up -d
 4. **真实用户评测集 / holdout**：已建立可重复的合成 fixture baseline（51 cases，覆盖所有 bucket）；仍需从实际文档与真实查询日志中标注新的 holdout 集，验证 baseline 不是对 fixture 过拟合。
 5. **容量**：任意查询的 hybrid 100 QPS 未达成；热查询缓存可以接近 100 QPS（见上）。
 6. **UI 自动化**：Vite build 与 HTTP 烟测通过；没有浏览器自动化脚本做点击/视觉回归。
-7. **v0.4 Phase 2+ 功能**未纳入本次 MVP：LLM 标签建议队列、冲突/错放检测（§11.6）、review 提醒/工作台等仍需后续实现。
-8. **容器**：Docker Compose 已实际 build/start 验证（postgres+pgvector、embedding、KB API 都 healthy；宿主机访问 8080，create→publish→hybrid search 通过）。`deploy/k8s/` 仅完成 YAML 解析，尚未 apply 到 Kubernetes 集群。
+7. **Phase 2+ 功能**未纳入本次 MVP：LLM 标签建议队列、冲突/错放检测（§11.6）、review 提醒/工作台等仍需后续实现。
+8. **容器**：Docker Compose 已实际 build/start 验证（postgres+pgvector、embedding、summary-model、KB API 都 healthy；宿主机访问 8080，create→publish→hybrid search→摘要 job 通过）。K8s 清单已通过 strict schema 校验，尚未 apply 到 Kubernetes 集群。
 
 ## MVP 签收条件
 
