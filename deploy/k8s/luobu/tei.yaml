@@ -1,0 +1,64 @@
+# BGE-M3 embedding 服务（TEI, CPU）。权重已烘进镜像，无需 PVC、无外网依赖。
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kb-tei
+  namespace: askqu
+  labels:
+    app: kb-tei
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate # 模型加载要几十秒，滚动会双份内存
+  selector:
+    matchLabels:
+      app: kb-tei
+  template:
+    metadata:
+      labels:
+        app: kb-tei
+    spec:
+      containers:
+        - name: tei
+          image: docker.artifactory.rbx.cn/REPLACE_ME/tei-bge-m3:cpu-1.10
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 80
+          resources:
+            requests:
+              cpu: "4"
+              memory: 4Gi
+            limits:
+              cpu: "8"
+              memory: 8Gi
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 30 # 2.1GB 权重加载 + warmup
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 60
+            periodSeconds: 20
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kb-tei
+  namespace: askqu
+spec:
+  selector:
+    app: kb-tei
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

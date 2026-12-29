@@ -1,0 +1,20 @@
+# TEI (text-embeddings-inference) CPU 镜像，内置 BGE-M3 权重，运行时零外网依赖。
+# 在有 HuggingFace 访问权限的环境构建（或构建时加 --build-arg HF_ENDPOINT=https://hf-mirror.com），
+# 然后推送到 luobu artifactory。
+#
+#   docker build -f deploy/k8s/luobu/Dockerfile.tei-bge-m3 \
+#     -t docker.artifactory.rbx.cn/REPLACE_ME/tei-bge-m3:cpu-1.10 deploy/k8s/luobu
+#
+# 复现性：建议给 huggingface-cli download 加 --revision <commit-sha> 钉住模型版本。
+FROM python:3.12-slim AS weights
+ARG HF_ENDPOINT
+RUN pip install --no-cache-dir "huggingface_hub[hf_transfer]"
+# 只取 TEI 需要的文件（跳过 onnx/ 和 pytorch_model.bin，镜像约 2.1GB）
+RUN huggingface-cli download BAAI/bge-m3 \
+      --include "*.json" "*.safetensors" "*.txt" \
+      --local-dir /model
+
+FROM ghcr.io/huggingface/text-embeddings-inference:cpu-1.10
+COPY --from=weights /model /data/bge-m3
+# --model-id 指向本地路径，TEI 不会访问网络
+ENTRYPOINT ["text-embeddings-router", "--model-id", "/data/bge-m3", "--hostname", "0.0.0.0", "--port", "80"]
