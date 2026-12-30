@@ -79,10 +79,15 @@ func main() {
 		os.Exit(1)
 	}
 	defer st.Close()
-	p, err := st.ResolvePrincipal(ctx, domain.UserID(*userID))
-	if err != nil {
-		fmt.Fprintln(os.Stderr, "resolve principal:", err)
-		os.Exit(1)
+	// -user is the default principal; a case may override it with
+	// principal.user (ACL/lifecycle feature matrices run per-case users).
+	for i := range cases {
+		if cases[i].Principal == nil {
+			cases[i].Principal = &eval.PrincipalSpec{User: *userID}
+		}
+	}
+	resolve := func(ctx context.Context, userID string) (domain.Principal, error) {
+		return st.ResolvePrincipal(ctx, domain.UserID(userID))
 	}
 	svc := &retrieval.Service{Store: st}
 	emb, err := embedding.FromEnv()
@@ -103,7 +108,7 @@ func main() {
 	if *rerankURL != "" {
 		searcher = &rerankSearcher{inner: svc, url: *rerankURL, fetchK: *rerankFetch}
 	}
-	report, err := eval.Run(ctx, searcher, p, cases, *k)
+	report, err := eval.Run(ctx, searcher, resolve, cases, *k)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "evaluate:", err)
 		os.Exit(1)
@@ -111,9 +116,9 @@ func main() {
 	fmt.Print(report.FormatSummary())
 	if *showMisses {
 		for _, c := range report.Cases {
-			if c.Error != "" || c.Leak || (!c.NoAnswer && !c.Hit) || (c.NoAnswer && !c.NoAnswerCorrect) {
-				fmt.Printf("FAIL %-28s bucket=%-10s hit=%t recall=%.2f leak=%t err=%q\n",
-					c.ID, c.Bucket, c.Hit, c.Recall, c.Leak, c.Error)
+			if c.Error != "" || c.Leak || len(c.ChannelsMissing) > 0 || (!c.NoAnswer && !c.Hit) || (c.NoAnswer && !c.NoAnswerCorrect) {
+				fmt.Printf("FAIL %-28s bucket=%-10s user=%-12s hit=%t recall=%.2f leak=%t channels_missing=%v err=%q\n",
+					c.ID, c.Bucket, c.User, c.Hit, c.Recall, c.Leak, c.ChannelsMissing, c.Error)
 			}
 		}
 	}
@@ -127,6 +132,10 @@ func main() {
 	failed := false
 	if *failOnLeak && report.Overall.LeakCount > 0 {
 		fmt.Fprintln(os.Stderr, "gate failed: forbidden document leak detected (must_not_return)")
+		failed = true
+	}
+	if report.Overall.ChannelMissCount > 0 {
+		fmt.Fprintln(os.Stderr, "gate failed: expected retrieval channel missing (expect_channels)")
 		failed = true
 	}
 	if *minHit > 0 && report.Overall.HitRate < *minHit {

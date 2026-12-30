@@ -24,24 +24,33 @@ type Gold struct {
 	Facts  []string `json:"facts,omitempty"`
 }
 
+// PrincipalSpec names the per-case principal (ACL/lifecycle feature cases run
+// the same query under different users). The runner resolves the user id;
+// group membership is established at seed time, not in the case file.
+type PrincipalSpec struct {
+	User string `json:"user"`
+}
+
 type Case struct {
-	ID                string   `json:"id"`
-	Query             string   `json:"query"`
-	Bucket            string   `json:"bucket"`
-	Gold              []Gold   `json:"gold,omitempty"`
-	AcceptableDocs    []string `json:"acceptable_docs,omitempty"`
-	MustNotReturn     []string `json:"must_not_return,omitempty"`
-	MustNotReturnKeys []string `json:"must_not_return_keys,omitempty"`
-	DocType           string   `json:"doc_type,omitempty"`
-	Domain            string   `json:"domain,omitempty"`
-	Audience          string   `json:"audience,omitempty"`
-	AppliesTo         string   `json:"applies_to,omitempty"`
-	Tag               string   `json:"tag,omitempty"`
-	Notes             string   `json:"notes,omitempty"`
+	ID                string         `json:"id"`
+	Query             string         `json:"query"`
+	Bucket            string         `json:"bucket"`
+	Gold              []Gold         `json:"gold,omitempty"`
+	AcceptableDocs    []string       `json:"acceptable_docs,omitempty"`
+	MustNotReturn     []string       `json:"must_not_return,omitempty"`
+	MustNotReturnKeys []string       `json:"must_not_return_keys,omitempty"`
+	DocType           string         `json:"doc_type,omitempty"`
+	Domain            string         `json:"domain,omitempty"`
+	Audience          string         `json:"audience,omitempty"`
+	AppliesTo         string         `json:"applies_to,omitempty"`
+	Tag               string         `json:"tag,omitempty"`
+	Principal         *PrincipalSpec `json:"principal,omitempty"`
+	ExpectChannels    []string       `json:"expect_channels,omitempty"`
+	Notes             string         `json:"notes,omitempty"`
 }
 
 func emptyResultAllowed(bucket string) bool {
-	return bucket == "no_answer" || bucket == "permission" || bucket == "lifecycle"
+	return bucket == "no_answer" || bucket == "permission" || bucket == "lifecycle" || bucket == "stale"
 }
 
 func (c Case) validate() error {
@@ -131,6 +140,7 @@ type CaseResult struct {
 	ID              string   `json:"id"`
 	Bucket          string   `json:"bucket"`
 	Query           string   `json:"query"`
+	User            string   `json:"user,omitempty"`
 	ReturnedDocIDs  []string `json:"returned_doc_ids"`
 	Hit             bool     `json:"hit"`
 	Recall          float64  `json:"recall"`
@@ -143,6 +153,7 @@ type CaseResult struct {
 	Leak            bool     `json:"leak,omitempty"`
 	LeakedDocs      []string `json:"leaked_docs,omitempty"`
 	Channels        []string `json:"channels,omitempty"`
+	ChannelsMissing []string `json:"channels_missing,omitempty"`
 	Degraded        bool     `json:"degraded,omitempty"`
 	Error           string   `json:"error,omitempty"`
 }
@@ -159,6 +170,7 @@ type Summary struct {
 	LeakCount           int     `json:"leak_count"`
 	NoAnswerCases       int     `json:"no_answer_cases"`
 	NoAnswerCorrectRate float64 `json:"no_answer_correct_rate,omitempty"`
+	ChannelMissCount    int     `json:"channel_miss_count,omitempty"`
 }
 
 type Report struct {
@@ -171,7 +183,7 @@ type Report struct {
 
 type agg struct {
 	cases, answerable, hits, leaks, noAnswer, noAnswerCorrect int
-	sectionChecked, sectionHits                               int
+	sectionChecked, sectionHits, channelMisses                int
 	recallSum, mrrSum, ndcgSum                                float64
 }
 
@@ -201,12 +213,15 @@ func (a *agg) add(r CaseResult) {
 			a.sectionHits++
 		}
 	}
+	if len(r.ChannelsMissing) > 0 {
+		a.channelMisses++
+	}
 }
 
 func (a agg) summary() Summary {
 	s := Summary{
 		Cases: a.cases, Answerable: a.answerable, LeakCount: a.leaks, SectionChecked: a.sectionChecked,
-		NoAnswerCases: a.noAnswer,
+		NoAnswerCases: a.noAnswer, ChannelMissCount: a.channelMisses,
 	}
 	if a.answerable > 0 {
 		s.HitRate = float64(a.hits) / float64(a.answerable)
@@ -223,16 +238,28 @@ func (a agg) summary() Summary {
 	return s
 }
 
-// Run executes all cases with the same principal and returns a JSON-friendly
-// report. A non-nil error only means the search backend failed; per-case
+// PrincipalResolver resolves a case's user id into a full principal (group
+// membership lives in the store). Resolved principals are cached per run.
+type PrincipalResolver func(ctx context.Context, userID string) (domain.Principal, error)
+
+// StaticResolver adapts a fixed principal to PrincipalResolver (tests and
+// single-principal callers).
+func StaticResolver(p domain.Principal) PrincipalResolver {
+	return func(context.Context, string) (domain.Principal, error) { return p, nil }
+}
+
+// Run executes all cases and returns a JSON-friendly report. Each case runs
+// under its own principal (Case.Principal.User); principals are resolved
+// lazily and cached. A non-nil error only means the setup failed; per-case
 // tool errors are recorded in CaseResult.Error.
-func Run(ctx context.Context, searcher Searcher, p domain.Principal, cases []Case, k int) (Report, error) {
+func Run(ctx context.Context, searcher Searcher, resolve PrincipalResolver, cases []Case, k int) (Report, error) {
 	if k <= 0 {
 		k = 10
 	}
 	rep := Report{K: k, Total: len(cases), Buckets: make(map[string]Summary)}
 	overall := agg{}
 	buckets := make(map[string]*agg)
+	principals := map[string]domain.Principal{}
 	for _, c := range cases {
 		if err := c.validate(); err != nil {
 			return rep, err
@@ -240,16 +267,45 @@ func Run(ctx context.Context, searcher Searcher, p domain.Principal, cases []Cas
 		if err := c.validateResolved(); err != nil {
 			return rep, err
 		}
+		// A case without an explicit principal resolves the empty user; the
+		// resolver decides what that means (kbeval pre-fills -user, so real
+		// runs always name a principal; StaticResolver ignores the user id).
+		userID := ""
+		if c.Principal != nil {
+			userID = c.Principal.User
+		}
+		p, ok := principals[userID]
+		if !ok {
+			var err error
+			p, err = resolve(ctx, userID)
+			if err != nil {
+				return rep, fmt.Errorf("case %s: resolve principal %q: %w", c.ID, userID, err)
+			}
+			principals[userID] = p
+		}
 		res, err := searcher.Search(ctx, p, retrieval.Request{
 			Query: c.Query, Limit: k, DocType: c.DocType, Domain: c.Domain,
 			Audience: c.Audience, AppliesTo: c.AppliesTo, Tag: c.Tag,
 		})
 		if err != nil {
-			rep.Cases = append(rep.Cases, CaseResult{ID: c.ID, Bucket: c.Bucket, Query: c.Query, Error: err.Error()})
+			rep.Cases = append(rep.Cases, CaseResult{ID: c.ID, Bucket: c.Bucket, Query: c.Query, User: userID, Error: err.Error()})
 			continue
 		}
 		cr := scoreCase(c, res, k)
+		cr.User = userID
 		cr.Channels, cr.Degraded = res.Channels, res.Degraded
+		for _, want := range c.ExpectChannels {
+			found := false
+			for _, got := range res.Channels {
+				if got == want {
+					found = true
+					break
+				}
+			}
+			if !found {
+				cr.ChannelsMissing = append(cr.ChannelsMissing, want)
+			}
+		}
 		rep.Cases = append(rep.Cases, cr)
 		overall.add(cr)
 		if buckets[c.Bucket] == nil {
@@ -363,8 +419,8 @@ func scoreCase(c Case, res retrieval.Response, k int) CaseResult {
 // FormatSummary renders a compact human-readable report for CLI output.
 func (r Report) FormatSummary() string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "k=%d cases=%d hit=%.3f recall=%.3f mrr=%.3f ndcg=%.3f leaks=%d\n",
-		r.K, r.Total, r.Overall.HitRate, r.Overall.MeanRecall, r.Overall.MRR, r.Overall.NDCG, r.Overall.LeakCount)
+	fmt.Fprintf(&b, "k=%d cases=%d hit=%.3f recall=%.3f mrr=%.3f ndcg=%.3f leaks=%d channel_misses=%d\n",
+		r.K, r.Total, r.Overall.HitRate, r.Overall.MeanRecall, r.Overall.MRR, r.Overall.NDCG, r.Overall.LeakCount, r.Overall.ChannelMissCount)
 	names := make([]string, 0, len(r.Buckets))
 	for n := range r.Buckets {
 		names = append(names, n)

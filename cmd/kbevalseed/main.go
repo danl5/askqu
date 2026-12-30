@@ -1,10 +1,17 @@
-// Command kbevalseed creates the fixed 1.0 retrieval-evaluation corpus in a
+// Command kbevalseed creates the fixed retrieval-evaluation corpus in a
 // disposable PostgreSQL database and writes a document-key -> UUID manifest.
 //
 //	KB_DATABASE_URL=postgres://.../kb_eval?sslmode=disable \
 //	KB_EMBEDDING_MODE=http ... \
 //	go run ./cmd/kbevalseed -fixtures eval/fixtures/corpus.1.0.json \
 //	  -manifest eval/baseline-manifest.json -reset
+//
+// Beyond plain documents the fixture may carry feature-slice metadata:
+// lifecycle (draft/deprecated/superseded/source_deleted), a source-ACL
+// override (or a missing snapshot for fail-closed cases), a summary_source
+// override, and stale_summary (simulates an edit after summary generation).
+// Extra principals come from -principals (JSON); alice/all-employees and the
+// security-secret group are always seeded for backwards compatibility.
 package main
 
 import (
@@ -24,18 +31,50 @@ import (
 	"teamkb/internal/store"
 )
 
+// sourceACLSpec overrides the allow-all snapshot native documents get by
+// default. Missing deletes the snapshot row (fail-closed cases); Valid nil
+// means true.
+type sourceACLSpec struct {
+	AllowAll      bool     `json:"allow_all"`
+	AllowedUsers  []string `json:"allowed_users"`
+	AllowedGroups []string `json:"allowed_groups"`
+	Valid         *bool    `json:"valid"`
+	Missing       bool     `json:"missing"`
+	InvalidReason string   `json:"invalid_reason,omitempty"`
+}
+
 type fixtureDoc struct {
-	Key             string   `json:"key"`
-	Title           string   `json:"title"`
-	Summary         string   `json:"summary"`
-	DocType         string   `json:"doc_type"`
-	Domain          []string `json:"domain"`
-	Audience        []string `json:"audience"`
-	AppliesTo       []string `json:"applies_to"`
-	Tags            []string `json:"tags"`
-	ContentMarkdown string   `json:"content_markdown"`
-	RestrictedGroup string   `json:"restricted_group,omitempty"`
-	Deprecated      bool     `json:"deprecated,omitempty"`
+	Key             string         `json:"key"`
+	Title           string         `json:"title"`
+	Summary         string         `json:"summary"`
+	DocType         string         `json:"doc_type"`
+	Domain          []string       `json:"domain"`
+	Audience        []string       `json:"audience"`
+	AppliesTo       []string       `json:"applies_to"`
+	Tags            []string       `json:"tags"`
+	ContentMarkdown string         `json:"content_markdown"`
+	RestrictedGroup string         `json:"restricted_group,omitempty"`
+	Deprecated      bool           `json:"deprecated,omitempty"`
+	Lifecycle       string         `json:"lifecycle,omitempty"`
+	SupersededBy    string         `json:"superseded_by,omitempty"`
+	SourceACL       *sourceACLSpec `json:"source_acl,omitempty"`
+	SummarySource   string         `json:"summary_source,omitempty"`
+	StaleSummary    bool           `json:"stale_summary,omitempty"`
+}
+
+// staleEditMarker is appended to stale_summary documents to simulate an edit
+// after the summary was generated. It must stay free of any query token used
+// by feature cases so the stale summary remains the only match surface.
+const staleEditMarker = "\n\nUpdate: this section was revised after the summary was written.\n"
+
+type principalsFile struct {
+	Groups []string `json:"groups"`
+	Users  []struct {
+		ID          string   `json:"id"`
+		Email       string   `json:"email"`
+		DisplayName string   `json:"display_name"`
+		Groups      []string `json:"groups"`
+	} `json:"users"`
 }
 
 type manifest struct {
@@ -47,6 +86,7 @@ type manifest struct {
 func main() {
 	fixturesPath := flag.String("fixtures", "eval/fixtures/corpus.1.0.json", "fixture corpus JSON")
 	manifestPath := flag.String("manifest", "eval/baseline-manifest.json", "write doc-key -> uuid manifest here")
+	principalsPath := flag.String("principals", "", "optional JSON with extra eval groups/users")
 	reset := flag.Bool("reset", false, "drop and recreate public schema (disposable *_eval database only)")
 	workers := flag.Int("workers", 1, "concurrent index/publish workers (keeps deterministic IDs and manifest)")
 	flag.Parse()
@@ -85,6 +125,36 @@ func main() {
 			os.Exit(1)
 		}
 		seen[d.Key] = true
+		switch d.Lifecycle {
+		case "", "draft", "deprecated", "superseded", "source_deleted":
+		default:
+			fmt.Fprintf(os.Stderr, "fixture %s: unknown lifecycle %q\n", d.Key, d.Lifecycle)
+			os.Exit(1)
+		}
+		if d.Lifecycle == "superseded" && d.SupersededBy == "" {
+			fmt.Fprintf(os.Stderr, "fixture %s: superseded requires superseded_by\n", d.Key)
+			os.Exit(1)
+		}
+		if d.Deprecated && d.Lifecycle != "" && d.Lifecycle != "deprecated" {
+			fmt.Fprintf(os.Stderr, "fixture %s: deprecated flag conflicts with lifecycle %q\n", d.Key, d.Lifecycle)
+			os.Exit(1)
+		}
+		if d.StaleSummary && (d.Summary == "" || d.SummarySource != "llm") {
+			fmt.Fprintf(os.Stderr, "fixture %s: stale_summary requires a summary with summary_source=llm\n", d.Key)
+			os.Exit(1)
+		}
+	}
+	var principals principalsFile
+	if *principalsPath != "" {
+		pbody, err := os.ReadFile(*principalsPath)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "read principals:", err)
+			os.Exit(1)
+		}
+		if err := json.Unmarshal(pbody, &principals); err != nil {
+			fmt.Fprintln(os.Stderr, "parse principals:", err)
+			os.Exit(1)
+		}
 	}
 	emb, err := embedding.FromEnv()
 	if err != nil {
@@ -123,10 +193,34 @@ func main() {
 		fmt.Fprintln(os.Stderr, "seed user group:", err)
 		os.Exit(1)
 	}
-	secretGroupID, err := st.EnsureGroup(ctx, "security-secret", "eval restricted group")
-	if err != nil {
+	if _, err := st.EnsureGroup(ctx, "security-secret", "eval restricted group"); err != nil {
 		fmt.Fprintln(os.Stderr, "seed restricted group:", err)
 		os.Exit(1)
+	}
+	for _, g := range principals.Groups {
+		if _, err := st.EnsureGroup(ctx, g, "eval feature group"); err != nil {
+			fmt.Fprintln(os.Stderr, "seed group", g, err)
+			os.Exit(1)
+		}
+	}
+	for _, u := range principals.Users {
+		email, name := u.Email, u.DisplayName
+		if email == "" {
+			email = u.ID + "@eval.local"
+		}
+		if name == "" {
+			name = u.ID
+		}
+		if err := st.UpsertUser(ctx, u.ID, email, name); err != nil {
+			fmt.Fprintln(os.Stderr, "seed user", u.ID, err)
+			os.Exit(1)
+		}
+		for _, g := range u.Groups {
+			if err := st.AddUserToKBGroup(ctx, u.ID, g); err != nil {
+				fmt.Fprintf(os.Stderr, "seed membership %s in %s: %v\n", u.ID, g, err)
+				os.Exit(1)
+			}
+		}
 	}
 	idx := indexing.NewIndexer(st, emb)
 	m := manifest{Docs: map[string]string{}, Anchors: map[string][]string{}, Titles: map[string]string{}}
@@ -170,6 +264,31 @@ func main() {
 				os.Exit(1)
 			}
 		}
+		if d.SummarySource != "" {
+			// Must land before indexing: the indexer keeps non-llm summaries in
+			// chunk search text and excludes llm ones (L0-only recall surface).
+			if _, err := st.Pool.Exec(ctx, `update documents set summary_source=$2 where id=$1::uuid`,
+				rec.ID, d.SummarySource); err != nil {
+				fmt.Fprintf(os.Stderr, "summary_source %s: %v\n", d.Key, err)
+				os.Exit(1)
+			}
+		}
+		if d.StaleSummary {
+			// Pin the summary to the pre-edit snapshot, as SaveGeneratedSummary
+			// would; the edit appended in indexOne then makes it stale.
+			if _, err := st.Pool.Exec(ctx, `
+				update documents set summary_input_hash=$2, summary_model='kbevalseed', summary_generated_at=now()
+				where id=$1::uuid`, rec.ID, store.SummaryInputHash(d.Title, d.ContentMarkdown)); err != nil {
+				fmt.Fprintf(os.Stderr, "stale summary hash %s: %v\n", d.Key, err)
+				os.Exit(1)
+			}
+		}
+		if d.SourceACL != nil {
+			if err := applySourceACL(ctx, st, rec.ID, d.SourceACL); err != nil {
+				fmt.Fprintf(os.Stderr, "source_acl %s: %v\n", d.Key, err)
+				os.Exit(1)
+			}
+		}
 		m.Docs[d.Key] = rec.ID
 		m.Titles[d.Key] = d.Title
 		chunks := chunker.SplitWithSummary(d.Title, d.Summary, d.ContentMarkdown)
@@ -183,12 +302,46 @@ func main() {
 		if err := idx.IndexDocument(ctx, cd.id); err != nil {
 			return fmt.Errorf("index %s: %w", cd.fixture.Key, err)
 		}
+		if cd.fixture.StaleSummary {
+			// Simulate an edit after summary generation, then reindex: the
+			// indexer must drop the now-stale summary from the L0 index.
+			edited := cd.fixture.ContentMarkdown + staleEditMarker
+			if err := st.UpdateDocument(ctx, cd.id, store.UpdateDocumentInput{
+				ContentMarkdown: &edited, Actor: "kbevalseed",
+			}); err != nil {
+				return fmt.Errorf("stale edit %s: %w", cd.fixture.Key, err)
+			}
+			if err := idx.IndexDocument(ctx, cd.id); err != nil {
+				return fmt.Errorf("reindex stale %s: %w", cd.fixture.Key, err)
+			}
+		}
+		lifecycle := cd.fixture.Lifecycle
+		if lifecycle == "" && cd.fixture.Deprecated {
+			lifecycle = "deprecated"
+		}
+		if lifecycle == "draft" {
+			return nil // never published: default search must not see it
+		}
 		if err := st.PublishNativeDocument(ctx, cd.id, "kbevalseed"); err != nil {
 			return fmt.Errorf("publish %s: %w", cd.fixture.Key, err)
 		}
-		if cd.fixture.Deprecated {
+		switch lifecycle {
+		case "deprecated":
 			if err := st.SetLifecycle(ctx, cd.id, "deprecated", "", "kbevalseed"); err != nil {
 				return fmt.Errorf("deprecate %s: %w", cd.fixture.Key, err)
+			}
+		case "superseded":
+			target, ok := m.Docs[cd.fixture.SupersededBy]
+			if !ok {
+				return fmt.Errorf("superseded_by %q of %s is not a fixture key", cd.fixture.SupersededBy, cd.fixture.Key)
+			}
+			if err := st.SetLifecycle(ctx, cd.id, "superseded", target, "kbevalseed"); err != nil {
+				return fmt.Errorf("supersede %s: %w", cd.fixture.Key, err)
+			}
+		case "source_deleted":
+			// Mirrors githubsource.markDeleted; there is no public store method.
+			if _, err := st.Pool.Exec(ctx, `update documents set status='source_deleted', updated_at=now() where id=$1::uuid`, cd.id); err != nil {
+				return fmt.Errorf("source_delete %s: %w", cd.fixture.Key, err)
 			}
 		}
 		return nil
@@ -232,7 +385,38 @@ func main() {
 		os.Exit(1)
 	}
 	fmt.Printf("seeded %d documents; manifest: %s\n", len(docs), *manifestPath)
-	_ = secretGroupID
+}
+
+// applySourceACL rewrites the allow-all snapshot native documents get, or
+// deletes it entirely (Missing) so non-admin search must fail closed.
+func applySourceACL(ctx context.Context, st *store.Store, docID string, spec *sourceACLSpec) error {
+	if spec.Missing {
+		_, err := st.Pool.Exec(ctx, `delete from source_acl_snapshots where doc_id=$1::uuid`, docID)
+		return err
+	}
+	valid := true
+	if spec.Valid != nil {
+		valid = *spec.Valid
+	}
+	reason := spec.InvalidReason
+	if !valid && reason == "" {
+		reason = "eval fixture: source ACL snapshot invalid"
+	}
+	users := spec.AllowedUsers
+	if users == nil {
+		users = []string{}
+	}
+	groups := spec.AllowedGroups
+	if groups == nil {
+		groups = []string{}
+	}
+	_, err := st.Pool.Exec(ctx, `
+		update source_acl_snapshots
+		set allow_all=$2, allowed_users=$3, allowed_groups=$4, valid=$5,
+		    computed_at=now(), invalid_reason=nullif($6,'')
+		where doc_id=$1::uuid`,
+		docID, spec.AllowAll, users, groups, valid, reason)
+	return err
 }
 
 // deterministicEvalID keeps document UUIDs stable across reseeds so retrieval

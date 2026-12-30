@@ -38,7 +38,7 @@ func TestRunMetrics(t *testing.T) {
 		"leak":   resp("secret"),
 		"none":   resp("something"),
 	}
-	rep, err := Run(context.Background(), s, domain.Principal{}, cases, 10)
+	rep, err := Run(context.Background(), s, StaticResolver(domain.Principal{}), cases, 10)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -95,7 +95,7 @@ func TestRunPassesFiltersAndRecordsChannels(t *testing.T) {
 	s.resp.Results = []retrieval.Result{{Document: store.DocumentRecord{ID: "d1"}}}
 	c := Case{ID: "f", Query: "retry", Bucket: "filter", Gold: []Gold{{DocID: "d1"}},
 		DocType: "runbook", Domain: "compute", Audience: "sre", AppliesTo: "v2", Tag: "retry"}
-	rep, err := Run(context.Background(), s, domain.Principal{}, []Case{c}, 5)
+	rep, err := Run(context.Background(), s, StaticResolver(domain.Principal{}), []Case{c}, 5)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -108,6 +108,54 @@ func TestRunPassesFiltersAndRecordsChannels(t *testing.T) {
 	}
 }
 
+type principalCaptureSearcher struct {
+	users []string
+	resp  retrieval.Response
+}
+
+func (c *principalCaptureSearcher) Search(_ context.Context, p domain.Principal, _ retrieval.Request) (retrieval.Response, error) {
+	c.users = append(c.users, string(p.ID))
+	return c.resp, nil
+}
+
+func TestRunPerCasePrincipalAndExpectChannels(t *testing.T) {
+	s := &principalCaptureSearcher{resp: retrieval.Response{
+		Results:  []retrieval.Result{{Document: store.DocumentRecord{ID: "d1"}}},
+		Count:    1,
+		Channels: []string{"lexical"},
+	}}
+	cases := []Case{
+		{ID: "a", Query: "q", Bucket: "exact", Gold: []Gold{{DocID: "d1"}}, Principal: &PrincipalSpec{User: "alice"}},
+		{ID: "b", Query: "q", Bucket: "exact", Gold: []Gold{{DocID: "d1"}}, Principal: &PrincipalSpec{User: "bob"}},
+		{ID: "c", Query: "q", Bucket: "exact", Gold: []Gold{{DocID: "d1"}}, Principal: &PrincipalSpec{User: "alice"},
+			ExpectChannels: []string{"summary"}},
+	}
+	resolved := map[string]int{}
+	resolve := func(_ context.Context, userID string) (domain.Principal, error) {
+		resolved[userID]++
+		return domain.Principal{ID: domain.UserID(userID)}, nil
+	}
+	rep, err := Run(context.Background(), s, resolve, cases, 5)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(resolved) != 2 || resolved["alice"] != 1 || resolved["bob"] != 1 {
+		t.Fatalf("principals must resolve once per user: %+v", resolved)
+	}
+	if len(s.users) != 3 || s.users[0] != "alice" || s.users[1] != "bob" || s.users[2] != "alice" {
+		t.Fatalf("per-case principal not used for search: %v", s.users)
+	}
+	if len(rep.Cases[2].ChannelsMissing) != 1 || rep.Cases[2].ChannelsMissing[0] != "summary" {
+		t.Fatalf("missing summary channel not detected: %+v", rep.Cases[2])
+	}
+	if rep.Cases[0].ChannelsMissing != nil || rep.Overall.ChannelMissCount != 1 {
+		t.Fatalf("channel miss accounting wrong: %+v", rep.Overall)
+	}
+	if rep.Cases[2].User != "alice" {
+		t.Fatalf("case result must echo the user: %+v", rep.Cases[2])
+	}
+}
+
 func TestResolveDocKeysAndUnresolvedGuard(t *testing.T) {
 	input := `{"id":"k","query":"q","bucket":"permission","gold":[],"must_not_return_keys":["secret"],"notes":"x"}` +
 		"\n" + `{"id":"a","query":"a","bucket":"exact","gold":[{"doc_key":"retry","anchor":"retry-policy"}]}` + "\n"
@@ -115,7 +163,7 @@ func TestResolveDocKeysAndUnresolvedGuard(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := Run(context.Background(), fakeSearcher{}, domain.Principal{}, cases, 5); err == nil {
+	if _, err := Run(context.Background(), fakeSearcher{}, StaticResolver(domain.Principal{}), cases, 5); err == nil {
 		t.Fatal("unresolved doc_key must be rejected")
 	}
 	if err := ResolveDocKeys(cases, map[string]string{"retry": "d-retry", "secret": "d-secret"}); err != nil {
