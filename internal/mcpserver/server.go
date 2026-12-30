@@ -36,7 +36,10 @@ kb_read(doc_id, anchor) to read the exact section before answering.
 
 Cite the doc_id, source_url and version returned by the tools. If multiple
 perspectives/statuses are returned, distinguish their scope instead of silently
-merging them. If no returned evidence is sufficient, say so; do not invent an
+merging them. Each search hit carries a relevance hint (high/medium/low): it
+rates topical match, not answerability — a high-relevance hit can still miss
+the exact question, so verify with kb_read before citing. If no returned
+evidence is sufficient, say so; do not invent an
 answer. Tool calls are read-only.
 `
 
@@ -107,15 +110,21 @@ func (s *Server) principalFromCall(ctx context.Context, req *mcp.CallToolRequest
 }
 
 type searchInput struct {
-	Query string `json:"query" jsonschema:"natural language question or exact code/API/error identifier"`
-	Limit int    `json:"limit,omitempty" jsonschema:"maximum documents to return (default 8, max 50)"`
+	Query     string `json:"query" jsonschema:"natural language question or exact code/API/error identifier"`
+	Limit     int    `json:"limit,omitempty" jsonschema:"maximum documents to return (default 8, max 50)"`
+	DocType   string `json:"doc_type,omitempty" jsonschema:"restrict to a document type (e.g. runbook, design, reference)"`
+	Domain    string `json:"domain,omitempty" jsonschema:"restrict to a domain/team scope"`
+	Audience  string `json:"audience,omitempty" jsonschema:"restrict to a target audience"`
+	AppliesTo string `json:"applies_to,omitempty" jsonschema:"restrict to an applicable version/product"`
+	Tag       string `json:"tag,omitempty" jsonschema:"restrict to a tag"`
 }
 
 func (s *Server) registerTools() {
 	mcp.AddTool(s.mcpServer, &mcp.Tool{
 		Name: "kb_search",
 		Description: "Search the internal team knowledge base. Exact identifiers (error codes, config names, paths) " +
-			"and fuzzy natural-language queries work together. Returns document summaries, matched section anchors " +
+			"and fuzzy natural-language queries work together; optional doc_type/domain/audience/applies_to/tag " +
+			"filters narrow the scope. Returns document summaries, matched section anchors " +
 			"and reasons; does not return full bodies. Each hit carries a relevance hint (high/medium/low, from " +
 			"dense similarity): it rates topical match, NOT answerability — a high-relevance hit can still fail " +
 			"the exact question (wrong version, nonexistent parameter). Use kb_outline / kb_read to inspect a hit " +
@@ -141,7 +150,11 @@ func (s *Server) handleSearch(ctx context.Context, req *mcp.CallToolRequest, in 
 	if err != nil {
 		return nil, zero, err
 	}
-	resp, err := s.Retrieval.Search(ctx, p, retrieval.Request{Query: in.Query, Limit: in.Limit})
+	resp, err := s.Retrieval.Search(ctx, p, retrieval.Request{
+		Query: in.Query, Limit: in.Limit,
+		DocType: in.DocType, Domain: in.Domain, Audience: in.Audience,
+		AppliesTo: in.AppliesTo, Tag: in.Tag,
+	})
 	if err != nil {
 		return nil, zero, err
 	}

@@ -126,6 +126,8 @@ export interface SearchResult {
   document: DocumentRecord
   sections: SearchSection[]
   match_reason: string
+  relevance?: 'high' | 'medium' | 'low'
+  relevance_score?: number
 }
 
 export interface SearchResponse {

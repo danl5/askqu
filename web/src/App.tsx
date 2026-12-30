@@ -511,6 +511,14 @@ function matchLabel(reason: string): string {
   return reason
 }
 
+// relevance 是主题相关度提示，不是可答性判定；高分仍需读正文核实。
+function relevanceMeta(relevance?: string): { label: string; tone: string } | null {
+  if (relevance === 'high') return { label: '相关度：高', tone: 'green' }
+  if (relevance === 'medium') return { label: '相关度：中', tone: 'amber' }
+  if (relevance === 'low') return { label: '相关度：低', tone: 'light' }
+  return null
+}
+
 function Badge({ children, tone = 'slate' }: { children: ReactNode; tone?: string }) {
   return <span className={`badge tone-${tone}`}>{children}</span>
 }
@@ -706,6 +714,9 @@ function SearchPage() {
                     <span>更新于 {formatDate(r.document.updated_at)}</span>
                     {r.document.summary_source === 'llm' && <Badge tone="light">AI 摘要</Badge>}
                     {r.match_reason && <span>命中：{matchLabel(r.match_reason)}</span>}
+                    {relevanceMeta(r.relevance) && (
+                      <Badge tone={relevanceMeta(r.relevance)!.tone}>{relevanceMeta(r.relevance)!.label}</Badge>
+                    )}
                   </div>
                   {r.document.summary && <p className="result-summary">{r.document.summary}</p>}
                   {r.sections.map((s, idx) => (

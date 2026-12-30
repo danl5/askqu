@@ -1,6 +1,6 @@
 # HANDOFF — AskQu current state
 
-Last updated: 2026-12-30 (**文档双语化完成**: 30 对 EN canonical + zh-CN，含 skill；政策已入 AGENTS.md 硬约束)  
+Last updated: 2026-12-30 (**完全体审计 + 缺口关闭**: MCP kb_search filters 补齐契约、UI relevance badge、MCP instructions 同步；功能上 ready for real repo)  
 Branch: `main`  
 Remote: `https://github.com/danl5/askqu.git`  
 Worktree: clean; always run `git log -5 --oneline` and `git status`.
@@ -273,6 +273,23 @@ Worktree: clean; always run `git log -5 --oneline` and `git status`.
   session (reads not matching disk, silently dropped batched writes) —
   verify file state with git/shell before trusting reads in this
   environment.
+- **Done this session (完全体审计 + gap closure, user approved closing all
+  3):** audited the whole product against the design contract before
+  real-repo onboarding. Verdict: functionally complete except 3 small
+  gaps, now closed — (a) MCP `kb_search` gains the full filter set
+  (doc_type/domain/audience/applies_to/tag passthrough; REST already had
+  it; design contract `kb_search(query, filters?, limit?)` now true),
+  with integration test asserting filter passthrough; (b) web UI search
+  results render the relevance badge (高/中/低, green/amber/light);
+  (c) MCP server instructions now explain relevance semantics (hint, not
+  answerability). Accepted boundaries documented (not blockers): OIDC /
+  standard MCP OAuth, GitHub App installation auth, 100 QPS cold-query
+  capacity, real Glean, K8s apply, /metrics, UI automation. Full
+  `go test ./... -p 1` green (13 pkgs), `npm run build` (tsc+vite) green.
+  **Real-repo onboarding runbook (next):** read-only tokens → admin add
+  source → sync → spot-check; run summary model + summary job (L0 needed
+  for feature cases); issue pilot user tokens; agent mcp.json + skill;
+  Phase 5 private holdout from real query logs (local-only).
 - **Current objective:** all decisions landed; rerank path closed; relevance
   hint shipped. Next:
   (a) CI workflows per the decided tiers (PR = feature gates, nightly =

@@ -130,6 +130,26 @@ func TestMCPToolsEndToEnd(t *testing.T) {
 	if len(sr.Results) == 0 || sr.Results[0].Document.ID != rec.ID {
 		t.Fatalf("unexpected search result: %+v", sr)
 	}
+	// Filters pass through to retrieval: a non-matching doc_type excludes the
+	// doc; a matching domain keeps it.
+	filtered, err := session.CallTool(ctx, &mcp.CallToolParams{Name: "kb_search", Arguments: map[string]any{"query": "retry_after", "doc_type": "runbook"}})
+	if err != nil || filtered.IsError {
+		t.Fatalf("kb_search with filter: %v %s", err, firstText(filtered))
+	}
+	var fr retrieval.Response
+	if err := decodeStructured(filtered, &fr); err != nil {
+		t.Fatalf("decode filtered kb_search: %v", err)
+	}
+	if len(fr.Results) != 0 {
+		t.Fatalf("non-matching doc_type filter must exclude all results, got %+v", fr.Results)
+	}
+	kept, err := session.CallTool(ctx, &mcp.CallToolParams{Name: "kb_search", Arguments: map[string]any{"query": "retry_after", "domain": "compute"}})
+	if err != nil || kept.IsError {
+		t.Fatalf("kb_search with domain filter: %v %s", err, firstText(kept))
+	}
+	if !containsText(kept, "MCP Retry Guide") {
+		t.Fatalf("matching domain filter should keep the doc: %s", firstText(kept))
+	}
 	anchor := sr.Results[0].Sections[0].Anchor
 	outRes, err := session.CallTool(ctx, &mcp.CallToolParams{Name: "kb_outline", Arguments: map[string]any{"doc_id": rec.ID}})
 	if err != nil || outRes.IsError {
