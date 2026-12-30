@@ -1,12 +1,14 @@
 {
-  "documents": 856,
-  "files": 52,
+  "documents": 874,
+  "files": 70,
   "counts": {
     "deprecated_sections": 2,
     "files_dev": 19,
+    "files_feature": 18,
     "files_holdout": 33,
     "restricted_sections": 20,
     "sections_dev": 337,
+    "sections_feature": 18,
     "sections_holdout": 519
   }
 }

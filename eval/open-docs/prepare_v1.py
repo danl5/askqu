@@ -246,6 +246,23 @@ def main() -> None:
             add(rel, title, parse_sections_text(text), m)
             stats[f"files_{split}"] += 1
 
+    # Hand-authored feature fixtures (ACL/lifecycle/summary/filter slices,
+    # split="feature"). They seed with extended metadata (lifecycle, source
+    # ACL, summary_source, stale) via kbevalseed and are never gold/MNR
+    # targets for dev/holdout retrieval-quality cases (validate.py enforces).
+    feature_docs = json.loads((out / "feature-docs.json").read_text(encoding="utf-8"))
+    for d in feature_docs:
+        if d.get("split") != "feature":
+            raise SystemExit(f"feature doc {d.get('key')} must declare split=feature")
+        if d["key"] in seen_keys:
+            raise SystemExit(f"duplicate section key {d['key']}")
+        seen_keys.add(d["key"])
+        docs.append(d)
+        sections.append({"key": d["key"], "path": d["key"], "heading": d["title"],
+                         "heading_path": [d["title"]], "title": d["title"], "split": "feature"})
+        stats["sections_feature"] += 1
+    stats["files_feature"] += len(feature_docs)
+
     (out / "fixture.json").write_text(
         json.dumps(docs, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
@@ -254,7 +271,7 @@ def main() -> None:
     )
     summary = {
         "documents": len(docs),
-        "files": stats["files_holdout"] + stats["files_dev"],
+        "files": stats["files_holdout"] + stats["files_dev"] + stats["files_feature"],
         "counts": dict(sorted(stats.items())),
     }
     (out / "stats.json").write_text(

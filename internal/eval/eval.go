@@ -50,7 +50,11 @@ type Case struct {
 }
 
 func emptyResultAllowed(bucket string) bool {
-	return bucket == "no_answer" || bucket == "permission" || bucket == "lifecycle" || bucket == "stale"
+	switch bucket {
+	case "no_answer", "permission", "lifecycle", "stale", "filter_exclude":
+		return true
+	}
+	return false
 }
 
 func (c Case) validate() error {
@@ -75,8 +79,8 @@ func (c Case) validateResolved() error {
 			return fmt.Errorf("case %s has a gold entry with empty doc_id", c.ID)
 		}
 	}
-	if c.Bucket == "permission" && len(c.MustNotReturn) == 0 {
-		return fmt.Errorf("permission case %s needs must_not_return doc ids/keys", c.ID)
+	if c.Bucket == "permission" && len(c.MustNotReturn) == 0 && len(c.Gold) == 0 {
+		return fmt.Errorf("permission case %s needs gold (control) or must_not_return doc ids/keys (deny)", c.ID)
 	}
 	return nil
 }
