@@ -1,6 +1,6 @@
 # HANDOFF — AskQu current state
 
-Last updated: 2026-12-30 (Phase 1 corpus expansion + v1 dev/holdout split done)  
+Last updated: 2026-12-30 (v1 holdout query authoring done: 185 answerable + 65 negative, validator green)  
 Branch: `main`  
 Remote: `https://github.com/danl5/askqu.git`  
 Worktree: clean; always run `git log -5 --oneline` and `git status`.
@@ -47,15 +47,37 @@ Worktree: clean; always run `git log -5 --oneline` and `git status`.
   construction, not re-parse); split per source = alternating sorted filenames
   (deterministic); Hugo frontmatter/shortcode cleaning (glossary tooltips keep
   their `text=` word).
-- **Current objective:** Phase 1 query authoring — expand to 200 answerable +
-  80 negative on the v1 corpus with slice minimums, incorporating REVIEW-v0.1
-  adjudications F1–F3 (still with the user/first annotator; they land in the
-  v1 dataset, not in frozen v0.1). Then Phase 2 feature fixtures.
+- **Done this session (v1 holdout authoring):** `v1/AUTHORING.md` (authoring
+  contract locking REVIEW-v0.1 F1–F3), `v1/migrate_v01.py` (81 v0.1 cases →
+  `queries.d/v01-migrated.jsonl`, holdout, `public_authored`), `v1/validate.py`
+  (merge `queries.d/*.jsonl` → `queries.jsonl` + hard checks + soft target
+  report). New holdout cases authored per source file: kubernetes 56 (all 8
+  files), prometheus 32 (all 5 files), helm 16 (all 3 files), postgresql 15
+  (all 4 files), no_answer 50 (10 per failure mode, each with nearest-neighbor
+  rationale + `must_not_return_keys` where a confusable doc exists).
+  **Holdout now: 185 answerable (66 migrated + 119 new) + 65 negative (15
+  migrated + 50 new) = 250 cases, validator 0 errors.**
+- **Validator semantics fixed this session (documented in AUTHORING.md):**
+  (a) split self-leak is **directional** — only dev→holdout references error
+  (tuning on dev must not optimize for holdout content); holdout→dev is
+  harmless since the retriever searches the whole corpus at eval time;
+  (b) ID slug for `no_answer` is `noanswer` (`od-h-noanswer-NNN`).
+- **Authoring gotchas (learned the hard way):** evidence strings must be
+  single-line verbatim substrings of the **fixture** content (line-wrap breaks
+  fail validation); PG section keys contain NBSP — always resolve keys from
+  `v1/sections.jsonl` programmatically; never author evidence from memory of
+  the upstream docs, read the pinned source file first.
+- **Current objective:** Phase 1 query authoring continues — **dev split
+  authoring** (19 files: k8s 7, prometheus 5, helm 4, postgresql 3+indexes;
+  target 100–150 answerable + 30–50 negative; dev negative may reference only
+  dev docs per the directional leak rule). Then Phase 2 feature fixtures.
 - **Verification this session:** v1 build checks — repo-doc keys/fields
   byte-identical to frozen v0.1 (200/200, zero diffs); all 55 v0.1 gold keys
   resolve in v1; no duplicate section keys (deterministic ` (n)` suffix for
   repeated headings); no residual `{{<` shortcodes; per-source split counts
-  printed. Docs/data-only changes; no code touched, no tests run.
+  printed. Query authoring: `cd eval/open-docs/v1 && python3 validate.py` →
+  0 errors after every batch (soft target WARNs expected until dev authored).
+  Docs/data-only changes; no code touched, no tests run.
 
 ## What AskQu is
 
@@ -176,8 +198,10 @@ Phase 0 items 1–4 are **decided** (see snapshot above). Remaining open:
 3. ~~Expand public corpus per the mixed direction~~ (done 2026-12-30,
    `eval/open-docs/sources/` + `SOURCES.md`/`SHA256SUMS`).
 4. ~~Create document-disjoint dev/holdout split~~ (done 2026-12-30,
-   `eval/open-docs/v1/`); **next: author v1 queries** — target public holdout
-   200 answerable + 80 negative with slice minimums (dev 100–150 + 30–50).
+   `eval/open-docs/v1/`); ~~author holdout queries~~ (done 2026-12-30: 185
+   answerable + 65 negative, `validate.py` 0 errors); **next: author dev
+   queries** — 19 dev files, target 100–150 answerable + 30–50 negative
+   (dev cases may reference dev docs only).
 5. Build public feature fixtures: ACL matrix, lifecycle (draft/deprecated/
    superseded/source_deleted), L0 summary/stale, filters, no_answer, multi-doc.
 6. Extend eval runner/seeder: doc-level evidence anchors, per-case principal,

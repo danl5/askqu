@@ -87,6 +87,7 @@ SHORTCODE_RE = re.compile(r"\{\{[<%].*?[%>]\}\}")
 GLOSSARY_RE = re.compile(r"\{\{<\s*(?:glossary_tooltip|glossary_definition)\s+([^>]*?)\s*>\}\}")
 GLOSSARY_TEXT_RE = re.compile(r'(?:text|prepend)="([^"]*)"')
 HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.S)
+ANCHOR_ATTR_RE = re.compile(r"\s*\{#[A-Za-z0-9_-]+\}\s*$")
 
 
 def clean_source(text: str) -> tuple[str, str | None]:
@@ -133,7 +134,8 @@ def parse_sections_text(text: str) -> list[dict]:
             if current is not None:
                 raw.append(current)
             level = len(match.group(1))
-            text_h = match.group(2).strip()
+            # Hugo heading attributes (`## Title {#anchor}`) are not title text.
+            text_h = ANCHOR_ATTR_RE.sub("", match.group(2).strip())
             stack = [h for h in stack if h[0] < level]
             stack.append((level, text_h))
             current = {"path": [h[1] for h in stack], "body": []}
