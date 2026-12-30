@@ -202,15 +202,34 @@ Findings:
    deployments is a product decision recorded here for the user, not made
    unilaterally. The v1 dataset itself is config-independent and frozen.
 
+## Errata (adjudicated 2026-12-30, no data change)
+
+- **F1 — int-exact-009:** gold section answers the question correctly but
+  does not contain the literal `document_summary_index` string, so the
+  exact-bucket "lexically locatable evidence" bar is not met. Decision
+  (user): record as errata, keep the frozen data — scoring correctness is
+  unaffected; only anchor strictness. The identifier literally appears in
+  `docs/askqu-design.md#7.6 Embedding 与索引` if a future dataset version
+  wants a second gold.
+- **F2 — int-multi-006/008/009:** confirmed (user) multi = multi-section
+  evidence (same or different files), as locked in `AUTHORING.md`; the 3
+  same-file cases are valid as labeled.
+- **F3 — int-filter-003/006:** confirmed (user) keep both; weak but not
+  invalid for the filter bucket. v1 authoring already bans title-as-query.
+
 ## Next actions
 
-1. Adjudicate the 6 flagged v0.1 cases (F1–F3) with the user.
-2. Decide the private-suite location before Phase 5.
-3. Wire CI tiers: PR smoke = feature-split gates (fast, hard leaks);
-   nightly/release = full 420-case suite at the frozen operating point.
-4. Product decision (with the user): adopt dense-only as the default
-   retrieval config for BGE-M3 deployments, or keep hybrid and treat this
-   as deployment guidance in `docs/ADMIN_GUIDE.md`.
+1. ~~Adjudicate the 6 flagged v0.1 cases (F1–F3)~~ (done 2026-12-30, see
+   Errata above).
+2. ~~Private-suite location~~ (decided 2026-12-30: local-only directory,
+   not versioned; reproducibility tradeoff accepted).
+3. ~~CI tiers~~ (decided 2026-12-30: PR smoke = feature-split gates;
+   nightly = full 420 at the frozen operating point × v1/v1.1 fixtures).
+   Implementation pending.
+4. ~~Product decision on dense-only~~ (decided 2026-12-30: adopt as code
+   default for BGE-M3 deploys with degradation-aware floor separation —
+   lexical floor off in normal mode, lifted when degraded so the fallback
+   still returns results). Implementation pending.
 5. Future mechanism work (outside v1): answerability gating for
    near-domain no-answer (the dominant remaining gap, 2/65 empty on the
    frozen holdout).

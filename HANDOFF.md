@@ -1,6 +1,6 @@
 # HANDOFF — AskQu current state
 
-Last updated: 2026-12-30 (**v1.1 summary-rich variant complete**: operating point re-validated at full summary coverage)  
+Last updated: 2026-12-30 (**all 4 open decisions adjudicated by user; dense-only is now the CODE DEFAULT** for BGE-M3 deploys with degradation-aware lexical restore)  
 Branch: `main`  
 Remote: `https://github.com/danl5/askqu.git`  
 Worktree: clean; always run `git log -5 --oneline` and `git status`.
@@ -191,12 +191,36 @@ Worktree: clean; always run `git log -5 --oneline` and `git status`.
   0.911). Report: [`eval/open-docs/v1.1/REPORT.md`](eval/open-docs/v1.1/REPORT.md).
   Generation scripts (`.tmp/gen_summaries.py`, `.tmp/build_v11_fixture.py`)
   are local-only, not committed; summaries are frozen in the fixture.
-- **Current objective:** v1/v1.1 public eval **complete and frozen**. Next:
-  (a) F1–F3 adjudication of 6 flagged v0.1 cases (needs user);
-  (b) private-suite location decision (Phase 5); (c) CI tiers — PR smoke
-  = feature-split gates, nightly = full 420 at the frozen operating
-  point; (d) product decision on dense-only default for BGE-M3 deploys
-  (now validated on both summary-poor and summary-rich corpora).
+- **Done this session (decisions + code default):** user adjudicated all 4
+  open items one by one. **(1) F1–F3**: F1 exact-009 = errata only (recorded
+  in v1 REPORT.md Errata section, no data change); F2 multi = multi-section
+  evidence confirmed (already locked in AUTHORING.md); F3 keep both weak
+  filter cases. **(2) Private suite**: local-only directory, NOT versioned
+  (reproducibility tradeoff accepted by user). **(3) CI tiers**: PR smoke =
+  feature-split gates; nightly = full 420 × v1/v1.1 at the frozen operating
+  point (implementation pending). **(4) dense-only → code default**:
+  implemented this session — `Service.LexicalDefaultOff` +
+  `lexicalPlan(denseDown)`: lexical channels (chunk + L0 summary) are
+  fetched but join fusion only after dense health is known; BGE-M3 embedder
+  + no explicit `KB_LEXICAL_MIN_SCORE` → lexical suppressed in healthy mode,
+  restored UNFLOORED when dense is down (embedder nil / embed error / dense
+  search error / dimension mismatch). Any explicit `KB_LEXICAL_MIN_SCORE`
+  wins, incl. `=0` (legacy hybrid). Wired in `cmd/kb` (model-name check,
+  log line) and `cmd/kbeval` (same rule, so eval runs mirror the product
+  default). **Verification**: `TestLexicalPlan` 9-case matrix +
+  `TestFilterByScore` pass; full `go test ./... -p 1` green; E2E on
+  kb_v11_eval — no-env run reproduces the frozen dense-only numbers EXACTLY
+  (0.934/0.919/0.746/0.777, conf 49), `KB_LEXICAL_MIN_SCORE=0` reproduces
+  legacy hybrid EXACTLY (0.854/0.831/0.549/0.609, conf 47). Docs updated:
+  `.env.example`, `README.md`, `docs/askqu-design.md`, `eval/README.md`,
+  `cmd/kb` header. NOTE: hash/dev and non-BGE-M3 embedders keep legacy
+  hybrid (name-gated); eval runner behavior changed — old hybrid reports
+  now need `KB_LEXICAL_MIN_SCORE=0` to reproduce.
+- **Current objective:** all decisions landed. Next: (a) CI workflows per
+  the decided tiers (PR = feature gates, nightly = full 420 × v1/v1.1 —
+  needs PG + BGE-M3 in CI; CPU embedding speed is the open infra question);
+  (b) Phase 5 private suite = local-only (no repo work); (c) future
+  mechanism work: answerability gating for near-domain no-answer.
 - **Verification this session:** Phase 1 (earlier): v1 build checks — repo-doc
   keys/fields byte-identical to frozen v0.1 (200/200, zero diffs); all 55 v0.1
   gold keys resolve in v1; `validate.py` 0 errors after every batch. Phase 2:

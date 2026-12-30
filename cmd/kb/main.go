@@ -22,6 +22,8 @@
 //	KB_EMBEDDING_DIM      default 1024 (must match the vector schema)
 //	KB_EMBEDDING_SEND_DIMENSIONS  set 0 if an OpenAI-compatible provider rejects dimensions
 //	KB_DENSE_MIN_SCORE    dense cosine floor (default 0.50; 0 disables)
+//	KB_LEXICAL_MIN_SCORE  lexical floor (default unset: BGE-M3 deploys run dense-only,
+//	                      lexical restored unfloored when dense is down; 0 = legacy hybrid)
 //	KB_SUMMARY_LLM_BASE_URL/MODEL/API_KEY   optional OpenAI-compatible summary endpoint
 //	KB_SUMMARY_THINKING_OFF  set 0 for external providers that reject Qwen-only chat_template_kwargs
 //
@@ -130,7 +132,16 @@ func main() {
 		logger.Error("lexical score configuration", "err", err)
 		os.Exit(2)
 	}
-	api.Retrieval = &retrieval.Service{Store: st, Embedder: emb, DenseMinScore: denseMinScore, LexicalMinScore: lexicalMinScore}
+	// Dense-only is the calibrated default for BGE-M3 deployments
+	// (eval/open-docs/v1.1/REPORT.md); an explicit KB_LEXICAL_MIN_SCORE
+	// re-enables the lexical channel, and a dense outage restores it
+	// automatically (see Service.LexicalDefaultOff).
+	lexicalDefaultOff := emb != nil && lexicalMinScore == nil &&
+		strings.Contains(strings.ToLower(emb.Model()), "bge-m3")
+	if lexicalDefaultOff {
+		logger.Info("lexical channel off by default (calibrated for BGE-M3); set KB_LEXICAL_MIN_SCORE to re-enable; restored automatically when dense retrieval is unavailable")
+	}
+	api.Retrieval = &retrieval.Service{Store: st, Embedder: emb, DenseMinScore: denseMinScore, LexicalMinScore: lexicalMinScore, LexicalDefaultOff: lexicalDefaultOff}
 	summaryCfg, err := summarizer.FromEnv()
 	if err != nil {
 		logger.Error("summary configuration", "err", err)

@@ -10,6 +10,7 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"strings"
 
 	"teamkb/internal/domain"
 	"teamkb/internal/embedding"
@@ -103,6 +104,12 @@ func main() {
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "dense score configuration:", err)
 		os.Exit(2)
+	}
+	// Mirror the product default (cmd/kb): dense-only for BGE-M3 unless an
+	// explicit KB_LEXICAL_MIN_SCORE takes over (=0 reproduces legacy hybrid).
+	if emb != nil && svc.LexicalMinScore == nil &&
+		strings.Contains(strings.ToLower(emb.Model()), "bge-m3") {
+		svc.LexicalDefaultOff = true
 	}
 	var searcher eval.Searcher = svc
 	if *rerankURL != "" {

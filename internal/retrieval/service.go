@@ -26,10 +26,45 @@ type Service struct {
 	Glean           *glean.Client      // nil means external fallback is not configured
 	DenseMinScore   *float64           // nil = DefaultDenseMinScore; 0 disables
 	LexicalMinScore *float64           // nil/0 = no lexical floor; see LexicalMinScoreFromEnv
+	// LexicalDefaultOff suppresses the lexical channels while dense retrieval
+	// is healthy (the calibrated BGE-M3 default; see eval/open-docs/v1.1/REPORT.md).
+	// When dense is unavailable the unfloored lexical fallback is restored so a
+	// degraded deployment still returns results. Ignored when LexicalMinScore
+	// is set: an explicit floor always wins.
+	LexicalDefaultOff bool
 
 	cacheMu    sync.Mutex
 	queryCache map[string][]float32
 	cacheOrder []string
+}
+
+// lexicalPlan decides whether the lexical channels (chunk + L0 summary)
+// participate in fusion, and with which score floor. Any explicit
+// LexicalMinScore wins — including 0, which keeps the lexical channel on
+// unfloored and cancels LexicalDefaultOff. LexicalDefaultOff suppresses the
+// lexical channels only while dense retrieval is healthy; when dense is down
+// the unfloored lexical fallback is restored.
+func (s *Service) lexicalPlan(denseDown bool) (participate bool, floor float64) {
+	if s.LexicalMinScore != nil {
+		if *s.LexicalMinScore > 0 {
+			return true, *s.LexicalMinScore
+		}
+		return true, 0
+	}
+	if s.LexicalDefaultOff && !denseDown {
+		return false, 0
+	}
+	return true, 0
+}
+
+func filterByScore(hits []store.SearchHit, floor float64) []store.SearchHit {
+	kept := hits[:0]
+	for _, h := range hits {
+		if h.Score >= floor {
+			kept = append(kept, h)
+		}
+	}
+	return kept
 }
 
 type Request struct {
@@ -108,58 +143,29 @@ func (s *Service) Search(ctx context.Context, p domain.Principal, req Request) (
 		return resp, nil
 	}
 
+	// Lexical hits are fetched now but join fusion only after dense health is
+	// known: LexicalDefaultOff suppresses them in healthy dense mode, and a
+	// dense outage must restore the unfloored lexical fallback.
 	lex, err := s.Store.SearchLexical(ctx, q, allowed, 40)
 	if err != nil {
 		return resp, err
 	}
-	if s.LexicalMinScore != nil && *s.LexicalMinScore > 0 {
-		floor := *s.LexicalMinScore
-		kept := lex[:0]
-		for _, h := range lex {
-			if h.Score >= floor {
-				kept = append(kept, h)
-			}
-		}
-		lex = kept
-	}
-	resp.Channels = append(resp.Channels, "lexical")
-	chunkToDoc := make(map[string]string, len(lex))
-	hitByChunk := make(map[string]store.SearchHit, len(lex))
-	lexIDs := make([]string, 0, len(lex))
-	for _, h := range lex {
-		chunkToDoc[h.ChunkID] = h.DocID
-		hitByChunk[h.ChunkID] = h
-		lexIDs = append(lexIDs, h.ChunkID)
-	}
-	lists := []search.RankedList{{Name: "lexical", IDs: lexIDs}}
-
 	const summaryIDPrefix = "summary:"
-	var summaryLists []search.RankedList
-	if sumLex, serr := s.Store.SearchSummaryLexical(ctx, q, allowed, 40); serr == nil {
-		if s.LexicalMinScore != nil && *s.LexicalMinScore > 0 {
-			floor := *s.LexicalMinScore
-			kept := sumLex[:0]
-			for _, h := range sumLex {
-				if h.Score >= floor {
-					kept = append(kept, h)
-				}
-			}
-			sumLex = kept
-		}
-		if len(sumLex) > 0 {
-			ids := make([]string, 0, len(sumLex))
-			for _, h := range sumLex {
-				id := summaryIDPrefix + h.DocID
-				ids = append(ids, id)
-			}
-			summaryLists = append(summaryLists, search.RankedList{Name: "summary_lexical", IDs: ids})
-		}
+	var sumLex []store.SummaryHit
+	if sl, serr := s.Store.SearchSummaryLexical(ctx, q, allowed, 40); serr == nil {
+		sumLex = sl
 	} else {
 		// The summary index is an auxiliary L0 recall channel. A failure there
 		// must not make the existing lexical/dense search unusable.
 		resp.Degraded = true
 	}
 
+	chunkToDoc := make(map[string]string, len(lex))
+	hitByChunk := make(map[string]store.SearchHit, len(lex))
+	var summaryLists []search.RankedList
+
+	denseDown := s.Embedder == nil
+	var denseIDs []string
 	if s.Embedder != nil {
 		vec, eerr := s.embedQueryCached(ctx, q)
 		if eerr == nil && len(vec) == s.Embedder.Dimension() {
@@ -167,12 +173,13 @@ func (s *Service) Search(ctx context.Context, p domain.Principal, req Request) (
 			if derr != nil {
 				// Dense failures should not make the lexical result unusable.
 				resp.Degraded = true
+				denseDown = true
 			} else {
 				threshold := DefaultDenseMinScore
 				if s.DenseMinScore != nil {
 					threshold = *s.DenseMinScore
 				}
-				denseIDs := make([]string, 0, len(dense))
+				denseIDs = make([]string, 0, len(dense))
 				for _, h := range dense {
 					if threshold > 0 && h.Score < threshold {
 						continue
@@ -180,10 +187,6 @@ func (s *Service) Search(ctx context.Context, p domain.Principal, req Request) (
 					chunkToDoc[h.ChunkID] = h.DocID
 					hitByChunk[h.ChunkID] = h
 					denseIDs = append(denseIDs, h.ChunkID)
-				}
-				if len(denseIDs) > 0 {
-					resp.Channels = append(resp.Channels, "dense")
-					lists = append(lists, search.RankedList{Name: "dense", IDs: denseIDs})
 				}
 			}
 			if sumDense, serr := s.Store.SearchSummaryDense(ctx, vec, s.Embedder.Model(), allowed, 40); serr == nil {
@@ -205,9 +208,47 @@ func (s *Service) Search(ctx context.Context, p domain.Principal, req Request) (
 			}
 		} else if eerr != nil {
 			resp.Degraded = true
+			denseDown = true
+		} else {
+			denseDown = true // dimension mismatch: dense unusable, keep the lexical fallback live
 		}
 	} else {
 		resp.Degraded = true // dense disabled: lexical-only result is explicit
+	}
+
+	// Lexical channels join fusion only now that dense health is known.
+	lists := []search.RankedList{}
+	if participate, floor := s.lexicalPlan(denseDown); participate {
+		if floor > 0 {
+			lex = filterByScore(lex, floor)
+			kept := sumLex[:0]
+			for _, h := range sumLex {
+				if h.Score >= floor {
+					kept = append(kept, h)
+				}
+			}
+			sumLex = kept
+		}
+		resp.Channels = append(resp.Channels, "lexical")
+		lexIDs := make([]string, 0, len(lex))
+		for _, h := range lex {
+			chunkToDoc[h.ChunkID] = h.DocID
+			hitByChunk[h.ChunkID] = h
+			lexIDs = append(lexIDs, h.ChunkID)
+		}
+		lists = append(lists, search.RankedList{Name: "lexical", IDs: lexIDs})
+		if len(sumLex) > 0 {
+			ids := make([]string, 0, len(sumLex))
+			for _, h := range sumLex {
+				ids = append(ids, summaryIDPrefix+h.DocID)
+			}
+			// Keep summary_lexical ahead of summary_dense, the historical order.
+			summaryLists = append([]search.RankedList{{Name: "summary_lexical", IDs: ids}}, summaryLists...)
+		}
+	}
+	if len(denseIDs) > 0 {
+		resp.Channels = append(resp.Channels, "dense")
+		lists = append(lists, search.RankedList{Name: "dense", IDs: denseIDs})
 	}
 
 	if len(summaryLists) > 0 {
