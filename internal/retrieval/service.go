@@ -90,6 +90,9 @@ type Result struct {
 	Sections    []SectionResult      `json:"sections"`
 	MatchReason string               `json:"match_reason"`
 	RRFScore    float64              `json:"-"`
+	// RerankScore is the cross-encoder score, set only when a rerank stage
+	// ran (eval/diagnostic today; the product abstention gate will use it).
+	RerankScore float64 `json:"rerank_score,omitempty"`
 }
 
 type Response struct {

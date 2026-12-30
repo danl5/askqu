@@ -1,6 +1,6 @@
 # HANDOFF — AskQu current state
 
-Last updated: 2026-12-30 (**all 4 open decisions adjudicated by user; dense-only is now the CODE DEFAULT** for BGE-M3 deploys with degradation-aware lexical restore)  
+Last updated: 2026-12-30 (**rerank abstention-gate ablation: NEGATIVE RESULT**, rejected by pre-registered criteria; no-answer gap = confirmed mechanism problem, see `eval/open-docs/v1.1/RERANK-ABLATION.md`)  
 Branch: `main`  
 Remote: `https://github.com/danl5/askqu.git`  
 Worktree: clean; always run `git log -5 --oneline` and `git status`.
@@ -216,11 +216,29 @@ Worktree: clean; always run `git log -5 --oneline` and `git status`.
   `cmd/kb` header. NOTE: hash/dev and non-BGE-M3 embedders keep legacy
   hybrid (name-gated); eval runner behavior changed — old hybrid reports
   now need `KB_LEXICAL_MIN_SCORE=0` to reproduce.
-- **Current objective:** all decisions landed. Next: (a) CI workflows per
-  the decided tiers (PR = feature gates, nightly = full 420 × v1/v1.1 —
-  needs PG + BGE-M3 in CI; CPU embedding speed is the open infra question);
-  (b) Phase 5 private suite = local-only (no repo work); (c) future
-  mechanism work: answerability gating for near-domain no-answer.
+- **Done this session (rerank ablation, NEGATIVE RESULT):** user approved
+  the rerank plan; implemented eval-side tooling (`kbeval -rerank-min-score`
+  abstention gate, per-result `RerankScore` + per-case
+  `returned_rerank_scores` in reports; `embed_server.py --reranker-model`
+  already existed; model was in HF cache). Pre-registered τ criteria
+  (dev+feature only, holdout untouched). **Result: rejected at every τ** —
+  (a) pure reorder REGRESSES dev slightly (hit 0.921 vs 0.931, MRR 0.742 vs
+  0.771); (b) no usable score separation (no-answer top p90=0.93 vs
+  answerable gold p10=0.02); (c) feature gate fails at ALL τ — exactly the
+  4 summary-bucket L0 cases score ≈0.0002 (content-based gates structurally
+  incompatible with L0-only recall); (d) 12/41 hard negatives score >0.5
+  (authored near-domain confusables defeat topical verification). Report:
+  `eval/open-docs/v1.1/RERANK-ABLATION.md`. Product rerank NOT justified;
+  tooling kept for future ablations. No-answer gap twice-confirmed as
+  mechanism problem; viable paths re-ranked (consumption-layer
+  verification > LLM judge on full text > channel-aware rerank).
+- **Current objective:** all decisions landed; rerank path closed. Next:
+  (a) CI workflows per the decided tiers (PR = feature gates, nightly =
+  full 420 × v1/v1.1 — needs PG + BGE-M3 in CI; CPU embedding speed is the
+  open infra question); (b) Phase 5 private suite = local-only (no repo
+  work); (c) no-answer mechanism work IF the user wants it — next candidate
+  is an LLM answerability judge on full section text with channel-aware
+  treatment, its own dev/holdout ablation.
 - **Verification this session:** Phase 1 (earlier): v1 build checks — repo-doc
   keys/fields byte-identical to frozen v0.1 (200/200, zero diffs); all 55 v0.1
   gold keys resolve in v1; `validate.py` 0 errors after every batch. Phase 2:

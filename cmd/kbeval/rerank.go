@@ -26,7 +26,11 @@ type rerankSearcher struct {
 	}
 	url    string
 	fetchK int
-	hc     *http.Client
+	// minScore is the abstention gate: reranked results scoring below it are
+	// dropped (empty result = the system declines to answer). A very negative
+	// value disables the gate (pure reorder).
+	minScore float64
+	hc       *http.Client
 }
 
 type rerankRequest struct {
@@ -44,7 +48,7 @@ func (r *rerankSearcher) Search(ctx context.Context, p domain.Principal, req ret
 		req.Limit = r.fetchK
 	}
 	res, err := r.inner.Search(ctx, p, req)
-	if err != nil || len(res.Results) <= 1 {
+	if err != nil || len(res.Results) == 0 {
 		return res, err
 	}
 	texts := make([]string, len(res.Results))
@@ -88,7 +92,12 @@ func (r *rerankSearcher) Search(ctx context.Context, p domain.Principal, req ret
 	sort.SliceStable(idx, func(a, b int) bool { return parsed.Scores[idx[a]] > parsed.Scores[idx[b]] })
 	ranked := make([]retrieval.Result, 0, len(idx))
 	for _, i := range idx {
-		ranked = append(ranked, res.Results[i])
+		if parsed.Scores[i] < r.minScore {
+			continue // abstention gate: below-threshold evidence is withheld
+		}
+		rr := res.Results[i]
+		rr.RerankScore = parsed.Scores[i]
+		ranked = append(ranked, rr)
 	}
 	if k > 0 && len(ranked) > k {
 		ranked = ranked[:k]

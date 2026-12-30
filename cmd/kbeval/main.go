@@ -33,6 +33,7 @@ func main() {
 		showMisses   = flag.Bool("show-misses", true, "print missed/no-answer-failed case ids")
 		rerankURL    = flag.String("rerank-url", "", "optional cross-encoder rerank endpoint (embed_server /rerank); reorders candidates, keeps ACL/gating")
 		rerankFetch  = flag.Int("rerank-fetch", 30, "candidate depth fetched before reranking (truncated back to -k)")
+		rerankMin    = flag.Float64("rerank-min-score", -1e9, "abstention gate: drop reranked results below this score (empty = decline to answer)")
 	)
 	flag.Parse()
 	if *queriesPath == "" || *userID == "" {
@@ -113,7 +114,7 @@ func main() {
 	}
 	var searcher eval.Searcher = svc
 	if *rerankURL != "" {
-		searcher = &rerankSearcher{inner: svc, url: *rerankURL, fetchK: *rerankFetch}
+		searcher = &rerankSearcher{inner: svc, url: *rerankURL, fetchK: *rerankFetch, minScore: *rerankMin}
 	}
 	report, err := eval.Run(ctx, searcher, resolve, cases, *k)
 	if err != nil {

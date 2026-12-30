@@ -232,4 +232,9 @@ Findings:
    still returns results). Implementation pending.
 5. Future mechanism work (outside v1): answerability gating for
    near-domain no-answer (the dominant remaining gap, 2/65 empty on the
-   frozen holdout).
+   frozen holdout). UPDATE 2026-12-30: cross-encoder rerank + abstention
+   gate attempted and **rejected** (fails pre-registered criteria at every
+   threshold; structural conflict with L0-only recall + near-domain
+   confusables defeat topical verification) — see
+   [`eval/open-docs/v1.1/RERANK-ABLATION.md`](../v1.1/RERANK-ABLATION.md).
+   Remaining paths: consumption-layer verification, LLM judge on full text.
