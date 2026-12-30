@@ -1,0 +1,10 @@
+{
+  "groups": ["eng"],
+  "users": [
+    {"id": "eng-eval", "groups": ["all-employees", "eng"]},
+    {"id": "sec-eval", "groups": ["all-employees", "security-secret"]},
+    {"id": "engsec-eval", "groups": ["all-employees", "eng", "security-secret"]},
+    {"id": "admin-eval", "groups": ["all-employees", "kb-admins"]},
+    {"id": "outsider-eval", "groups": []}
+  ]
+}

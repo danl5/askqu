@@ -1,6 +1,6 @@
 # HANDOFF — AskQu current state
 
-Last updated: 2026-12-30 (Phase 4 complete: operating point tuned on dev, holdout verified once, **v1 FROZEN**)  
+Last updated: 2026-12-30 (**v1.1 summary-rich variant complete**: operating point re-validated at full summary coverage)  
 Branch: `main`  
 Remote: `https://github.com/danl5/askqu.git`  
 Worktree: clean; always run `git log -5 --oneline` and `git status`.
@@ -14,11 +14,15 @@ Worktree: clean; always run `git log -5 --oneline` and `git status`.
 ## Current handoff snapshot
 
 - **Status:** Phases 0–4 done (2026-12-30); **v1 dataset + operating point
-  FROZEN**. Dataset: 420 cases (holdout 250 + dev 131 + feature 39),
-  `validate.py` 0 errors. Frozen operating point: **dense-only,
-  `KB_LEXICAL_MIN_SCORE≥999999`, `KB_DENSE_MIN_SCORE=0.50`** — holdout
-  Hit@10 0.924 / Recall 0.895 / MRR 0.707 / nDCG 0.739, gate leaks 0.
-  Report: [`eval/open-docs/v1/REPORT.md`](eval/open-docs/v1/REPORT.md).
+  FROZEN**; **v1.1 summary-rich variant done (2026-12-30)** — operating point
+  re-validated at full summary coverage. Dataset: 420 cases (holdout 250 +
+  dev 131 + feature 39), `validate.py` 0 errors. Frozen operating point:
+  **dense-only, `KB_LEXICAL_MIN_SCORE≥999999`, `KB_DENSE_MIN_SCORE=0.50`** —
+  v1 holdout Hit@10 0.924 / Recall 0.895 / MRR 0.707 / nDCG 0.739;
+  v1.1 (856/874 docs summarized) Hit 0.930 / Recall 0.908 / MRR 0.710,
+  gate leaks 0 both. Reports:
+  [`eval/open-docs/v1/REPORT.md`](eval/open-docs/v1/REPORT.md),
+  [`eval/open-docs/v1.1/REPORT.md`](eval/open-docs/v1.1/REPORT.md).
   Next: F1–F3 adjudication (needs user), private-suite location
   (Phase 5), CI tiers, and the product decision on the retrieval default.
 - **Phase 0 decisions (2026-12-30, by user):**
@@ -145,9 +149,14 @@ Worktree: clean; always run `git log -5 --oneline` and `git status`.
   `/embed` suffix — without it every query silently degrades to
   lexical-only (caught via the new `degraded` count; results otherwise
   look like a legit run). `document_summary_index.tsv` is a GENERATED
-  column — table copies need an explicit column list. zsh does not
-  word-split unquoted vars (`$RUN`/`$PSQL` idiom needs bash).
-  `kb_group_members.source` CHECK allows only 'manual'/'okta_import'.
+  column — table copies/restores need an explicit column list
+  (`is_generated='NEVER'`). zsh does not word-split unquoted vars
+  (`$RUN`/`$PSQL` idiom needs bash). `kb_group_members.source` CHECK
+  allows only 'manual'/'okta_import'. `psql -c "a; b"` prints only the
+  last statement's result. `nohup … &` inside a shell-tool command gets
+  reaped — launch long jobs as proper background shell calls instead.
+  `kbevalseed` flags: `-fixtures` (not `-fixture`), and the target DB
+  must already exist (`createdb` first).
 - **Done this session (Phase 4):** dev+feature-only sweep (8 floor
   configs, pre-registered criteria: max dev no-answer empty s.t. dev Hit
   −0.03 tolerance, feature gates green, confusables not worse).
@@ -164,11 +173,30 @@ Worktree: clean; always run `git log -5 --oneline` and `git status`.
   v1 FROZEN. NOTE: operating point = env config, not a code-default
   change; product default decision left for the user (REPORT.md next
   action 4).
-- **Current objective:** v1 public eval **complete and frozen**. Next:
+- **Done this session (v1.1 summary-rich variant):** user challenged the v1
+  freeze — only 5/874 v1 docs had summaries, so "dense-only wins" held only
+  for summary-poor corpora. Built `eval/open-docs/v1.1/`: LLM-generated L0
+  summaries (general-purpose assistant via Glean, production-prompt style,
+  frozen; 856/856 generated, 0 failures, mean 174 chars) merged into the 856
+  section docs; 18 feature docs byte-identical (verified); same 420 queries/
+  principals; `validate.py` 0 errors. Seeded `kb_v11_eval` (874 docs, 861
+  summaries, summary index 860 — 1 stale feature doc correctly dropped).
+  **2×2 ablation (hybrid/dense-only × summary on/off):** dense-only still
+  dominates at full coverage (hit 0.934 vs 0.854, paired CI excludes zero on
+  all 4 metrics) → v1 operating point generalizes to summary-rich corpora.
+  Summary channel's general-retrieval contribution is small (dense −0.013
+  [−0.037,+0.008]; hybrid ±0.000) but it is REQUIRED for L0-only feature
+  cases (4 channel misses, feature 1.000→0.938 without it). Cross-check:
+  v1.1 dense-only+summary-off == v1 dense-only exactly (holdout 0.924, dev
+  0.911). Report: [`eval/open-docs/v1.1/REPORT.md`](eval/open-docs/v1.1/REPORT.md).
+  Generation scripts (`.tmp/gen_summaries.py`, `.tmp/build_v11_fixture.py`)
+  are local-only, not committed; summaries are frozen in the fixture.
+- **Current objective:** v1/v1.1 public eval **complete and frozen**. Next:
   (a) F1–F3 adjudication of 6 flagged v0.1 cases (needs user);
   (b) private-suite location decision (Phase 5); (c) CI tiers — PR smoke
   = feature-split gates, nightly = full 420 at the frozen operating
-  point; (d) product decision on dense-only default for BGE-M3 deploys.
+  point; (d) product decision on dense-only default for BGE-M3 deploys
+  (now validated on both summary-poor and summary-rich corpora).
 - **Verification this session:** Phase 1 (earlier): v1 build checks — repo-doc
   keys/fields byte-identical to frozen v0.1 (200/200, zero diffs); all 55 v0.1
   gold keys resolve in v1; `validate.py` 0 errors after every batch. Phase 2:
@@ -268,6 +296,10 @@ unchanged and remain valid via git history.
   + 20 source, dev 19 source files, feature split separate) from
   `prepare_v1.py` over `sources/` (39 pinned public docs; see
   `sources/SOURCES.md`). **420 cases = holdout 250 + dev 131 + feature 39.**
+- **v1.1 summary-rich variant built 2026-12-30**: `eval/open-docs/v1.1/` —
+  v1 + frozen LLM-generated L0 summaries on all 856 section docs (same 420
+  queries); 2×2 channel ablation confirms the frozen operating point at full
+  summary coverage. See `v1.1/README.md` (provenance) and `v1.1/REPORT.md`.
 
 ## Eval tooling available
 
@@ -279,7 +311,7 @@ unchanged and remain valid via git history.
 
 ### Local eval environment used
 
-- Host Postgres data dir: `.tmp/pg`, port `55432`; disposable DBs `kb_qasper_eval`, `kb_internal_eval`, `kb_indexing_eval` (Go integration tests), `kb_v1_eval` (v1 seeded corpus) were used.
+- Host Postgres data dir: `.tmp/pg`, port `55432`; disposable DBs `kb_qasper_eval`, `kb_internal_eval`, `kb_indexing_eval` (Go integration tests), `kb_v1_eval` (v1 seeded corpus), `kb_v11_eval` (v1.1 seeded corpus, summary index restored after ablation) were used.
 - Host embedding server (typically stopped after runs):
 
 ```bash
