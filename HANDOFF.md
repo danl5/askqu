@@ -1,6 +1,6 @@
 # HANDOFF — AskQu current state
 
-Last updated: 2026-12-30 (**真实仓库 pilot 第二轮完成**: 70 例 query 集 + 三操作点测量 + 预注册判定；hybrid 为选定部署操作点；no_answer 阈值天花板在真实语料复证；relevance hint 消费层验证有效)  
+Last updated: 2026-12-30 (**pilot 第二轮收尾**: L0 摘要通道配对对照（70 例，无增益）+ direct-read agent 对照（31 例，hybrid 31/31 vs 29/31，exact 桶净胜）+ 摘要 job 孤儿条目阻断再入队缺陷)  
 Branch: `main`  
 Remote: `https://github.com/danl5/askqu.git`  
 Worktree: clean; always run `git log -5 --oneline` and `git status`.
@@ -49,9 +49,24 @@ Worktree: clean; always run `git log -5 --oneline` and `git status`.
   node_modules 默认排除建议、批量 embedding 饿死交互查询（31s/query）、
   bad_json 错误不指名字段、CPU/MPS embedder 数值差异→阈值跟随 embedder 后端；
   (f) Glean 三方对比（3 条定性）：Jira/Slack/Confluence 覆盖优秀，但团队
-  repo 笔记缺失时会自信错答 —— 互补分工成立，与 Glean fallback 设计一致。
-  Eval 侧环境：一次性 PG 55432 `kb_pilot_eval`（54/865/865 导入 0 errors）、
-  本地 MPS embed server 18095；compose 侧 CPU 全量同步 ~45min（见 (e) P1）。
+  repo 笔记缺失时会自信错答 —— 互补分工成立，与 Glean fallback 设计一致;
+  (g) **L0 摘要通道配对对照（70 例，同库先后跑）**：summary-rich vs
+  summary-free 各门禁指标无可见差异（Hit 1.000=1.000，MRR +0.004，
+  no_answer 0.40=0.40，leaks 0=0；仅 3/70 例排位变化）——chunk 级 hybrid
+  饱和的小语料上摘要索引无增益，其价值场景（大语料/跨文档主题）本轮未证；
+  (h) **direct-read agent 对照（31 例配对抽样）**：模拟仅 ls/Read/Grep 的
+  编程 agent（≤8 跳），29/31 (93.5%) vs AskQu OP2 31/31；平均 2.9 跳/查询，
+  repo 策展的 INDEX.md 是决定性加速器（结论不可外推到无索引仓库）；
+  **AskQu 净胜 2 例全在 exact 桶且均为 OOV 标识符查询**——标识符被多篇
+  文档提及时 grep 只给候选集，判断仍会错；exact 桶是 dense-only 与
+  direct-read 两种朴素方案共同失分、hybrid 净胜的位置；
+  (i) 产品缺陷新增（`.tmp/pilot/REPORT.md` §10）：取消的 summary job 遗留
+  queued/running 条目使对应文档永不能再入队（CreateSummaryJob 去重不查
+  父 job 状态，P3）；summary 客户端并发与 llama.cpp --parallel 不匹配致
+  prompt cache 抖动 ~2.5x 劣化（部署配置项）。
+  Eval 侧环境：一次性 PG 55432 `kb_pilot_eval`（54/865/865 导入 0 errors，
+  摘要 54/54）、本地 MPS embed server 18095；compose 侧 CPU 全量同步
+  ~45min（见 (e) P1）。
 - **Phase 0 decisions (2026-12-30, by user):**
   1. no_answer 口径 = 方案 A 空结果（`expected.no_answer_mode: "empty"`）；
   2. 改名 = 直接 `git mv`，旧路径留指向 README，v0.1 报告/fixture 内容不改；
