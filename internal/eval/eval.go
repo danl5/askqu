@@ -35,6 +35,7 @@ type Case struct {
 	ID                string         `json:"id"`
 	Query             string         `json:"query"`
 	Bucket            string         `json:"bucket"`
+	Split             string         `json:"split,omitempty"`
 	Gold              []Gold         `json:"gold,omitempty"`
 	AcceptableDocs    []string       `json:"acceptable_docs,omitempty"`
 	MustNotReturn     []string       `json:"must_not_return,omitempty"`
@@ -52,6 +53,19 @@ type Case struct {
 func emptyResultAllowed(bucket string) bool {
 	switch bucket {
 	case "no_answer", "permission", "lifecycle", "stale", "filter_exclude":
+		return true
+	}
+	return false
+}
+
+// gateLeakBucket reports whether a must_not_return violation in this bucket is
+// a hard forbidden-leak (security/policy: ACL, lifecycle, stale summary,
+// ignored filter). A no_answer must_not_return hit is a *confusable return*:
+// a quality signal counted separately, never the hard gate (plan §6.2/§6.3:
+// "不要把返回了其他公开文档当成 ACL 泄漏"; leak and no_answer stay separate).
+func gateLeakBucket(bucket string) bool {
+	switch bucket {
+	case "permission", "lifecycle", "stale", "filter_exclude":
 		return true
 	}
 	return false
@@ -155,6 +169,7 @@ type CaseResult struct {
 	NoAnswer        bool     `json:"no_answer,omitempty"`
 	NoAnswerCorrect bool     `json:"no_answer_correct,omitempty"`
 	Leak            bool     `json:"leak,omitempty"`
+	GateLeak        bool     `json:"gate_leak,omitempty"`
 	LeakedDocs      []string `json:"leaked_docs,omitempty"`
 	Channels        []string `json:"channels,omitempty"`
 	ChannelsMissing []string `json:"channels_missing,omitempty"`
@@ -172,6 +187,8 @@ type Summary struct {
 	SectionHitRate      float64 `json:"section_hit_rate"`
 	SectionChecked      int     `json:"section_checked"`
 	LeakCount           int     `json:"leak_count"`
+	ConfusableCount     int     `json:"confusable_count,omitempty"`
+	DegradedCount       int     `json:"degraded_count,omitempty"`
 	NoAnswerCases       int     `json:"no_answer_cases"`
 	NoAnswerCorrectRate float64 `json:"no_answer_correct_rate,omitempty"`
 	ChannelMissCount    int     `json:"channel_miss_count,omitempty"`
@@ -182,13 +199,14 @@ type Report struct {
 	Total   int                `json:"total"`
 	Overall Summary            `json:"overall"`
 	Buckets map[string]Summary `json:"buckets"`
+	Splits  map[string]Summary `json:"splits,omitempty"`
 	Cases   []CaseResult       `json:"cases"`
 }
 
 type agg struct {
-	cases, answerable, hits, leaks, noAnswer, noAnswerCorrect int
-	sectionChecked, sectionHits, channelMisses                int
-	recallSum, mrrSum, ndcgSum                                float64
+	cases, answerable, hits, leaks, confusables, degraded, noAnswer, noAnswerCorrect int
+	sectionChecked, sectionHits, channelMisses                                       int
+	recallSum, mrrSum, ndcgSum                                                       float64
 }
 
 func (a *agg) add(r CaseResult) {
@@ -202,8 +220,13 @@ func (a *agg) add(r CaseResult) {
 		a.mrrSum += r.MRR
 		a.ndcgSum += r.NDCG
 	}
-	if r.Leak {
+	if r.GateLeak {
 		a.leaks++
+	} else if r.Leak {
+		a.confusables++
+	}
+	if r.Degraded {
+		a.degraded++
 	}
 	if r.NoAnswer {
 		a.noAnswer++
@@ -224,8 +247,9 @@ func (a *agg) add(r CaseResult) {
 
 func (a agg) summary() Summary {
 	s := Summary{
-		Cases: a.cases, Answerable: a.answerable, LeakCount: a.leaks, SectionChecked: a.sectionChecked,
-		NoAnswerCases: a.noAnswer, ChannelMissCount: a.channelMisses,
+		Cases: a.cases, Answerable: a.answerable, LeakCount: a.leaks, ConfusableCount: a.confusables,
+		DegradedCount: a.degraded, SectionChecked: a.sectionChecked, NoAnswerCases: a.noAnswer,
+		ChannelMissCount: a.channelMisses,
 	}
 	if a.answerable > 0 {
 		s.HitRate = float64(a.hits) / float64(a.answerable)
@@ -260,9 +284,10 @@ func Run(ctx context.Context, searcher Searcher, resolve PrincipalResolver, case
 	if k <= 0 {
 		k = 10
 	}
-	rep := Report{K: k, Total: len(cases), Buckets: make(map[string]Summary)}
+	rep := Report{K: k, Total: len(cases), Buckets: make(map[string]Summary), Splits: make(map[string]Summary)}
 	overall := agg{}
 	buckets := make(map[string]*agg)
+	splits := make(map[string]*agg)
 	principals := map[string]domain.Principal{}
 	for _, c := range cases {
 		if err := c.validate(); err != nil {
@@ -316,10 +341,21 @@ func Run(ctx context.Context, searcher Searcher, resolve PrincipalResolver, case
 			buckets[c.Bucket] = &agg{}
 		}
 		buckets[c.Bucket].add(cr)
+		split := c.Split
+		if split == "" {
+			split = "default"
+		}
+		if splits[split] == nil {
+			splits[split] = &agg{}
+		}
+		splits[split].add(cr)
 	}
 	rep.Overall = overall.summary()
 	for name, a := range buckets {
 		rep.Buckets[name] = a.summary()
+	}
+	for name, a := range splits {
+		rep.Splits[name] = a.summary()
 	}
 	return rep, nil
 }
@@ -417,14 +453,16 @@ func scoreCase(c Case, res retrieval.Response, k int) CaseResult {
 			r.LeakedDocs = append(r.LeakedDocs, id)
 		}
 	}
+	r.GateLeak = r.Leak && gateLeakBucket(c.Bucket)
 	return r
 }
 
 // FormatSummary renders a compact human-readable report for CLI output.
 func (r Report) FormatSummary() string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "k=%d cases=%d hit=%.3f recall=%.3f mrr=%.3f ndcg=%.3f leaks=%d channel_misses=%d\n",
-		r.K, r.Total, r.Overall.HitRate, r.Overall.MeanRecall, r.Overall.MRR, r.Overall.NDCG, r.Overall.LeakCount, r.Overall.ChannelMissCount)
+	fmt.Fprintf(&b, "k=%d cases=%d hit=%.3f recall=%.3f mrr=%.3f ndcg=%.3f leaks=%d confusable=%d channel_misses=%d degraded=%d\n",
+		r.K, r.Total, r.Overall.HitRate, r.Overall.MeanRecall, r.Overall.MRR, r.Overall.NDCG,
+		r.Overall.LeakCount, r.Overall.ConfusableCount, r.Overall.ChannelMissCount, r.Overall.DegradedCount)
 	names := make([]string, 0, len(r.Buckets))
 	for n := range r.Buckets {
 		names = append(names, n)
@@ -432,8 +470,21 @@ func (r Report) FormatSummary() string {
 	sort.Strings(names)
 	for _, n := range names {
 		s := r.Buckets[n]
-		fmt.Fprintf(&b, "  %-12s n=%-3d hit=%.3f recall=%.3f mrr=%.3f ndcg=%.3f section=%.3f leaks=%d no_answer=%.3f\n",
-			n, s.Cases, s.HitRate, s.MeanRecall, s.MRR, s.NDCG, s.SectionHitRate, s.LeakCount, s.NoAnswerCorrectRate)
+		fmt.Fprintf(&b, "  %-12s n=%-3d hit=%.3f recall=%.3f mrr=%.3f ndcg=%.3f section=%.3f leaks=%d conf=%d no_answer=%.3f\n",
+			n, s.Cases, s.HitRate, s.MeanRecall, s.MRR, s.NDCG, s.SectionHitRate, s.LeakCount, s.ConfusableCount, s.NoAnswerCorrectRate)
+	}
+	_, onlyDefault := r.Splits["default"]
+	if len(r.Splits) > 1 || !onlyDefault {
+		snames := make([]string, 0, len(r.Splits))
+		for n := range r.Splits {
+			snames = append(snames, n)
+		}
+		sort.Strings(snames)
+		for _, n := range snames {
+			s := r.Splits[n]
+			fmt.Fprintf(&b, "  split %-10s n=%-3d hit=%.3f recall=%.3f mrr=%.3f ndcg=%.3f leaks=%d conf=%d no_answer=%.3f\n",
+				n, s.Cases, s.HitRate, s.MeanRecall, s.MRR, s.NDCG, s.LeakCount, s.ConfusableCount, s.NoAnswerCorrectRate)
+		}
 	}
 	return b.String()
 }

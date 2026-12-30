@@ -27,10 +27,10 @@ func resp(ids ...string) retrieval.Response {
 
 func TestRunMetrics(t *testing.T) {
 	cases := []Case{
-		{ID: "q1", Query: "first", Bucket: "exact", Gold: []Gold{{DocID: "d1", Anchor: "a"}}},
-		{ID: "q2", Query: "second", Bucket: "fuzzy", Gold: []Gold{{DocID: "d2"}}},
-		{ID: "q3", Query: "leak", Bucket: "permission", Gold: []Gold{{DocID: "d3"}}, MustNotReturn: []string{"secret"}},
-		{ID: "q4", Query: "none", Bucket: "no_answer"},
+		{ID: "q1", Query: "first", Bucket: "exact", Split: "holdout", Gold: []Gold{{DocID: "d1", Anchor: "a"}}},
+		{ID: "q2", Query: "second", Bucket: "fuzzy", Split: "holdout", Gold: []Gold{{DocID: "d2"}}},
+		{ID: "q3", Query: "leak", Bucket: "permission", Split: "dev", Gold: []Gold{{DocID: "d3"}}, MustNotReturn: []string{"secret"}},
+		{ID: "q4", Query: "none", Bucket: "no_answer", Split: "dev", MustNotReturn: []string{"something"}},
 	}
 	s := fakeSearcher{
 		"first":  resp("d1", "x"),
@@ -52,20 +52,29 @@ func TestRunMetrics(t *testing.T) {
 	if byID["q2"].MRR != 0.5 || byID["q2"].Recall != 1 {
 		t.Fatalf("q2 metrics wrong: %+v", byID["q2"])
 	}
-	if !byID["q3"].Leak || len(byID["q3"].LeakedDocs) != 1 {
-		t.Fatalf("q3 leak not detected: %+v", byID["q3"])
+	if !byID["q3"].Leak || !byID["q3"].GateLeak || len(byID["q3"].LeakedDocs) != 1 {
+		t.Fatalf("q3 gate leak not detected: %+v", byID["q3"])
 	}
 	if !byID["q4"].NoAnswer || byID["q4"].NoAnswerCorrect {
 		t.Fatalf("q4 no-answer should be false-positive: %+v", byID["q4"])
 	}
-	if rep.Overall.LeakCount != 1 {
-		t.Fatalf("overall leak count = %d", rep.Overall.LeakCount)
+	// A no_answer must_not_return hit is a confusable return (soft quality
+	// signal), not a hard forbidden leak (plan §6.2/§6.3 metric split).
+	if !byID["q4"].Leak || byID["q4"].GateLeak {
+		t.Fatalf("q4 confusable return must not be a gate leak: %+v", byID["q4"])
+	}
+	if rep.Overall.LeakCount != 1 || rep.Overall.ConfusableCount != 1 {
+		t.Fatalf("leak/confusable split wrong: %+v", rep.Overall)
 	}
 	if rep.Overall.Answerable != 3 || rep.Overall.HitRate < 0.66 || rep.Overall.HitRate > 0.67 {
 		t.Fatalf("no-answer must not dilute hit rate: %+v", rep.Overall)
 	}
 	if rep.Buckets["exact"].HitRate != 1 || rep.Buckets["fuzzy"].NDCG <= 0 {
 		t.Fatalf("bucket metrics wrong: %+v", rep.Buckets)
+	}
+	if rep.Splits["holdout"].Cases != 2 || rep.Splits["dev"].Cases != 2 ||
+		rep.Splits["dev"].LeakCount != 1 || rep.Splits["dev"].ConfusableCount != 1 {
+		t.Fatalf("split aggregates wrong: %+v", rep.Splits)
 	}
 }
 
