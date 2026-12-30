@@ -1,6 +1,6 @@
 # HANDOFF — AskQu current state
 
-Last updated: 2026-12-30 (Phase 0 locked + rename done)  
+Last updated: 2026-12-30 (Phase 0 + rename + v0.1 second-annotator review done)  
 Branch: `main`  
 Remote: `https://github.com/danl5/askqu.git`  
 Worktree: clean; always run `git log -5 --oneline` and `git status`.
@@ -13,13 +13,32 @@ Worktree: clean; always run `git log -5 --oneline` and `git status`.
 
 ## Current handoff snapshot
 
-- **Status:** handoff protocol documented in `AGENTS.md` and this file; no
-  implementation work on public evaluation v1 has started yet.
-- **Current objective:** continue the public test-suite v1 plan in
-  [docs/eval-dataset-v1-plan.md](docs/eval-dataset-v1-plan.md), beginning with
-  Phase 0 decisions and reclassifying/renaming the public-doc scenario set.
-- **Verification for this handoff change:** Markdown link/fence check and
-  `git diff --check` only (docs-only change).
+- **Status:** Phase 0 decisions locked (in `docs/eval-dataset-v1-plan.md` §10);
+  `eval/internal/` → `eval/open-docs/` rename done; second-annotator review of
+  the 81 v0.1 queries done. Phase 1 corpus expansion is next.
+- **Phase 0 decisions (2026-12-30, by user):**
+  1. no_answer 口径 = 方案 A 空结果（`expected.no_answer_mode: "empty"`）；
+  2. 改名 = 直接 `git mv`，旧路径留指向 README，v0.1 报告/fixture 内容不改；
+  3. 公开语料扩源 = 混合方向（K8s CC BY 4.0 + Prometheus/Helm Apache-2.0 + PostgreSQL docs），按领域分层，逐个记录 LICENSE/NOTICE + 固定 commit；
+  4. 私有套件位置 = 暂缓，Phase 5 前再定。
+- **Done this session:** (a) Phase 0 recorded + rename executed with reference
+  sweep; (b) second-annotator review of all 81 v0.1 queries (full pass, not
+  sampled): deterministic checks (`eval/open-docs/review.py`) + per-case
+  judgment against the frozen fixture. Result: 81/81 valid, 75 pass, 6 flagged
+  for adjudication (F1 exact-009 anchor, F2 multi-bucket semantics ×3, F3 weak
+  filter queries ×2) + 4 systemic v1 recommendations. Report:
+  [`eval/open-docs/REVIEW-v0.1.md`](eval/open-docs/REVIEW-v0.1.md).
+  Frozen v0.1 files untouched.
+- **Current objective:** Phase 1 — corpus expansion (mixed direction: K8s +
+  Prometheus/Helm + PostgreSQL, each with LICENSE/NOTICE + pinned commit),
+  then document/time-disjoint dev/holdout splits toward 200 answerable +
+  80 negative. Adjudication of REVIEW-v0.1 F1–F3 is with the user/first
+  annotator and lands in the v1 dataset, not in frozen v0.1.
+- **Verification this session:** `python3 eval/open-docs/review.py` (10
+  findings, each adjudicated in the report); uniqueness claims verified by
+  fixture grep (permission/lifecycle answer evidence is unique to the
+  restricted/deprecated docs); reference sweep + path-existence check for the
+  rename. Docs-only changes; no code touched, no tests run.
 
 ## What AskQu is
 
