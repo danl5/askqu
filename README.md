@@ -107,7 +107,7 @@ bash tools/smoke_models.sh    # 验证 BGE-M3 /embed 与 Qwen /v1/chat/completio
 | 检索测试集构建与执行计划 | [docs/eval-plan.md](docs/eval-plan.md) |
 | 公开测试集 / 私有验证集方法论与 v1 计划 | [docs/eval-dataset-v1-plan.md](docs/eval-dataset-v1-plan.md) |
 | Qasper 公共证据检索锚点 | [eval/qasper-public/REPORT.md](eval/qasper-public/REPORT.md) |
-| 内部盲测 holdout v0.1 | [eval/internal/REPORT.md](eval/internal/REPORT.md) |
+| 公开文档 holdout v0.1 | [eval/open-docs/REPORT.md](eval/open-docs/REPORT.md) |
 | Agent 交接上下文 | [HANDOFF.md](HANDOFF.md)（入口：[AGENTS.md](AGENTS.md)） |
 | 负载测试 | [loadtest/README.md](loadtest/README.md) |
 

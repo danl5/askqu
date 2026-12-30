@@ -1,11 +1,9 @@
 # HANDOFF — AskQu current state
 
-Last updated: 2026-12-30  
+Last updated: 2026-12-30 (Phase 0 locked + rename done)  
 Branch: `main`  
 Remote: `https://github.com/danl5/askqu.git`  
-Latest pushed eval baseline commit: `44adcf8`
-Latest pushed docs commit: `f722770`
-Worktree: clean after the handoff-protocol commit on top of `f722770`; always run `git log -5 --oneline` and `git status`.
+Worktree: clean; always run `git log -5 --oneline` and `git status`.
 
 > **Mandatory handoff rule:** every agent must refresh this file at the end of
 > every work item (including docs-only work and blocked attempts), then commit
@@ -57,13 +55,13 @@ The revised methodology and staged plan are in
 [`docs/eval-plan.md`](docs/eval-plan.md) records the already-executed v0.1 work;
 do not confuse it with the new public/private v1 plan.
 
-### Important classification correction
+### Classification correction — done
 
-`eval/internal/` is currently named "internal", but its corpus is derived from
-AskQu’s own **public** repository Markdown docs (Apache-2.0) and contains no
-internal team material. In the v1 plan it should be reclassified as the public
-open-docs scenario set and renamed (likely `eval/open-docs/`). Keep existing
-reports/links working during the transition; do not silently delete them.
+`eval/internal/` was renamed to `eval/open-docs/` on 2026-12-30 (direct
+`git mv`, redirect README at the old path). Its corpus is derived from AskQu’s
+own **public** repository Markdown docs (Apache-2.0) and contains no internal
+team material. Historical reports/fixtures moved with it; their contents are
+unchanged and remain valid via git history.
 
 ## Evaluation assets currently in the repo
 
@@ -84,7 +82,7 @@ reports/links working during the transition; do not silently delete them.
 - Commands and results: [`eval/qasper-public/README.md`](eval/qasper-public/README.md) / [`REPORT.md`](eval/qasper-public/REPORT.md).
 - Hybrid baseline: Hit@10 0.809, Recall@10 0.742, MRR 0.363, nDCG@10 0.438; lexical-only Recall 0.472; dense-only Recall 0.851.
 
-### 3. Public-doc scenario set (currently `eval/internal/`)
+### 3. Public-doc scenario set — `eval/open-docs/` (renamed from `eval/internal/`)
 
 - 13 AskQu public docs → 200 section docs, 81 queries:
   - answerable 66: exact 15, fuzzy 16, mixed 10, multi 10, ambiguous 5, filter 10
@@ -97,7 +95,7 @@ reports/links working during the transition; do not silently delete them.
 - ACL mutation (alice joined `security-secret`) produced 3 leaks and gate exit 1; lifecycle mutation (deprecated activated) produced 2 leaks and gate exit 1.
 - v0.1 is single-annotator and was reviewed during construction; treat as frozen regression, not an untouched final acceptance set.
 - **Snapshot freshness**: the committed fixture is a frozen snapshot based on the 13 source docs as of commit `44adcf8`. Later doc edits (including this handoff/methodology update) may make `prepare.py` output differ; that does not make the committed v0.1 fixture invalid. Only regenerate in a new dataset version, then re-seed and re-run reports.
-- Results: [`eval/internal/REPORT.md`](eval/internal/REPORT.md).
+- Results: [`eval/open-docs/REPORT.md`](eval/open-docs/REPORT.md).
 
 ## Eval tooling available
 
@@ -124,29 +122,27 @@ python3 tools/embed_server.py --port 18095 --device mps --max-batch 64
 
 ## Open questions / decisions needed before implementation
 
-1. **no_answer product behavior**: should the system return empty results, or
-   could it return low-relevance results with an explicit "evidence
-   insufficient" signal? The v1 plan makes this an explicit `expected.no_answer_mode`.
-2. **Public corpus expansion**: choose permissively licensed public technical
-   docs beyond AskQu’s own docs; record LICENSE/NOTICE and pinned source version.
-3. **Rename strategy**: rename `eval/internal` → `eval/open-docs` directly vs
-   retain compatibility links/reports for a transition.
-4. **Private suite location**: outside repo (internal storage/internal repo);
-   never commit raw internal documents/query logs.
+Phase 0 items 1–4 are **decided** (see snapshot above). Remaining open:
+
+1. **Private suite location**: deferred to before Phase 5 (candidate: separate
+   private repo, same schema/runner); never commit raw internal documents/query logs.
+2. **Second annotator**: who reviews the 81 v0.1 queries (human vs agent pass +
+   human adjudication of flagged cases).
 
 ## Next steps (recommended order)
 
-1. Read `docs/eval-dataset-v1-plan.md`; lock Phase 0 decisions (schema, feature
-   slices, no_answer semantics, public/private boundary).
-2. Reclassify/rename the current public-doc set; run a second annotator review
-   of the 81 v0.1 queries; do not silently edit frozen v0.1 reports.
-3. Create `public-dev` and document/time-disjoint `public-holdout` splits; target
+1. ~~Lock Phase 0 decisions~~ / ~~rename `eval/internal` → `eval/open-docs`~~ (done 2026-12-30).
+2. Run a second annotator review of the 81 v0.1 queries in `eval/open-docs/`;
+   do not silently edit frozen v0.1 reports — record review findings separately.
+3. Expand public corpus per the mixed direction (K8s + Prometheus/Helm +
+   PostgreSQL); record LICENSE/NOTICE + pinned commit per source.
+4. Create `public-dev` and document/time-disjoint `public-holdout` splits; target
    public holdout 200 answerable + 80 negative, with slice minimums.
-4. Build public feature fixtures: ACL matrix, lifecycle (draft/deprecated/
+5. Build public feature fixtures: ACL matrix, lifecycle (draft/deprecated/
    superseded/source_deleted), L0 summary/stale, filters, no_answer, multi-doc.
-5. Extend eval runner/seeder: doc-level evidence anchors, per-case principal,
+6. Extend eval runner/seeder: doc-level evidence anchors, per-case principal,
    summary_source/stale, multi-group source ACL; separate leak vs no_answer metrics.
-6. Re-run baseline + lexical/dense/summary/ACL/lifecycle mutation; update public
+7. Re-run baseline + lexical/dense/summary/ACL/lifecycle mutation; update public
    reports; freeze v1. Keep real pilot validation in a private suite.
 
 ## Working conventions for the next agent

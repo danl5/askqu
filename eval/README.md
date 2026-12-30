@@ -10,13 +10,13 @@
 
 构建计划见 [docs/eval-plan.md](../docs/eval-plan.md)。当前已落地的三层：
 
-> 2026-12-30 方案调整：项目是开源项目，公开测试集不能使用内部团队资料。当前 `eval/internal/` 实际基于 AskQu 公开仓库文档（Apache-2.0），v1 将重分类为公开 `eval/open-docs/`；真实 pilot 数据只进私有 suite，不入库。详见 [公开/私有评测方法论与 v1 计划](../docs/eval-dataset-v1-plan.md)。
+> 2026-12-30 方案调整：项目是开源项目，公开测试集不能使用内部团队资料。原 `eval/internal/` 基于 AskQu 公开仓库文档（Apache-2.0），已在 v1 Phase 0 直接改名为公开 `eval/open-docs/`（旧路径留有指向 README）；真实 pilot 数据只进私有 suite，不入库。详见 [公开/私有评测方法论与 v1 计划](../docs/eval-dataset-v1-plan.md)。
 
 | 层 | 数据/入口 | 定位 |
 |---|---|---|
 | L1 快速回归 | [queries.1.0.jsonl](queries.1.0.jsonl) / [fixtures/corpus.1.0.json](fixtures/corpus.1.0.json) | 16 docs / 51 cases；PR 级 smoke，不能当外部效果证明 |
 | L2 公共锚点 | [qasper-public/README.md](qasper-public/README.md) / [REPORT.md](qasper-public/REPORT.md) | QASPER validation，4,352 section docs / 895 answerable；已知论文上下文下的证据检索 |
-| L3 内部 holdout | [internal/README.md](internal/README.md) / [REPORT.md](internal/REPORT.md) | AskQu 文档冻结语料，200 section docs / 81 cases（66 answerable + 15 negative）；主验收 v0.1 |
+| L3 公开文档 holdout | [open-docs/README.md](open-docs/README.md) / [REPORT.md](open-docs/REPORT.md) | AskQu 公开文档冻结语料，200 section docs / 81 cases（66 answerable + 15 negative）；主验收 v0.1 |
 
 置信区间和配对比较：
 
@@ -24,8 +24,8 @@
 python3 eval/tools/report_stats.py \
   --queries eval/queries.1.0.jsonl --report eval/baseline-report.json
 python3 eval/tools/report_stats.py \
-  --queries eval/internal/queries.jsonl --report eval/internal/report.json \
-  --compare eval/internal/ablation-lexical-only.json
+  --queries eval/open-docs/queries.jsonl --report eval/open-docs/report.json \
+  --compare eval/open-docs/ablation-lexical-only.json
 ```
 
 ## 字段

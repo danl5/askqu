@@ -92,7 +92,7 @@ python3 eval/tools/report_stats.py \
   - `docs/eval-research.md`（20 sections）→ `restricted`，`security-secret` 组，用于 ACL 用例；
   - `loadtest/README.md`（2 sections）→ `deprecated`，用于生命周期用例；
   - 其余按 file/section 分配 `doc_type`、`domain`、`tag`，用于 filter 用例。
-- 冻结文件：`eval/internal/fixture.json`、`eval/internal/sections.jsonl`、`eval/internal/queries.jsonl`。文档变更不应自动改变已发布的 holdout；新版本走新的版本号。
+- 冻结文件：`eval/open-docs/fixture.json`、`eval/open-docs/sections.jsonl`、`eval/open-docs/queries.jsonl`（2026-12-30 由 `eval/internal/` 改名而来）。文档变更不应自动改变已发布的 holdout；新版本走新的版本号。
 
 ### 3.2 标注与覆盖（v0.1）
 
@@ -118,7 +118,7 @@ python3 eval/tools/report_stats.py \
 ### 3.3 输出与运行
 
 ```text
-eval/internal/
+eval/open-docs/
   prepare.py                  # 冻结语料生成器（只在新版本时运行）
   sections.jsonl
   fixture.json
@@ -128,7 +128,7 @@ eval/internal/
   REPORT.md
 ```
 
-运行方式与 Qasper 相同，数据库用 `kb_internal_eval`，seed 使用 `eval/internal/fixture.json`、`eval/internal/manifest.json`，run 使用 `eval/internal/queries.jsonl`。
+运行方式与 Qasper 相同，数据库用 `kb_open_docs_eval`（旧名 `kb_internal_eval` 亦可），seed 使用 `eval/open-docs/fixture.json`、`eval/open-docs/manifest.json`，run 使用 `eval/open-docs/queries.jsonl`。
 
 ## 4. 指标与统计
 
@@ -179,7 +179,7 @@ eval/internal/
 - [x] 内部 holdout v0.1：81 条查询（66 answerable + 15 negative）；
 - [x] 分析脚本：Wilson CI + cluster bootstrap + paired 比较；
 - [x] Qasper baseline 运行与报告（[REPORT.md](../eval/qasper-public/REPORT.md)）；
-- [x] internal holdout baseline 运行与报告（[REPORT.md](../eval/internal/REPORT.md)）；
+- [x] open-docs holdout baseline 运行与报告（[REPORT.md](../eval/open-docs/REPORT.md)）；
 - [x] lexical/dense/no-answer/ACL 变异测试与报告；
 - [x] README / eval 导航更新、提交推送。
 

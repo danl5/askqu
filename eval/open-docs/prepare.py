@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Build the frozen AskQu repository-docs holdout corpus.
 
-This is an internal-like, section-level holdout. The source files are real
+This is a public, section-level holdout built from the project's own
+Apache-2.0 documentation (renamed from eval/internal to eval/open-docs in the
+v1 public/private reclassification). The source files are real
 project documentation, split at Markdown headings with the same heading rules
 used by AskQu's chunker. It is intentionally frozen once published: editing
 live docs must not silently change the holdout. Re-run this script only when

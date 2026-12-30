@@ -1,8 +1,8 @@
 # 公开测试集与私有验证集：AskQu v1 评测方法与计划
 
 日期：2026-12-30  
-状态：已确定方法论，待按阶段实施  
-相关文档：[评测调研](eval-research.md)、[v0.1 执行计划](eval-plan.md)、[Qasper 公共锚点](../eval/qasper-public/README.md)、[open-docs 场景集](../eval/internal/README.md)
+状态：Phase 0 决策已锁定（2026-12-30，见 §10 Phase 0）；Phase 1 进行中  
+相关文档：[评测调研](eval-research.md)、[v0.1 执行计划](eval-plan.md)、[Qasper 公共锚点](../eval/qasper-public/README.md)、[open-docs 场景集](../eval/open-docs/README.md)
 
 ## 0. 结论
 
@@ -18,7 +18,7 @@ AskQu 是开源项目，公开测试集必须满足两个条件：
 | **Public suite** | 公开许可技术文档、公开检索基准、项目自写 feature fixture | 是，进入 GitHub | 外部用户复现、CI、开源项目自证、feature 回归 |
 | **Private suite** | 真实 pilot 文档、真实查询日志、真实源 ACL/摘要 | 否，永不提交 | 内部团队确认真实业务效果 |
 
-现有 `eval/internal/` 实际由 AskQu 公开仓库文档（Apache-2.0）生成，不含内部团队资料；它在 v1 中应重分类为公开场景集，建议改名为 `eval/open-docs/`。真实内部资料另建私有路径/私有仓库，使用同一 schema 与 runner，但绝不提交到公开仓库。
+原 `eval/internal/` 实际由 AskQu 公开仓库文档（Apache-2.0）生成，不含内部团队资料；Phase 0 已决策并执行直接改名为公开 `eval/open-docs/`（`git mv` + 旧路径留指向 README）。真实内部资料另建私有路径/私有仓库，使用同一 schema 与 runner，但绝不提交到公开仓库。
 
 ## 1. 公开测试集原则
 
@@ -35,7 +35,7 @@ AskQu 是开源项目，公开测试集必须满足两个条件：
 ```text
 eval/
   queries.1.0.jsonl / fixtures/corpus.1.0.json   # public smoke (51 cases)
-  open-docs/                                      # v1 目标：当前 eval/internal 重分类 + 扩充
+  open-docs/                                      # 已改名落地；v1 目标：二次复核 + 扩充
   feature-slices/                                 # v1 目标：ACL/lifecycle/summary/filter/no-answer 公开 fixture
   qasper-public/                                  # 已存在：外部证据检索锚点
   tools/                                          # 指标与统计工具
@@ -47,7 +47,7 @@ eval/
 |---|---|---|
 | 51-case synthetic | 16 docs / 45 chunks / 51 cases，PR smoke | 保留为 L1；不承担效果验收 |
 | Qasper public anchor | 281 papers → 4,352 sections / 895 门禁题 | 保留为外部证据检索锚点；已知论文上下文，不是跨文档选源 |
-| 当前 `eval/internal` | AskQu 公开仓库 13 docs → 200 sections / 81 cases | 重分类为公开场景集；全部二次复核；扩充后改名为 `eval/open-docs` |
+| 当前 `eval/open-docs`（原 `eval/internal`，已改名） | AskQu 公开仓库 13 docs → 200 sections / 81 cases | 全部二次复核；按混合方向扩源（云原生 + 数据库）后建 dev/holdout 切分 |
 | 真实 pilot 资料 | 内部团队文档与查询日志 | 只进私有 suite；不进公开仓库 |
 
 ### 2.2 Feature 切片
@@ -219,7 +219,7 @@ Query 分层维度：来源类型、领域、语言、长度、精确 vs 改述�
 
 ### Phase 1：整理公开 open-docs 集
 
-- 将 `eval/internal/` 重分类/改名为公开 `eval/open-docs/`（保留历史版本/报告引用）；
+- ~~将 `eval/internal/` 重分类/改名为公开 `eval/open-docs/`~~（已完成 2026-12-30，保留历史版本/报告引用）；
 - 对现有 81 题做第二标注人复核，修正无效题；
 - 用公开许可技术文档扩充 corpus（记录 LICENSE/NOTICE、来源 commit、大小）；
 - 建 public dev 与 holdout 的文档/时间切分；
