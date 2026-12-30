@@ -1,6 +1,6 @@
 # HANDOFF — AskQu current state
 
-Last updated: 2026-12-30 (**完全体审计 + 缺口关闭**: MCP kb_search filters 补齐契约、UI relevance badge、MCP instructions 同步；功能上 ready for real repo)  
+Last updated: 2026-12-30 (**真实仓库 pilot 第二轮完成**: 70 例 query 集 + 三操作点测量 + 预注册判定；hybrid 为选定部署操作点；no_answer 阈值天花板在真实语料复证；relevance hint 消费层验证有效)  
 Branch: `main`  
 Remote: `https://github.com/danl5/askqu.git`  
 Worktree: clean; always run `git log -5 --oneline` and `git status`.
@@ -23,8 +23,35 @@ Worktree: clean; always run `git log -5 --oneline` and `git status`.
   gate leaks 0 both. Reports:
   [`eval/open-docs/v1/REPORT.md`](eval/open-docs/v1/REPORT.md),
   [`eval/open-docs/v1.1/REPORT.md`](eval/open-docs/v1.1/REPORT.md).
-  Next: F1–F3 adjudication (needs user), private-suite location
-  (Phase 5), CI tiers, and the product decision on the retrieval default.
+  Next: F1–F3 adjudication (needs user), CI tiers, and the product decision
+  on the retrieval default (pilot round 2 evidence below feeds it).
+- **Done this session (真实私有 pilot 第二轮, 2026-12-30):** same private
+  notes repo as the 12-29 round (post-split state: dir renames, env/ticket
+  prefix renames; 54 knowledge docs after excluding a committed
+  `node_modules/` with 334 junk READMEs — real-repo data-quality find).
+  All artifacts LOCAL ONLY in `.tmp/pilot/` (TEST-PLAN, gen_queries.py with
+  self-checks, queries.v2 70 cases dev/holdout 3:2, run JSONs, REPORT.md) —
+  private pilot data, never commit. Key results (sanitized methodology
+  findings, fine to cite publicly):
+  (a) compose 全栈拉起成功（postgres+embedding CPU+summary-model+kb）；
+  (b) **dense-only 代码默认在标识符密集真实语料复现失败**（dev Hit 0.879：
+  OOV 集群/机器 id 全低于 dense floor 零通道返回空）；**hybrid
+  （`KB_LEXICAL_MIN_SCORE=0`）dev Hit 1.000 / MRR 0.853，holdout Hit 1.000 /
+  MRR 0.931，硬门禁 leaks=0** → 选定操作点 = 部署级 env 开 hybrid，代码默认不变；
+  (c) **no_answer 阈值天花板真实语料复证**：dev 零误伤硬约束下网格搜索最优
+  = 默认 floor 已达的 4/10，每多杀 1 例近域难负例至少误伤 1 例 answerable
+  （dense top 分 0.55–0.70 与 answerable 低分区完全重叠）→ 机制问题非阈值问题，
+  调参 OP3 拒绝；
+  (d) **relevance hint 消费层有效**：12 例 confusable returns 无一标 high
+  （high 对真实命中精度极高，low/none 覆盖 9/12 可供调用方拒答）；
+  (e) 产品改进输入（详见 `.tmp/pilot/REPORT.md` §6，脱敏后可提 issue）：
+  admin sync 绑定请求生命周期（客户端断开=同步中断，P1）、真实仓库
+  node_modules 默认排除建议、批量 embedding 饿死交互查询（31s/query）、
+  bad_json 错误不指名字段、CPU/MPS embedder 数值差异→阈值跟随 embedder 后端；
+  (f) Glean 三方对比（3 条定性）：Jira/Slack/Confluence 覆盖优秀，但团队
+  repo 笔记缺失时会自信错答 —— 互补分工成立，与 Glean fallback 设计一致。
+  Eval 侧环境：一次性 PG 55432 `kb_pilot_eval`（54/865/865 导入 0 errors）、
+  本地 MPS embed server 18095；compose 侧 CPU 全量同步 ~45min（见 (e) P1）。
 - **Phase 0 decisions (2026-12-30, by user):**
   1. no_answer 口径 = 方案 A 空结果（`expected.no_answer_mode: "empty"`）；
   2. 改名 = 直接 `git mv`，旧路径留指向 README，v0.1 报告/fixture 内容不改；
