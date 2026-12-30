@@ -66,7 +66,7 @@ bash tools/smoke_models.sh    # 验证 BGE-M3 /embed 与 Qwen /v1/chat/completio
 | 搜索 / 文档 / 编辑 | 首页与文档页；`POST /api/search`；过滤支持 `doc_type`、`domain`、`audience`、`applies_to`、`tag` |
 | 管理台 | `/admin`：用户与组、GitHub 来源、批量摘要任务 |
 | 摘要 | `/admin?tab=summaries`：选择来源/domain → 开始；可看进度、取消、重试失败；只补 `coalesce(btrim(summary),'')=''` 的文档 |
-| MCP | `http://<kb-host>:8080/mcp`；开发模式用 `X-KB-Dev-User`，生产用个人访问令牌（Bearer）；端点：`kb_search`、`kb_outline`、`kb_read`、`kb_list` |
+| MCP | `http://<kb-host>:8080/mcp`；开发模式用 `X-KB-Dev-User`，生产用个人访问令牌（Bearer）；端点：`kb_search`、`kb_outline`、`kb_read`、`kb_list`；agent 使用规程 skill 见 [skills/askqu](skills/askqu/SKILL.md) |
 | GitHub 导入 | `/admin?tab=sources` 配置 repo、owner/reader 组、include/exclude、tags；`KB_GITHUB_TOKEN` 只放服务端 env/Secret |
 | 外部兜底 | 设置 `KB_GLEAN_*`：本地 0 结果或 `glean=1` 时使用 Glean Client API；结果标注为外部来源、不写本地索引 |
 

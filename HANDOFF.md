@@ -1,6 +1,6 @@
 # HANDOFF — AskQu current state
 
-Last updated: 2026-12-30 (**relevance hint shipped**: `kb_search` results now carry `relevance` high/medium/low + `relevance_score`, dev-calibrated, hint not gate)  
+Last updated: 2026-12-30 (**agent 接入套件**: `skills/askqu/SKILL.md` 使用规程 + USER_GUIDE mcp.json 示例；此前同日本提交 relevance hint `13d775a`)  
 Branch: `main`  
 Remote: `https://github.com/danl5/askqu.git`  
 Worktree: clean; always run `git log -5 --oneline` and `git status`.
@@ -246,6 +246,16 @@ Worktree: clean; always run `git log -5 --oneline` and `git status`.
   §8.5/§8.8 and the `kb_search` MCP tool description. Eval reports now record
   `returned_relevance_scores` per case (offline recalibration). Tests:
   `TestRelevanceLabel`; full `go test ./... -p 1` green (13 pkgs).
+- **Done this session (agent 接入套件, user approved full scope):**
+  `skills/askqu/SKILL.md` — thin usage procedure for agents consuming the
+  MCP tools: when to use, search → outline → read-verify flow, relevance
+  band interpretation table (incl. absent = dense has no opinion), the
+  no-answer honesty contract (never cite loosely-related docs; "not found"
+  may mean no permission), anti-patterns (snippet-as-answer, relevance as
+  gate, degraded silence), per-caller authz note. Auto-invocation enabled
+  via description triggers. USER_GUIDE §6: mcp.json config example + skill
+  install instructions; README MCP row points at the skill. Docs-only
+  change, no code touched.
 - **Current objective:** all decisions landed; rerank path closed; relevance
   hint shipped. Next:
   (a) CI workflows per the decided tiers (PR = feature gates, nightly =

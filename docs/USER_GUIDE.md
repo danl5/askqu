@@ -85,9 +85,16 @@ GitHub 导入文档的标题和正文以 GitHub 为准，KB 内只允许改摘�
 
 在 MCP 客户端中配置 Streamable HTTP 端点并带上你的个人访问令牌：
 
-```text
-URL: http://<kb-host>:8080/mcp
-Authorization: Bearer kb_...
+```json
+// 例：~/.cursor/mcp.json（其他客户端见各自配置格式）
+{
+  "mcpServers": {
+    "askqu": {
+      "url": "http://<kb-host>:8080/mcp",
+      "headers": { "Authorization": "Bearer kb_..." }
+    }
+  }
+}
 ```
 
 工具：
@@ -98,6 +105,8 @@ Authorization: Bearer kb_...
 - `kb_list`：浏览可见文档。
 
 每次调用都按当前令牌用户重新鉴权，不提供 Agent 写入接口。
+
+**安装使用规程 skill（推荐）**：把仓库里的 [`skills/askqu/SKILL.md`](../skills/askqu/SKILL.md) 拷到 agent 的 skills 目录（如 `~/.cursor/skills/askqu/SKILL.md`）。它教 agent 正确的检索流程（search → outline → read 核实）、`relevance` 提示的解读，以及"无答案就明说"的契约。不配也能用，但配上能显著减少"引用貌似相关文档凑答案"的误用。
 
 ## 7. 常见问题
 
