@@ -45,3 +45,35 @@ Evaluation commands and local disposable DB/embedding setup are in
 
 When taking over work: check `git status`, read `HANDOFF.md`, keep commits
 scoped, run relevant checks, and update `HANDOFF.md` before handoff.
+
+## Handoff protocol (mandatory)
+
+This repository is worked on by different agents in different environments.
+The repository (especially `HANDOFF.md`) is the source of truth; do not rely
+on chat memory, local caches, or another agent's context.
+
+At the **start** of every task:
+
+1. Run `git status` and `git log -5 --oneline`; note the current branch, latest
+   commit, and any uncommitted changes. Never overwrite unrelated changes.
+2. Read `AGENTS.md`, `HANDOFF.md`, and the design/plan docs relevant to the task.
+
+At the **end of every work item** — including docs-only work, investigations,
+and blocked attempts, not just code changes:
+
+1. Update `HANDOFF.md` before finishing. It must reflect the current reality:
+   - Last updated date, latest commit, and worktree state
+   - Current task/objective and status (`done` / `in progress` / `blocked`)
+   - What was completed, key results, and decisions made
+   - Verification actually run (tests/commands and outcome)
+   - Exact next steps, open questions, and concrete blockers
+   - Environment or credential caveats (never secret values)
+2. Keep the handoff concise and current: replace stale items instead of
+   endlessly appending. Include file paths/commands a fresh agent needs.
+3. Commit the `HANDOFF.md` update together with the work it describes. Do not
+   leave uncommitted changes unless the user explicitly requested WIP; if WIP
+   is unavoidable, record the uncommitted paths and why in `HANDOFF.md`.
+4. If blocked, still record the blocking condition, what was tried, and the
+   exact next command/file to inspect.
+5. If no code changed, still refresh the handoff status (a stale handoff is a
+   bug).

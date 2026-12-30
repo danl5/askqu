@@ -3,8 +3,25 @@
 Last updated: 2026-12-30  
 Branch: `main`  
 Remote: `https://github.com/danl5/askqu.git`  
-Latest pushed code/eval commit before this handoff update: `44adcf8`  
-(This handoff + methodology docs are committed on top; always run `git log -5 --oneline`.)
+Latest pushed eval baseline commit: `44adcf8`
+Latest pushed docs commit: `f722770`
+Worktree: clean after the handoff-protocol commit on top of `f722770`; always run `git log -5 --oneline` and `git status`.
+
+> **Mandatory handoff rule:** every agent must refresh this file at the end of
+> every work item (including docs-only work and blocked attempts), then commit
+> it with the work. See the Handoff protocol in [AGENTS.md](AGENTS.md).
+> The repository is the source of truth; do not rely on chat memory or local
+> caches. Replace stale text instead of only appending.
+
+## Current handoff snapshot
+
+- **Status:** handoff protocol documented in `AGENTS.md` and this file; no
+  implementation work on public evaluation v1 has started yet.
+- **Current objective:** continue the public test-suite v1 plan in
+  [docs/eval-dataset-v1-plan.md](docs/eval-dataset-v1-plan.md), beginning with
+  Phase 0 decisions and reclassifying/renaming the public-doc scenario set.
+- **Verification for this handoff change:** Markdown link/fence check and
+  `git diff --check` only (docs-only change).
 
 ## What AskQu is
 
@@ -141,3 +158,12 @@ python3 tools/embed_server.py --port 18095 --device mps --max-batch 64
   `.local/github_token` (present locally, not committed). Never print token; never force-push.
 - When handing off again, update this `HANDOFF.md` with: latest commit, current
   status, decisions made, open questions, exact next step, and any env caveats.
+
+## Handoff update checklist (fill in every time)
+
+- [ ] Last updated date; latest commit; branch/worktree state
+- [ ] Current objective and status: `done` / `in progress` / `blocked`
+- [ ] Work completed and key results/decisions
+- [ ] Verification actually run (tests/commands + result)
+- [ ] Exact next steps / open questions / blockers
+- [ ] Environment or credential caveats (no secret values)
