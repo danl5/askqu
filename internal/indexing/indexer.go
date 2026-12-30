@@ -140,9 +140,19 @@ func (ix *Indexer) IndexSummary(ctx context.Context, docID string) error {
 		return err
 	}
 	searchText := store.SummarySearchText(rec.Title, rec.Summary)
+	currentHash := store.SummaryInputHash(rec.Title, ver.ContentMarkdown)
 	inputHash := rec.SummaryInputHash
 	if inputHash == "" {
-		inputHash = store.SummaryInputHash(rec.Title, ver.ContentMarkdown)
+		// Human/frontmatter summaries carry no input hash: the author owns
+		// their currency, so they are always treated as fresh.
+		inputHash = currentHash
+	}
+	if inputHash != currentHash {
+		// Stale generated summary: it describes an older title/content
+		// snapshot and must not masquerade as current retrieval evidence.
+		// Drop the L0 record; the summary text itself stays on the document.
+		_, err := ix.Store.Pool.Exec(ctx, `delete from document_summary_index where doc_id=$1::uuid`, docID)
+		return err
 	}
 	var vec []float32
 	embeddingModel := ""
