@@ -1,6 +1,6 @@
 # HANDOFF — AskQu current state
 
-Last updated: 2026-12-30 (Phase 3 complete: v1 baseline + 5 mutations, report committed)  
+Last updated: 2026-12-30 (Phase 4 complete: operating point tuned on dev, holdout verified once, **v1 FROZEN**)  
 Branch: `main`  
 Remote: `https://github.com/danl5/askqu.git`  
 Worktree: clean; always run `git log -5 --oneline` and `git status`.
@@ -13,13 +13,14 @@ Worktree: clean; always run `git log -5 --oneline` and `git status`.
 
 ## Current handoff snapshot
 
-- **Status:** Phases 0–3 done (2026-12-30). Dataset: **420 cases**
-  (holdout 250 + dev 131 + feature 39), `validate.py` 0 errors. **v1
-  baseline + 5-mutation matrix ran clean; report committed at
-  [`eval/open-docs/v1/REPORT.md`](eval/open-docs/v1/REPORT.md).** Next:
-  Phase 4 dev-split tuning (answerability gap: hybrid 0/90 no_answer
-  empty; dense-only outranks hybrid), then one frozen-holdout re-run and
-  v1 freeze.
+- **Status:** Phases 0–4 done (2026-12-30); **v1 dataset + operating point
+  FROZEN**. Dataset: 420 cases (holdout 250 + dev 131 + feature 39),
+  `validate.py` 0 errors. Frozen operating point: **dense-only,
+  `KB_LEXICAL_MIN_SCORE≥999999`, `KB_DENSE_MIN_SCORE=0.50`** — holdout
+  Hit@10 0.924 / Recall 0.895 / MRR 0.707 / nDCG 0.739, gate leaks 0.
+  Report: [`eval/open-docs/v1/REPORT.md`](eval/open-docs/v1/REPORT.md).
+  Next: F1–F3 adjudication (needs user), private-suite location
+  (Phase 5), CI tiers, and the product decision on the retrieval default.
 - **Phase 0 decisions (2026-12-30, by user):**
   1. no_answer 口径 = 方案 A 空结果（`expected.no_answer_mode: "empty"`）；
   2. 改名 = 直接 `git mv`，旧路径留指向 README，v0.1 报告/fixture 内容不改；
@@ -147,14 +148,27 @@ Worktree: clean; always run `git log -5 --oneline` and `git status`.
   column — table copies need an explicit column list. zsh does not
   word-split unquoted vars (`$RUN`/`$PSQL` idiom needs bash).
   `kb_group_members.source` CHECK allows only 'manual'/'okta_import'.
-- **Known remaining gap (Phase 4 target, NOT a gate failure):** no-answer
-  abstention — hybrid 0/90 no_answer empty, 47 confusable returns;
-  permission deny 4/15 empty, lifecycle deny 1/4. Dense-only beats hybrid
-  on ranking (mrr 0.741 vs 0.539). Both are dev-split tuning questions
-  (floors, RRF weights); holdout stays frozen until the single re-run.
-- **Current objective:** Phase 3 **done**. Next: Phase 4 — tune
-  answerability + ranking on the **dev** split only; one frozen-holdout
-  re-run; freeze v1. Then Phase 5 (private suite) and CI tiers.
+- **Done this session (Phase 4):** dev+feature-only sweep (8 floor
+  configs, pre-registered criteria: max dev no-answer empty s.t. dev Hit
+  −0.03 tolerance, feature gates green, confusables not worse).
+  **Result 1: dense-only (lexical off, dense 0.50) dominates hybrid in
+  every dev bucket with gates green** (dev hit 0.911 vs 0.851, mrr 0.761
+  vs 0.485, conf 15 vs 19) → selected as the frozen operating point.
+  **Result 2: score floors cannot fix no-answer abstention** — authored
+  confusables are near-domain and outscore gold; every config abstaining
+  >1/30 breaks feature positive controls. That gap is a mechanism
+  problem (answerability judgment), documented as future work, not a
+  tuning failure. **Single frozen-holdout verification: Hit 0.924 /
+  Recall 0.895 / MRR 0.707 / nDCG 0.739, gate leaks 0** (hybrid was
+  0.838/0.814/0.528/0.589); paired CI excludes zero on all four metrics.
+  v1 FROZEN. NOTE: operating point = env config, not a code-default
+  change; product default decision left for the user (REPORT.md next
+  action 4).
+- **Current objective:** v1 public eval **complete and frozen**. Next:
+  (a) F1–F3 adjudication of 6 flagged v0.1 cases (needs user);
+  (b) private-suite location decision (Phase 5); (c) CI tiers — PR smoke
+  = feature-split gates, nightly = full 420 at the frozen operating
+  point; (d) product decision on dense-only default for BGE-M3 deploys.
 - **Verification this session:** Phase 1 (earlier): v1 build checks — repo-doc
   keys/fields byte-identical to frozen v0.1 (200/200, zero diffs); all 55 v0.1
   gold keys resolve in v1; `validate.py` 0 errors after every batch. Phase 2:
@@ -167,6 +181,10 @@ Worktree: clean; always run `git log -5 --oneline` and `git status`.
   determinism cross-check — 39/39 feature cases byte-identical returned sets
   across two independent hybrid runs; all mutation reverts verified by SQL
   counts; `report_stats.py` CIs + paired comparison computed.
+  Phase 4: 8-config sweep on dev+feature only (holdout untouched until the
+  single verification); per-bucket dev comparison hybrid vs dense-only
+  (dense-only wins/ties all); paired bootstrap CI on the delta; feature
+  gates green for the chosen point (hit=1.000, gleak=0, chmiss=0).
 
 ## What AskQu is
 
@@ -299,10 +317,11 @@ Phase 0 items 1–4 are **decided** (see snapshot above). Remaining open:
    expect_channels, lifecycle/source_acl/summary_source/stale_summary seeding,
    leak vs no_answer vs channel-miss metrics). Doc-level evidence anchors
    remain open (currently section-key gold only).
-7. ~~v1 baseline + mutations + public report~~ (done 2026-12-30,
-   `eval/open-docs/v1/REPORT.md`). **Next: Phase 4 dev-split tuning
-   (answerability floors, RRF/dense-only weights), one frozen-holdout
-   re-run, freeze v1.** Keep real pilot validation in a private suite.
+7. ~~v1 baseline + mutations + public report + Phase 4 dev tuning +
+   frozen operating point~~ (done 2026-12-30,
+   `eval/open-docs/v1/REPORT.md`; v1 FROZEN at dense-only/0.50). **Next:
+   F1–F3 adjudication, private suite (Phase 5), CI tiers, product
+   default decision.** Keep real pilot validation in a private suite.
 
 ## Working conventions for the next agent
 

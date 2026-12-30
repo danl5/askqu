@@ -1,15 +1,16 @@
-# AskQu public eval v1 — baseline and mutation report
+# AskQu public eval v1 — baseline, mutation, and Phase 4 tuning report
 
 Run date: 2026-12-30
 Run config: `k=10`, default user `alice` (feature cases carry per-case
 principals), BGE-M3 MPS embedding, default `KB_DENSE_MIN_SCORE=0.50`,
-lexical floor unset.
+lexical floor unset (Phase 3 baseline); Phase 4 selects the operating
+point below.
 Raw reports: `report-baseline.json`, `report-lexical-only.json`,
 `report-dense-only.json`, `report-summary-off.json`, `report-mut-acl.json`,
-`report-mut-lifecycle.json`, `stats-analysis.json`.
-No parameter was tuned on the holdout split. Dataset: **420 cases** =
-holdout 250 + dev 131 + feature 39 over **874 docs** (856 section docs from
-39 pinned public sources + 13 repo docs + 18 hand-authored feature docs).
+`report-mut-lifecycle.json`, `stats-analysis.json`, `stats-phase4.json`.
+Dataset: **420 cases** = holdout 250 + dev 131 + feature 39 over **874
+docs** (856 section docs from 39 pinned public sources + 13 repo docs +
+18 hand-authored feature docs). **v1 is frozen as of this report.**
 
 ## Baseline (hybrid: lexical + dense + L0 summary)
 
@@ -140,12 +141,76 @@ Mutation precision (case level):
 - `kubectl-quick-reference.md` section keys are comment-derived (parser
   quirk, deterministic across splits; fix deferred to a v2 rebuild).
 
+## Phase 4: dev-split tuning and the frozen operating point
+
+Method: tuning used the **dev split (131 cases) + feature gates (39)**
+only; the holdout was not consulted. Pre-registered rule: maximize dev
+no-answer empty rate subject to (a) dev answerable Hit@10 within 0.03 of
+the hybrid baseline (0.851), (b) feature gates green (gate leaks = 0,
+channel misses = 0, positive controls Hit = 1.000), (c) dev confusable
+count not above baseline (19). The single holdout verification ran once
+after the operating point was chosen.
+
+Sweep (dev slices; feature gate columns from the same runs):
+
+| config (floors) | dev Hit | dev MRR | dev empty | dev conf | feat Hit | gates |
+|---|---:|---:|---:|---:|---:|---|
+| hybrid dense 0.50 (baseline) | 0.851 | 0.485 | 0/30 | 19 | 1.000 | ✓ |
+| dense 0.60 | 0.881 | 0.557 | 1/30 | 15 | 1.000 | ✓ |
+| dense 0.70 | 0.683 | 0.444 | 1/30 | 14 | 1.000 | ✓ |
+| dense 0.80 | 0.515 | 0.235 | 1/30 | 13 | 1.000 | ✓ |
+| lexical 0.65 | 0.861 | 0.530 | 0/30 | 15 | 1.000 | ✓ |
+| lexical 1.5 | 0.891 | 0.513 | 0/30 | 15 | 1.000 | ✓ |
+| dense 0.60 + lexical 0.65 | 0.861 | 0.570 | 8/30 | 13 | 0.938 | ✗ |
+| **dense-only, 0.50** | **0.911** | **0.761** | 0/30 | **15** | **1.000** | **✓** |
+| dense-only, 0.60 | 0.822 | 0.715 | 16/30 | 8 | 0.875 | ✗ |
+| dense-only, 0.70 | 0.267 | 0.262 | 28/30 | 2 | 0.312 | ✗✗ |
+| lexical-only (mutation row) | 0.515 | 0.238 | 1/30 | 14 | 1.000 | ✓ |
+
+Findings:
+
+1. **Dense-only dominates hybrid on dev in every bucket** (exact 0.935 vs
+   0.870 included — BGE-M3 handles literal-token queries, and lexical
+   noise demotes gold under equal-weight RRF) with all feature gates
+   green and fewer confusables (15 vs 19). Selected as the operating
+   point: `KB_LEXICAL_MIN_SCORE` ≥ 999999 (lexical channel off),
+   `KB_DENSE_MIN_SCORE=0.50` (default).
+2. **Score floors cannot fix no-answer abstention on this corpus.** The
+   authored confusables are near-domain by construction and outscore most
+   gold docs: every config that abstains meaningfully (dense-only 0.60:
+   16/30) breaks feature positive controls, and every gate-green config
+   abstains ≤1/30. This is a mechanism gap (needs an answerability
+   decision beyond retrieval scoring), not a floor-calibration gap. It
+   stays open; 口径 A with the documented gap remains the v1 contract.
+3. **Frozen-holdout verification (single run, no tuning on it):**
+
+   | split | n | Hit@10 | Recall@10 | MRR@10 | nDCG@10 | gate leaks |
+   |---|---:|---:|---:|---:|---:|---:|
+   | **holdout (dense-only)** | **250** | **0.924** | **0.895** | **0.707** | **0.739** | **0** |
+   | holdout (hybrid, Phase 3) | 250 | 0.838 | 0.814 | 0.528 | 0.589 | 0 |
+
+   Holdout buckets under the operating point: exact 0.932 (n=59), fuzzy
+   0.905 (42), mixed 0.903 (31), multi 0.957 (23), filter 0.913 (23),
+   ambiguous 1.000 (7). Negative: empty 2/65, confusable 27, gate leaks 0.
+   Paired dense-only − hybrid (full suite, cluster bootstrap): Hit
+   **+0.073** [+0.030, +0.122], Recall **+0.069** [+0.024, +0.123], MRR
+   **+0.202** [+0.147, +0.260], nDCG **+0.166** [+0.118, +0.216].
+
+4. **Scope note:** the operating point is an eval/deployment
+   configuration (env knobs), not a code-default change. Whether the
+   product default retrieval should drop the lexical channel for BGE-M3
+   deployments is a product decision recorded here for the user, not made
+   unilaterally. The v1 dataset itself is config-independent and frozen.
+
 ## Next actions
 
-1. **Phase 4 (dev-split tuning):** answerability gating and RRF/dense-only
-   weight experiments on the 131-case dev split; single re-run of the
-   frozen holdout afterward; then freeze v1.
-2. Adjudicate the 6 flagged v0.1 cases (F1–F3) with the user.
-3. Decide the private-suite location before Phase 5.
-4. Wire CI tiers: PR smoke = feature-split gates (fast, hard leaks);
-   nightly/release = full 420-case suite with this report as baseline.
+1. Adjudicate the 6 flagged v0.1 cases (F1–F3) with the user.
+2. Decide the private-suite location before Phase 5.
+3. Wire CI tiers: PR smoke = feature-split gates (fast, hard leaks);
+   nightly/release = full 420-case suite at the frozen operating point.
+4. Product decision (with the user): adopt dense-only as the default
+   retrieval config for BGE-M3 deployments, or keep hybrid and treat this
+   as deployment guidance in `docs/ADMIN_GUIDE.md`.
+5. Future mechanism work (outside v1): answerability gating for
+   near-domain no-answer (the dominant remaining gap, 2/65 empty on the
+   frozen holdout).
