@@ -1,6 +1,6 @@
 # HANDOFF — AskQu current state
 
-Last updated: 2026-12-30 (**rerank abstention-gate ablation: NEGATIVE RESULT**, rejected by pre-registered criteria; no-answer gap = confirmed mechanism problem, see `eval/open-docs/v1.1/RERANK-ABLATION.md`)  
+Last updated: 2026-12-30 (**relevance hint shipped**: `kb_search` results now carry `relevance` high/medium/low + `relevance_score`, dev-calibrated, hint not gate)  
 Branch: `main`  
 Remote: `https://github.com/danl5/askqu.git`  
 Worktree: clean; always run `git log -5 --oneline` and `git status`.
@@ -232,7 +232,22 @@ Worktree: clean; always run `git log -5 --oneline` and `git status`.
   tooling kept for future ablations. No-answer gap twice-confirmed as
   mechanism problem; viable paths re-ranked (consumption-layer
   verification > LLM judge on full text > channel-aware rerank).
-- **Current objective:** all decisions landed; rerank path closed. Next:
+- **Done this session (relevance hint, user directive):** expose a relevance
+  signal instead of leaving callers clueless on no-answer (consumption-layer
+  path 1 from RERANK-ABLATION.md). `retrieval.Result` gains `relevance`
+  (high/medium/low) + `relevance_score` (best dense cosine across chunk and
+  L0-summary hits; omitted when dense has no opinion — degraded or
+  lexical-only hit). Bands `high ≥ 0.70` / `medium ≥ 0.60` calibrated on the
+  v1.1 dev split only (110 answerable + 41 no-answer, run
+  `.tmp/v11-relevance-dev-feature.json`): low = 59% of no-answer top-1 vs 8%
+  of gold; high = 38% of gold vs 7% of no-answer; the 4 L0 summary feature
+  cases land medium (0.66–0.67). Semantics documented as topical match, NOT
+  answerability (hard negatives still score high) in `docs/askqu-design.md`
+  §8.5/§8.8 and the `kb_search` MCP tool description. Eval reports now record
+  `returned_relevance_scores` per case (offline recalibration). Tests:
+  `TestRelevanceLabel`; full `go test ./... -p 1` green (13 pkgs).
+- **Current objective:** all decisions landed; rerank path closed; relevance
+  hint shipped. Next:
   (a) CI workflows per the decided tiers (PR = feature gates, nightly =
   full 420 × v1/v1.1 — needs PG + BGE-M3 in CI; CPU embedding speed is the
   open infra question); (b) Phase 5 private suite = local-only (no repo

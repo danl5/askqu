@@ -116,7 +116,10 @@ func (s *Server) registerTools() {
 		Name: "kb_search",
 		Description: "Search the internal team knowledge base. Exact identifiers (error codes, config names, paths) " +
 			"and fuzzy natural-language queries work together. Returns document summaries, matched section anchors " +
-			"and reasons; does not return full bodies. Use kb_outline / kb_read to inspect a hit before answering.",
+			"and reasons; does not return full bodies. Each hit carries a relevance hint (high/medium/low, from " +
+			"dense similarity): it rates topical match, NOT answerability — a high-relevance hit can still fail " +
+			"the exact question (wrong version, nonexistent parameter). Use kb_outline / kb_read to inspect a hit " +
+			"before answering, and say so when no hit answers the question.",
 	}, s.handleSearch)
 	mcp.AddTool(s.mcpServer, &mcp.Tool{
 		Name:        "kb_outline",

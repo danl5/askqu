@@ -606,7 +606,9 @@ valid(bool), computed_at, reason_if_invalid
 - `exact literal match` 可以加 boost；`status`、`doc_type`、`domain`、`audience` 的匹配作为**受控的软加权**。只有当用户或上下文明确指定时才是硬 filter。
 - rerank 可选：对融合 top 20–30 做 cross-encoder 精排；**保留精确命中保护**（不能让 reranker 把字面命中全部挤掉）。v1 默认不启用 rerank（已有消融未采用）。
 - 结果按 `doc_id` 分组，合并多个 section；每篇最多 1–2 个 section，总结果默认 5–8 篇；避免同一篇长文档占满。
-- 返回 `match_reason`（`exact` / `semantic` / `both`），不向 Agent 暴露原始 BM25 或 cosine 数值作为“置信度”。
+- 返回 `match_reason`（`exact` / `semantic` / `both`），并附 `relevance` 相关性提示（见下）；不暴露原始 BM25 数值。
+
+**`relevance` 相关性提示（2026-12-30 起）**：每条结果带 `relevance`（`high` / `medium` / `low`）与 `relevance_score`（该文档 chunk 与 L0 摘要命中中的最高 dense cosine）。语义是**主题相关度**，不是可答性判定：近域难负例（错误版本、不存在的参数）也会得 `high`（dev 上 7% 的 no-answer top-1 为 `high`），引用前必须经 `kb_read` 核实。阈值 `high ≥ 0.70`、`medium ≥ 0.60`，标定于 v1.1 dev 集（110 answerable + 41 no-answer）：`low` 覆盖 59% 的 no-answer top-1 而仅误标 8% 的 gold；`high` 覆盖 38% 的 gold 而仅 7% 的 no-answer。dense 通道对该文档无意见时字段缺省（degraded 或纯词法命中），此时凭 `match_reason` 判断。它是提示而非门控——内容级分数做弃权门控已被两次消融否决（v1 Phase 4 分数地板、`eval/open-docs/v1.1/RERANK-ABLATION.md` cross-encoder 门控）。
 
 ### 8.6 让结果“最合适”：语境、视角与冲突
 
@@ -689,6 +691,8 @@ valid(bool), computed_at, reason_if_invalid
           "match_reason": "exact+semantic"
         }
       ],
+      "relevance": "high",
+      "relevance_score": 0.742,
       "warnings": []
     }
   ],
@@ -715,7 +719,7 @@ valid(bool), computed_at, reason_if_invalid
 
 | 工具 | 用途 | 返回 |
 |---|---|---|
-| `kb_search(query, filters?, limit?)` | 精确+语义混合检索；返回摘要和命中片段 | 文档级结果、章节 anchor、match_reason、元数据、source_url、版本 |
+| `kb_search(query, filters?, limit?)` | 精确+语义混合检索；返回摘要和命中片段 | 文档级结果、章节 anchor、match_reason、relevance 提示、元数据、source_url、版本 |
 | `kb_outline(doc_id, version?)` | 查看文档目录与 token 估计 | 标题层级、anchors、token 估算 |
 | `kb_read(doc_id, anchor?, version?)` | 按需读取某节正文 | 正文、版本、source URL、相邻章节提示 |
 | `kb_list(space?, doc_type?, domain?)` | 浏览发现，适合意图不明时 | 文档摘要列表 / facet counts |

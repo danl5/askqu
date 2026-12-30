@@ -89,10 +89,42 @@ type Result struct {
 	Document    store.DocumentRecord `json:"document"`
 	Sections    []SectionResult      `json:"sections"`
 	MatchReason string               `json:"match_reason"`
-	RRFScore    float64              `json:"-"`
+	// Relevance is a coarse caller-facing hint derived from RelevanceScore:
+	// "high" / "medium" / "low". It says how strongly the dense channel
+	// associates the document with the query topic. It is NOT an
+	// answerability verdict: near-domain confusables (wrong version,
+	// nonexistent parameter) can score "high" — verify before citing.
+	// Empty when the dense channel had no opinion on this document
+	// (degraded mode or lexical-only hit); judge by match_reason then.
+	Relevance string `json:"relevance,omitempty"`
+	// RelevanceScore is the best dense cosine similarity among the
+	// document's chunk and L0-summary hits (0 when no dense hit).
+	RelevanceScore float64 `json:"relevance_score,omitempty"`
+	RRFScore       float64 `json:"-"`
 	// RerankScore is the cross-encoder score, set only when a rerank stage
 	// ran (eval/diagnostic today; the product abstention gate will use it).
 	RerankScore float64 `json:"rerank_score,omitempty"`
+}
+
+// Relevance label thresholds on the dense cosine score. Calibrated on the
+// v1.1 dev split (2026-12-30, 110 answerable + 41 no-answer): "low" covers
+// 59% of no-answer top-1 scores vs 8% of answerable gold; "high" covers 38%
+// of gold vs 7% of no-answer. A hint, not an abstention gate — see
+// eval/open-docs/v1.1/RERANK-ABLATION.md for why gating was rejected.
+const (
+	RelevanceHighScore   = 0.70
+	RelevanceMediumScore = 0.60
+)
+
+func relevanceLabel(score float64) string {
+	switch {
+	case score >= RelevanceHighScore:
+		return "high"
+	case score >= RelevanceMediumScore:
+		return "medium"
+	default:
+		return "low"
+	}
 }
 
 type Response struct {
@@ -166,6 +198,8 @@ func (s *Service) Search(ctx context.Context, p domain.Principal, req Request) (
 	chunkToDoc := make(map[string]string, len(lex))
 	hitByChunk := make(map[string]store.SearchHit, len(lex))
 	var summaryLists []search.RankedList
+	// Best dense score per doc across channels, for the relevance hint.
+	denseScoreByDoc := map[string]float64{}
 
 	denseDown := s.Embedder == nil
 	var denseIDs []string
@@ -190,6 +224,9 @@ func (s *Service) Search(ctx context.Context, p domain.Principal, req Request) (
 					chunkToDoc[h.ChunkID] = h.DocID
 					hitByChunk[h.ChunkID] = h
 					denseIDs = append(denseIDs, h.ChunkID)
+					if h.Score > denseScoreByDoc[h.DocID] {
+						denseScoreByDoc[h.DocID] = h.Score
+					}
 				}
 			}
 			if sumDense, serr := s.Store.SearchSummaryDense(ctx, vec, s.Embedder.Model(), allowed, 40); serr == nil {
@@ -197,14 +234,17 @@ func (s *Service) Search(ctx context.Context, p domain.Principal, req Request) (
 				if s.DenseMinScore != nil {
 					floor = *s.DenseMinScore
 				}
-				ids := make([]string, 0, len(sumDense))
-				for _, h := range sumDense {
-					if floor > 0 && h.Score < floor {
-						continue
-					}
-					id := summaryIDPrefix + h.DocID
-					ids = append(ids, id)
+			ids := make([]string, 0, len(sumDense))
+			for _, h := range sumDense {
+				if floor > 0 && h.Score < floor {
+					continue
 				}
+				id := summaryIDPrefix + h.DocID
+				ids = append(ids, id)
+				if h.Score > denseScoreByDoc[h.DocID] {
+					denseScoreByDoc[h.DocID] = h.Score
+				}
+			}
 				if len(ids) > 0 {
 					summaryLists = append(summaryLists, search.RankedList{Name: "summary_dense", IDs: ids})
 				}
@@ -300,6 +340,10 @@ func (s *Service) Search(ctx context.Context, p domain.Principal, req Request) (
 			continue
 		}
 		res := Result{Document: rec, RRFScore: g.TopScore}
+		if score := denseScoreByDoc[g.DocID]; score > 0 {
+			res.RelevanceScore = score
+			res.Relevance = relevanceLabel(score)
+		}
 		var reasons []string
 		for _, chunkID := range g.ChunkIDs {
 			if strings.HasPrefix(chunkID, summaryIDPrefix) {

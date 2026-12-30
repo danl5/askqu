@@ -41,3 +41,22 @@ func TestFilterByScore(t *testing.T) {
 		t.Fatalf("nil hits should stay empty, got %d", len(hits))
 	}
 }
+
+func TestRelevanceLabel(t *testing.T) {
+	cases := []struct {
+		score float64
+		want  string
+	}{
+		{0.80, "high"},
+		{RelevanceHighScore, "high"},
+		{RelevanceHighScore - 0.001, "medium"},
+		{RelevanceMediumScore, "medium"},
+		{RelevanceMediumScore - 0.001, "low"},
+		{0.0, "low"},
+	}
+	for _, c := range cases {
+		if got := relevanceLabel(c.score); got != c.want {
+			t.Errorf("relevanceLabel(%v) = %q, want %q", c.score, got, c.want)
+		}
+	}
+}

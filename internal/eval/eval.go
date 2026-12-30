@@ -163,6 +163,10 @@ type CaseResult struct {
 	// ReturnedRerankScores parallels ReturnedDocIDs when a rerank stage ran
 	// (eval-only diagnostic; enables offline abstention-threshold analysis).
 	ReturnedRerankScores []float64 `json:"returned_rerank_scores,omitempty"`
+	// ReturnedRelevanceScores parallels ReturnedDocIDs with the product
+	// relevance hint scores (best dense cosine per doc; 0 = no dense
+	// opinion). Enables offline calibration of the relevance bands.
+	ReturnedRelevanceScores []float64 `json:"returned_relevance_scores,omitempty"`
 	Hit             bool     `json:"hit"`
 	Recall          float64  `json:"recall"`
 	MRR             float64  `json:"mrr"`
@@ -370,6 +374,7 @@ func scoreCase(c Case, res retrieval.Response, k int) CaseResult {
 	docIDs := make([]string, 0, k)
 	seen := map[string]bool{}
 	var rerankScores []float64
+	var relevanceScores []float64
 	for i := 0; i < k; i++ {
 		id := res.Results[i].Document.ID
 		if !seen[id] {
@@ -378,9 +383,10 @@ func scoreCase(c Case, res retrieval.Response, k int) CaseResult {
 			if res.Results[i].RerankScore != 0 {
 				rerankScores = append(rerankScores, res.Results[i].RerankScore)
 			}
+			relevanceScores = append(relevanceScores, res.Results[i].RelevanceScore)
 		}
 	}
-	r := CaseResult{ID: c.ID, Bucket: c.Bucket, Query: c.Query, ReturnedDocIDs: docIDs, ReturnedRerankScores: rerankScores}
+	r := CaseResult{ID: c.ID, Bucket: c.Bucket, Query: c.Query, ReturnedDocIDs: docIDs, ReturnedRerankScores: rerankScores, ReturnedRelevanceScores: relevanceScores}
 	rel := map[string]bool{}
 	for _, g := range c.Gold {
 		if g.DocID != "" {
