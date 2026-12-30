@@ -1,6 +1,6 @@
 # HANDOFF — AskQu current state
 
-Last updated: 2026-12-30 (v1 holdout query authoring done: 185 answerable + 65 negative, validator green)  
+Last updated: 2026-12-30 (v1 query authoring complete: 381 cases, validator green)  
 Branch: `main`  
 Remote: `https://github.com/danl5/askqu.git`  
 Worktree: clean; always run `git log -5 --oneline` and `git status`.
@@ -67,10 +67,26 @@ Worktree: clean; always run `git log -5 --oneline` and `git status`.
   fail validation); PG section keys contain NBSP — always resolve keys from
   `v1/sections.jsonl` programmatically; never author evidence from memory of
   the upstream docs, read the pinned source file first.
-- **Current objective:** Phase 1 query authoring continues — **dev split
-  authoring** (19 files: k8s 7, prometheus 5, helm 4, postgresql 3+indexes;
-  target 100–150 answerable + 30–50 negative; dev negative may reference only
-  dev docs per the directional leak rule). Then Phase 2 feature fixtures.
+- **Done this session, part 2 (v1 dev authoring):** dev split complete —
+  kubernetes 52 (7 files), prometheus 19 (5 files), helm 11 (3 files),
+  postgresql 14 (4 files), no_answer 30 (6 per failure mode, MNR keys restricted
+  to dev docs per the directional leak rule). **v1 dataset final: 381 cases =
+  holdout 250 (185 answerable + 65 negative) + dev 131 (101 answerable + 30
+  negative); `validate.py` 0 errors; dev soft targets OK, holdout at 185/200
+  and 65/80 (soft targets from plan §8 — deliberate stop, all 20 holdout source
+  files covered; top up later only if slice review demands it).**
+- **Known corpus quirk (defer fix):** `prepare_v1.py` parses `#` comments
+  inside fenced code blocks as headings in `kubectl-quick-reference.md`, so
+  that file's section keys are comment-derived (e.g. `#List pods Sorted by
+  Restart Count`) and its real `##` sections are absent as keys. Deterministic
+  and identical across splits, so the eval still functions; fixing the parser
+  changes section keys corpus-wide and would require re-freezing all gold keys
+  — only do it in a v2 dataset build.
+- **Current objective:** Phase 1 query authoring **done**. Next: Phase 2
+  feature fixtures (ACL matrix, lifecycle draft/deprecated/superseded, L0
+  summary/stale, filters) per plan §5; then eval runner extension (doc-level
+  evidence anchors, per-case principal, leak vs no_answer metrics) and the v1
+  baseline run.
 - **Verification this session:** v1 build checks — repo-doc keys/fields
   byte-identical to frozen v0.1 (200/200, zero diffs); all 55 v0.1 gold keys
   resolve in v1; no duplicate section keys (deterministic ` (n)` suffix for
@@ -198,10 +214,10 @@ Phase 0 items 1–4 are **decided** (see snapshot above). Remaining open:
 3. ~~Expand public corpus per the mixed direction~~ (done 2026-12-30,
    `eval/open-docs/sources/` + `SOURCES.md`/`SHA256SUMS`).
 4. ~~Create document-disjoint dev/holdout split~~ (done 2026-12-30,
-   `eval/open-docs/v1/`); ~~author holdout queries~~ (done 2026-12-30: 185
-   answerable + 65 negative, `validate.py` 0 errors); **next: author dev
-   queries** — 19 dev files, target 100–150 answerable + 30–50 negative
-   (dev cases may reference dev docs only).
+   `eval/open-docs/v1/`); ~~author v1 queries~~ (done 2026-12-30: 381 cases —
+   holdout 250 + dev 131, `validate.py` 0 errors); **next: Phase 2 feature
+   fixtures** (ACL/lifecycle/L0-summary/filter fixtures), then eval runner
+   extension and v1 baseline run.
 5. Build public feature fixtures: ACL matrix, lifecycle (draft/deprecated/
    superseded/source_deleted), L0 summary/stale, filters, no_answer, multi-doc.
 6. Extend eval runner/seeder: doc-level evidence anchors, per-case principal,
