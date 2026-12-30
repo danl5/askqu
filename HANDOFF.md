@@ -1,6 +1,6 @@
 # HANDOFF — AskQu current state
 
-Last updated: 2026-12-30 (v1 query authoring complete: 381 cases, validator green)  
+Last updated: 2026-12-30 (Phase 2 feature fixtures complete: 420 cases, all gates green)  
 Branch: `main`  
 Remote: `https://github.com/danl5/askqu.git`  
 Worktree: clean; always run `git log -5 --oneline` and `git status`.
@@ -13,11 +13,13 @@ Worktree: clean; always run `git log -5 --oneline` and `git status`.
 
 ## Current handoff snapshot
 
-- **Status:** Phase 0 decisions locked (in `docs/eval-dataset-v1-plan.md` §10);
-  `eval/internal/` → `eval/open-docs/` rename done; second-annotator review of
-  the 81 v0.1 queries done; Phase 1 corpus expansion + v1 dev/holdout
-  document-disjoint split done. Next: v1 query authoring to 200 answerable +
-  80 negative.
+- **Status:** Phase 0 decisions locked; rename + second-annotator review done;
+  Phase 1 corpus + v1 dev/holdout split + query authoring done (381 cases);
+  **Phase 2 done (2026-12-30)**: feature fixtures (ACL/lifecycle/L0-summary/
+  filter) + runner/seeder extension + one product fix (stale L0 summaries).
+  Dataset is now **420 cases** (holdout 250 + dev 131 + feature 39),
+  `validate.py` 0 errors. Next: Phase 3/4 v1 baseline + mutation runs and
+  dev-split tuning of the deny-case no-answer gap.
 - **Phase 0 decisions (2026-12-30, by user):**
   1. no_answer 口径 = 方案 A 空结果（`expected.no_answer_mode: "empty"`）；
   2. 改名 = 直接 `git mv`，旧路径留指向 README，v0.1 报告/fixture 内容不改；
@@ -82,18 +84,58 @@ Worktree: clean; always run `git log -5 --oneline` and `git status`.
   and identical across splits, so the eval still functions; fixing the parser
   changes section keys corpus-wide and would require re-freezing all gold keys
   — only do it in a v2 dataset build.
-- **Current objective:** Phase 1 query authoring **done**. Next: Phase 2
-  feature fixtures (ACL matrix, lifecycle draft/deprecated/superseded, L0
-  summary/stale, filters) per plan §5; then eval runner extension (doc-level
-  evidence anchors, per-case principal, leak vs no_answer metrics) and the v1
-  baseline run.
-- **Verification this session:** v1 build checks — repo-doc keys/fields
-  byte-identical to frozen v0.1 (200/200, zero diffs); all 55 v0.1 gold keys
-  resolve in v1; no duplicate section keys (deterministic ` (n)` suffix for
-  repeated headings); no residual `{{<` shortcodes; per-source split counts
-  printed. Query authoring: `cd eval/open-docs/v1 && python3 validate.py` →
-  0 errors after every batch (soft target WARNs expected until dev authored).
-  Docs/data-only changes; no code touched, no tests run.
+- **Done this session (Phase 2, commits 428fec9 / 65aeb03 / 24e0e4f + seeder
+  fix):**
+  (a) **Product fix** — `IndexSummary` never compared `summary_input_hash`
+  with current title/content, so stale LLM summaries kept serving as L0
+  retrieval evidence (violates plan §6.4). Now a stale generated summary is
+  dropped from `document_summary_index` (text stays on the document);
+  human/frontmatter summaries (null input hash) always treated fresh.
+  Covered by `internal/indexing/indexer_integration_test.go`.
+  (b) **Runner/seeder extension** — `eval.Case` gains `principal` (per-case
+  user) and `expect_channels` (e.g. `["summary"]` for L0-only recall);
+  `kbeval -user` default principal; channel misses counted separately and fail
+  the run when declared. `kbevalseed` gains fixture fields `lifecycle`
+  (draft/deprecated/superseded/source_deleted), `source_acl`
+  (allow_all/allowed_users/allowed_groups/valid/missing), `summary_source`
+  override, `stale_summary` (exercises the real stale-drop path), and
+  `-principals` JSON for extra groups/users. v0.1 fixtures stay compatible.
+  (c) **Feature split** — `v1/feature-docs.json`: 18 hand-authored docs, each
+  with a unique invented token verified absent from the corpus (quorvex,
+  zelphium, …); ACL matrix 6, lifecycle 5, summary 5, filter 2.
+  `v1/principals.json`: eng/sec/engsec/admin/outsider eval users. 39 cases in
+  `queries.d/feature-{acl,lifecycle,summary,filter}.jsonl`; design rule: every
+  deny case pairs with a positive control (deny without control is vacuous),
+  and a `filter_exclude` bucket catches silently ignored include-filters.
+  Contract documented in `v1/AUTHORING.md`.
+  (d) **Seeder bug fix (this commit)** — `applySourceACL` wrote group NAMES
+  into `allowed_groups`, but `SearchableDocIDs` intersects with principal
+  group UUIDs, so group-ACL sources denied everyone but admin (2 positive
+  controls missed). Fixed by resolving names via `GroupIDByName`/`EnsureGroup`.
+- **Phase 2 verification (all green):** full `go test ./...` with
+  `KB_TEST_DATABASE_URL` (run with `-p 1` — parallel packages share one
+  integration DSN and interfere, pre-existing); seed 874 docs (856 + 18
+  feature) in ~44s; feature run 39 cases: **hit=1.000 (16/16 positive
+  controls), leaks=0 (23/23 deny), channel_misses=0, filter_exclude
+  no_answer=1.000, exit 0**. Three mutations all prove fixture sensitivity:
+  stale-drop disabled → stale-001 leaks; alice added to eng group →
+  permission-003 leaks; audience filter stripped → filterexclude-001 returns.
+- **Known remaining gap (Phase 4 target, NOT a gate failure):** deny cases
+  that may return *other* permitted docs — permission no_answer=0.250,
+  lifecycle 0.333. The leak gate is the feature assertion; no-answer quality
+  on deny cases is dev-split tuning work (dense/lexical floors), per plan §6.2
+  (leak vs no_answer metrics stay separate).
+- **Current objective:** Phase 2 **done**. Next: Phase 3/4 — v1 baseline run
+  over the full 874-doc corpus + lexical/dense/summary/ACL/lifecycle
+  mutations; tune the deny-case no-answer gap on the **dev** split only;
+  update public reports; freeze v1.
+- **Verification this session:** Phase 1 (earlier): v1 build checks — repo-doc
+  keys/fields byte-identical to frozen v0.1 (200/200, zero diffs); all 55 v0.1
+  gold keys resolve in v1; `validate.py` 0 errors after every batch. Phase 2:
+  full `go test ./...` green (with `KB_TEST_DATABASE_URL`, `-p 1`); v1 seed of
+  874 docs; feature run 39/39 gates green (hit=1.000, leaks=0,
+  channel_misses=0); 3/3 mutations detected (stale-drop off, group membership
+  added, filter stripped); `validate.py` 0 errors on the 420-case dataset.
 
 ## What AskQu is
 
@@ -170,21 +212,23 @@ unchanged and remain valid via git history.
 - v0.1 is single-annotator and was reviewed during construction; treat as frozen regression, not an untouched final acceptance set.
 - **Snapshot freshness**: the committed fixture is a frozen snapshot based on the 13 source docs as of commit `44adcf8`. Later doc edits (including this handoff/methodology update) may make `prepare.py` output differ; that does not make the committed v0.1 fixture invalid. Only regenerate in a new dataset version, then re-seed and re-run reports.
 - Results: [`eval/open-docs/REPORT.md`](eval/open-docs/REPORT.md).
-- **v1 corpus built 2026-12-30**: `eval/open-docs/v1/` (856 section docs / 52
-  files; holdout 33 files = 13 repo + 20 source, dev 19 source files) from
-  `prepare_v1.py` over `sources/` (39 pinned public docs; see `sources/SOURCES.md`).
+- **v1 corpus built 2026-12-30**: `eval/open-docs/v1/` (874 docs = 856 section
+  docs / 52 files + 18 hand-authored feature docs; holdout 33 files = 13 repo
+  + 20 source, dev 19 source files, feature split separate) from
+  `prepare_v1.py` over `sources/` (39 pinned public docs; see
+  `sources/SOURCES.md`). **420 cases = holdout 250 + dev 131 + feature 39.**
 
 ## Eval tooling available
 
-- `cmd/kbevalseed`: deterministic doc UUIDs; supports `-workers N` (default 1) for parallel indexing; disposable DB name must contain `eval`.
-- `cmd/kbeval`: per-GET/Load eval; flags include `-k`, `-manifest`, `-min-hit`, `-min-recall`, `-min-no-answer`, `-fail-on-leak`, `-rerank-url`.
+- `cmd/kbevalseed`: deterministic doc UUIDs; supports `-workers N` (default 1) for parallel indexing; disposable DB name must contain `eval`. Feature fields: `lifecycle`, `source_acl`, `summary_source`, `stale_summary`; `-principals <json>` seeds extra groups/users (alice/all-employees/security-secret always seeded).
+- `cmd/kbeval`: per-GET/Load eval; flags include `-k`, `-manifest`, `-user` (default principal), `-min-hit`, `-min-recall`, `-min-no-answer`, `-fail-on-leak`, `-rerank-url`. Cases may declare `principal.user` and `expect_channels`; channel misses fail the run when declared.
 - `eval/tools/report_stats.py`: Wilson CI, cluster bootstrap by Qasper paper / source file / first gold doc, paired cluster bootstrap comparison.
 - Python evals need `pyarrow` (added to `tools/requirements.txt`; local packages under `.cache/py`).
 - Qasper generator: `PYTHONPATH=$PWD/.cache/py python3 eval/qasper-public/prepare.py`.
 
 ### Local eval environment used
 
-- Host Postgres data dir: `.tmp/pg`, port `55432`; disposable DBs `kb_qasper_eval`, `kb_internal_eval` were used.
+- Host Postgres data dir: `.tmp/pg`, port `55432`; disposable DBs `kb_qasper_eval`, `kb_internal_eval`, `kb_indexing_eval` (Go integration tests), `kb_v1_eval` (v1 seeded corpus) were used.
 - Host embedding server (typically stopped after runs):
 
 ```bash
@@ -215,15 +259,16 @@ Phase 0 items 1–4 are **decided** (see snapshot above). Remaining open:
    `eval/open-docs/sources/` + `SOURCES.md`/`SHA256SUMS`).
 4. ~~Create document-disjoint dev/holdout split~~ (done 2026-12-30,
    `eval/open-docs/v1/`); ~~author v1 queries~~ (done 2026-12-30: 381 cases —
-   holdout 250 + dev 131, `validate.py` 0 errors); **next: Phase 2 feature
-   fixtures** (ACL/lifecycle/L0-summary/filter fixtures), then eval runner
-   extension and v1 baseline run.
-5. Build public feature fixtures: ACL matrix, lifecycle (draft/deprecated/
-   superseded/source_deleted), L0 summary/stale, filters, no_answer, multi-doc.
-6. Extend eval runner/seeder: doc-level evidence anchors, per-case principal,
-   summary_source/stale, multi-group source ACL; separate leak vs no_answer metrics.
-7. Re-run baseline + lexical/dense/summary/ACL/lifecycle mutation; update public
-   reports; freeze v1. Keep real pilot validation in a private suite.
+   holdout 250 + dev 131, `validate.py` 0 errors).
+5. ~~Build public feature fixtures~~ (done 2026-12-30: `v1/feature-docs.json`
+   18 docs + 39 feature cases; dataset now 420 cases).
+6. ~~Extend eval runner/seeder~~ (done 2026-12-30: per-case principal,
+   expect_channels, lifecycle/source_acl/summary_source/stale_summary seeding,
+   leak vs no_answer vs channel-miss metrics). Doc-level evidence anchors
+   remain open (currently section-key gold only).
+7. **Next: v1 baseline run (874-doc corpus) + lexical/dense/summary/ACL/
+   lifecycle mutations; tune deny-case no-answer on dev split; update public
+   reports; freeze v1.** Keep real pilot validation in a private suite.
 
 ## Working conventions for the next agent
 

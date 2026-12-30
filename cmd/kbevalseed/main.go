@@ -406,16 +406,25 @@ func applySourceACL(ctx context.Context, st *store.Store, docID string, spec *so
 	if users == nil {
 		users = []string{}
 	}
-	groups := spec.AllowedGroups
-	if groups == nil {
-		groups = []string{}
+	// allowed_groups stores group UUIDs (SearchableDocIDs intersects it with
+	// principal group ids); the fixture names groups for readability.
+	groupIDs := make([]string, 0, len(spec.AllowedGroups))
+	for _, name := range spec.AllowedGroups {
+		gid, err := st.GroupIDByName(ctx, name)
+		if err != nil {
+			gid, err = st.EnsureGroup(ctx, name, "eval source ACL group")
+		}
+		if err != nil {
+			return fmt.Errorf("resolve source ACL group %q: %w", name, err)
+		}
+		groupIDs = append(groupIDs, gid)
 	}
 	_, err := st.Pool.Exec(ctx, `
 		update source_acl_snapshots
 		set allow_all=$2, allowed_users=$3, allowed_groups=$4, valid=$5,
 		    computed_at=now(), invalid_reason=nullif($6,'')
 		where doc_id=$1::uuid`,
-		docID, spec.AllowAll, users, groups, valid, reason)
+		docID, spec.AllowAll, users, groupIDs, valid, reason)
 	return err
 }
 
