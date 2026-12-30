@@ -1,6 +1,15 @@
-# AskQu open-docs holdout (v0.1)
+# AskQu open-docs holdout (v0.1) + v1 corpus
 
 > Renamed from `eval/internal/` on 2026-12-30 (v1 public/private reclassification). The corpus is AskQu's own public Apache-2.0 docs; the old name was misleading.
+
+> **v1 (in progress):** `sources/` holds pinned public documentation snapshots
+> (Kubernetes / Prometheus / Helm / PostgreSQL, with LICENSE + pinned commit in
+> `sources/SOURCES.md`; reproduce with `sources/fetch.sh`, verify with
+> `sha256sum -c sources/SHA256SUMS`). `prepare_v1.py` builds `v1/` — 856
+> section docs from 52 files with a document-disjoint dev/holdout split
+> (holdout: 13 repo docs incl. the 81 v0.1 cases + 20 source docs; dev: 19
+> source docs; split design locked by user 2026-12-30). v1 query authoring is
+> the next work item. The frozen v0.1 files below are never touched.
 
 This is the **public open-docs blind holdout** from
 [docs/eval-plan.md](../../docs/eval-plan.md). It is frozen: changes to live

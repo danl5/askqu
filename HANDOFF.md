@@ -1,6 +1,6 @@
 # HANDOFF — AskQu current state
 
-Last updated: 2026-12-30 (Phase 0 + rename + v0.1 second-annotator review done)  
+Last updated: 2026-12-30 (Phase 1 corpus expansion + v1 dev/holdout split done)  
 Branch: `main`  
 Remote: `https://github.com/danl5/askqu.git`  
 Worktree: clean; always run `git log -5 --oneline` and `git status`.
@@ -15,7 +15,9 @@ Worktree: clean; always run `git log -5 --oneline` and `git status`.
 
 - **Status:** Phase 0 decisions locked (in `docs/eval-dataset-v1-plan.md` §10);
   `eval/internal/` → `eval/open-docs/` rename done; second-annotator review of
-  the 81 v0.1 queries done. Phase 1 corpus expansion is next.
+  the 81 v0.1 queries done; Phase 1 corpus expansion + v1 dev/holdout
+  document-disjoint split done. Next: v1 query authoring to 200 answerable +
+  80 negative.
 - **Phase 0 decisions (2026-12-30, by user):**
   1. no_answer 口径 = 方案 A 空结果（`expected.no_answer_mode: "empty"`）；
   2. 改名 = 直接 `git mv`，旧路径留指向 README，v0.1 报告/fixture 内容不改；
@@ -29,16 +31,31 @@ Worktree: clean; always run `git log -5 --oneline` and `git status`.
   filter queries ×2) + 4 systemic v1 recommendations. Report:
   [`eval/open-docs/REVIEW-v0.1.md`](eval/open-docs/REVIEW-v0.1.md).
   Frozen v0.1 files untouched.
-- **Current objective:** Phase 1 — corpus expansion (mixed direction: K8s +
-  Prometheus/Helm + PostgreSQL, each with LICENSE/NOTICE + pinned commit),
-  then document/time-disjoint dev/holdout splits toward 200 answerable +
-  80 negative. Adjudication of REVIEW-v0.1 F1–F3 is with the user/first
-  annotator and lands in the v1 dataset, not in frozen v0.1.
-- **Verification this session:** `python3 eval/open-docs/review.py` (10
-  findings, each adjudicated in the report); uniqueness claims verified by
-  fixture grep (permission/lifecycle answer evidence is unique to the
-  restricted/deprecated docs); reference sweep + path-existence check for the
-  rename. Docs-only changes; no code touched, no tests run.
+- **Done this session (Phase 1 corpus):** (a) split design locked by user —
+  **Design A**: holdout = 13 repo docs (incl. the 81 v0.1 cases) + 20 source
+  docs, dev = 19 source docs; v0.1 was peeked at aggregate once, never tuned
+  on; v1 freezes the holdout from here. (b) `eval/open-docs/sources/`: 39
+  pinned public docs — kubernetes/website @1269222d (15, CC BY 4.0),
+  prometheus/docs @2397028e + prometheus/prometheus @6aea7b8f (10, Apache-2.0),
+  helm/helm-www @25911ba8 (6, Apache-2.0), postgresql.org/docs/18 HTML→GFM via
+  pandoc (8, PostgreSQL License). Provenance: `sources/SOURCES.md` +
+  `sources/SHA256SUMS` (regenerate with `sources/sources_manifest.py`);
+  reproduce with `sources/fetch.sh`. (c) `eval/open-docs/prepare_v1.py` builds
+  `v1/`: **856 section docs / 52 files** (holdout 519 sections/33 files, dev
+  337/19); repo docs copied **verbatim from the frozen v0.1 fixture** (live
+  repo files drifted since the freeze — 3 sections — so v0.1 identity is by
+  construction, not re-parse); split per source = alternating sorted filenames
+  (deterministic); Hugo frontmatter/shortcode cleaning (glossary tooltips keep
+  their `text=` word).
+- **Current objective:** Phase 1 query authoring — expand to 200 answerable +
+  80 negative on the v1 corpus with slice minimums, incorporating REVIEW-v0.1
+  adjudications F1–F3 (still with the user/first annotator; they land in the
+  v1 dataset, not in frozen v0.1). Then Phase 2 feature fixtures.
+- **Verification this session:** v1 build checks — repo-doc keys/fields
+  byte-identical to frozen v0.1 (200/200, zero diffs); all 55 v0.1 gold keys
+  resolve in v1; no duplicate section keys (deterministic ` (n)` suffix for
+  repeated headings); no residual `{{<` shortcodes; per-source split counts
+  printed. Docs/data-only changes; no code touched, no tests run.
 
 ## What AskQu is
 
@@ -115,6 +132,9 @@ unchanged and remain valid via git history.
 - v0.1 is single-annotator and was reviewed during construction; treat as frozen regression, not an untouched final acceptance set.
 - **Snapshot freshness**: the committed fixture is a frozen snapshot based on the 13 source docs as of commit `44adcf8`. Later doc edits (including this handoff/methodology update) may make `prepare.py` output differ; that does not make the committed v0.1 fixture invalid. Only regenerate in a new dataset version, then re-seed and re-run reports.
 - Results: [`eval/open-docs/REPORT.md`](eval/open-docs/REPORT.md).
+- **v1 corpus built 2026-12-30**: `eval/open-docs/v1/` (856 section docs / 52
+  files; holdout 33 files = 13 repo + 20 source, dev 19 source files) from
+  `prepare_v1.py` over `sources/` (39 pinned public docs; see `sources/SOURCES.md`).
 
 ## Eval tooling available
 
@@ -151,12 +171,13 @@ Phase 0 items 1–4 are **decided** (see snapshot above). Remaining open:
 ## Next steps (recommended order)
 
 1. ~~Lock Phase 0 decisions~~ / ~~rename `eval/internal` → `eval/open-docs`~~ (done 2026-12-30).
-2. Run a second annotator review of the 81 v0.1 queries in `eval/open-docs/`;
-   do not silently edit frozen v0.1 reports — record review findings separately.
-3. Expand public corpus per the mixed direction (K8s + Prometheus/Helm +
-   PostgreSQL); record LICENSE/NOTICE + pinned commit per source.
-4. Create `public-dev` and document/time-disjoint `public-holdout` splits; target
-   public holdout 200 answerable + 80 negative, with slice minimums.
+2. ~~Run a second annotator review of the 81 v0.1 queries~~ (done 2026-12-30,
+   `eval/open-docs/REVIEW-v0.1.md`; F1–F3 adjudication pending with user).
+3. ~~Expand public corpus per the mixed direction~~ (done 2026-12-30,
+   `eval/open-docs/sources/` + `SOURCES.md`/`SHA256SUMS`).
+4. ~~Create document-disjoint dev/holdout split~~ (done 2026-12-30,
+   `eval/open-docs/v1/`); **next: author v1 queries** — target public holdout
+   200 answerable + 80 negative with slice minimums (dev 100–150 + 30–50).
 5. Build public feature fixtures: ACL matrix, lifecycle (draft/deprecated/
    superseded/source_deleted), L0 summary/stale, filters, no_answer, multi-doc.
 6. Extend eval runner/seeder: doc-level evidence anchors, per-case principal,
