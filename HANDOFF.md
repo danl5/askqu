@@ -1,6 +1,6 @@
 # HANDOFF — AskQu current state
 
-Last updated: 2026-12-30 (Phase 2 feature fixtures complete: 420 cases, all gates green)  
+Last updated: 2026-12-30 (Phase 3 complete: v1 baseline + 5 mutations, report committed)  
 Branch: `main`  
 Remote: `https://github.com/danl5/askqu.git`  
 Worktree: clean; always run `git log -5 --oneline` and `git status`.
@@ -13,13 +13,13 @@ Worktree: clean; always run `git log -5 --oneline` and `git status`.
 
 ## Current handoff snapshot
 
-- **Status:** Phase 0 decisions locked; rename + second-annotator review done;
-  Phase 1 corpus + v1 dev/holdout split + query authoring done (381 cases);
-  **Phase 2 done (2026-12-30)**: feature fixtures (ACL/lifecycle/L0-summary/
-  filter) + runner/seeder extension + one product fix (stale L0 summaries).
-  Dataset is now **420 cases** (holdout 250 + dev 131 + feature 39),
-  `validate.py` 0 errors. Next: Phase 3/4 v1 baseline + mutation runs and
-  dev-split tuning of the deny-case no-answer gap.
+- **Status:** Phases 0–3 done (2026-12-30). Dataset: **420 cases**
+  (holdout 250 + dev 131 + feature 39), `validate.py` 0 errors. **v1
+  baseline + 5-mutation matrix ran clean; report committed at
+  [`eval/open-docs/v1/REPORT.md`](eval/open-docs/v1/REPORT.md).** Next:
+  Phase 4 dev-split tuning (answerability gap: hybrid 0/90 no_answer
+  empty; dense-only outranks hybrid), then one frozen-holdout re-run and
+  v1 freeze.
 - **Phase 0 decisions (2026-12-30, by user):**
   1. no_answer 口径 = 方案 A 空结果（`expected.no_answer_mode: "empty"`）；
   2. 改名 = 直接 `git mv`，旧路径留指向 README，v0.1 报告/fixture 内容不改；
@@ -120,15 +120,41 @@ Worktree: clean; always run `git log -5 --oneline` and `git status`.
   no_answer=1.000, exit 0**. Three mutations all prove fixture sensitivity:
   stale-drop disabled → stale-001 leaks; alice added to eng group →
   permission-003 leaks; audience filter stripped → filterexclude-001 returns.
-- **Known remaining gap (Phase 4 target, NOT a gate failure):** deny cases
-  that may return *other* permitted docs — permission no_answer=0.250,
-  lifecycle 0.333. The leak gate is the feature assertion; no-answer quality
-  on deny cases is dev-split tuning work (dense/lexical floors), per plan §6.2
-  (leak vs no_answer metrics stay separate).
-- **Current objective:** Phase 2 **done**. Next: Phase 3/4 — v1 baseline run
-  over the full 874-doc corpus + lexical/dense/summary/ACL/lifecycle
-  mutations; tune the deny-case no-answer gap on the **dev** split only;
-  update public reports; freeze v1.
+- **Done this session (Phase 3, commits b12b1c2 + report commit):**
+  (a) **Runner metric split** — plan §6.2/§9.4: `must_not_return` hits in
+  `no_answer` cases are now *confusable returns* (soft, `confusable_count`),
+  not gate leaks; `leak_count`/`-fail-on-leak` is gate-only
+  (permission/lifecycle/stale/filter_exclude). Without this the first
+  baseline showed 32 false "leaks" (nearest-neighbor MNR is aggressive by
+  design). Also added `degraded_count` to the headline and per-split
+  aggregates (`Report.Splits`, `Case.Split`).
+  (b) **v1 baseline (hybrid, 420 cases, 874-doc corpus): hit=0.851,
+  recall=0.835, mrr=0.539, ndcg=0.604, gate leaks=0, channel_misses=0,
+  degraded=0.** Splits: holdout 0.838, dev 0.851, feature 1.000 (all 34
+  positive controls). CIs in `v1/stats-analysis.json`.
+  (c) **Mutations (all case-precise):** lexical-only hit 0.556 (paired
+  −0.295 [−0.360,−0.228]); dense-only hit 0.924/mrr 0.741 (outranks
+  hybrid — dev-split question, NOT tuned on holdout); summary-off →
+  exactly 4 channel misses, exit 1; alice+security-secret → exactly 4
+  gate leaks (3 v0.1 + 1 feature), exit 1; 2 deprecated docs reactivated
+  → exactly 2 gate leaks, exit 1. All reverts verified.
+  (d) **Report:** `eval/open-docs/v1/REPORT.md` + 6 raw JSON reports +
+  stats. Full findings there.
+- **Operator lessons (this session):** `KB_EMBEDDING_URL` needs the
+  `/embed` suffix — without it every query silently degrades to
+  lexical-only (caught via the new `degraded` count; results otherwise
+  look like a legit run). `document_summary_index.tsv` is a GENERATED
+  column — table copies need an explicit column list. zsh does not
+  word-split unquoted vars (`$RUN`/`$PSQL` idiom needs bash).
+  `kb_group_members.source` CHECK allows only 'manual'/'okta_import'.
+- **Known remaining gap (Phase 4 target, NOT a gate failure):** no-answer
+  abstention — hybrid 0/90 no_answer empty, 47 confusable returns;
+  permission deny 4/15 empty, lifecycle deny 1/4. Dense-only beats hybrid
+  on ranking (mrr 0.741 vs 0.539). Both are dev-split tuning questions
+  (floors, RRF weights); holdout stays frozen until the single re-run.
+- **Current objective:** Phase 3 **done**. Next: Phase 4 — tune
+  answerability + ranking on the **dev** split only; one frozen-holdout
+  re-run; freeze v1. Then Phase 5 (private suite) and CI tiers.
 - **Verification this session:** Phase 1 (earlier): v1 build checks — repo-doc
   keys/fields byte-identical to frozen v0.1 (200/200, zero diffs); all 55 v0.1
   gold keys resolve in v1; `validate.py` 0 errors after every batch. Phase 2:
@@ -136,6 +162,11 @@ Worktree: clean; always run `git log -5 --oneline` and `git status`.
   874 docs; feature run 39/39 gates green (hit=1.000, leaks=0,
   channel_misses=0); 3/3 mutations detected (stale-drop off, group membership
   added, filter stripped); `validate.py` 0 errors on the 420-case dataset.
+  Phase 3: full `go test ./...` green after the runner change; baseline +
+  5 mutations run end-to-end on the 874-doc corpus (numbers above);
+  determinism cross-check — 39/39 feature cases byte-identical returned sets
+  across two independent hybrid runs; all mutation reverts verified by SQL
+  counts; `report_stats.py` CIs + paired comparison computed.
 
 ## What AskQu is
 
@@ -211,7 +242,9 @@ unchanged and remain valid via git history.
 - ACL mutation (alice joined `security-secret`) produced 3 leaks and gate exit 1; lifecycle mutation (deprecated activated) produced 2 leaks and gate exit 1.
 - v0.1 is single-annotator and was reviewed during construction; treat as frozen regression, not an untouched final acceptance set.
 - **Snapshot freshness**: the committed fixture is a frozen snapshot based on the 13 source docs as of commit `44adcf8`. Later doc edits (including this handoff/methodology update) may make `prepare.py` output differ; that does not make the committed v0.1 fixture invalid. Only regenerate in a new dataset version, then re-seed and re-run reports.
-- Results: [`eval/open-docs/REPORT.md`](eval/open-docs/REPORT.md).
+- Results: [`eval/open-docs/REPORT.md`](eval/open-docs/REPORT.md) (v0.1);
+  [`eval/open-docs/v1/REPORT.md`](eval/open-docs/v1/REPORT.md) (v1 baseline +
+  mutations, 2026-12-30).
 - **v1 corpus built 2026-12-30**: `eval/open-docs/v1/` (874 docs = 856 section
   docs / 52 files + 18 hand-authored feature docs; holdout 33 files = 13 repo
   + 20 source, dev 19 source files, feature split separate) from
@@ -266,9 +299,10 @@ Phase 0 items 1–4 are **decided** (see snapshot above). Remaining open:
    expect_channels, lifecycle/source_acl/summary_source/stale_summary seeding,
    leak vs no_answer vs channel-miss metrics). Doc-level evidence anchors
    remain open (currently section-key gold only).
-7. **Next: v1 baseline run (874-doc corpus) + lexical/dense/summary/ACL/
-   lifecycle mutations; tune deny-case no-answer on dev split; update public
-   reports; freeze v1.** Keep real pilot validation in a private suite.
+7. ~~v1 baseline + mutations + public report~~ (done 2026-12-30,
+   `eval/open-docs/v1/REPORT.md`). **Next: Phase 4 dev-split tuning
+   (answerability floors, RRF/dense-only weights), one frozen-holdout
+   re-run, freeze v1.** Keep real pilot validation in a private suite.
 
 ## Working conventions for the next agent
 
