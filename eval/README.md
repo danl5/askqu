@@ -10,6 +10,8 @@
 
 构建计划见 [docs/eval-plan.md](../docs/eval-plan.md)。当前已落地的三层：
 
+> 2026-12-30 方案调整：项目是开源项目，公开测试集不能使用内部团队资料。当前 `eval/internal/` 实际基于 AskQu 公开仓库文档（Apache-2.0），v1 将重分类为公开 `eval/open-docs/`；真实 pilot 数据只进私有 suite，不入库。详见 [公开/私有评测方法论与 v1 计划](../docs/eval-dataset-v1-plan.md)。
+
 | 层 | 数据/入口 | 定位 |
 |---|---|---|
 | L1 快速回归 | [queries.1.0.jsonl](queries.1.0.jsonl) / [fixtures/corpus.1.0.json](fixtures/corpus.1.0.json) | 16 docs / 51 cases；PR 级 smoke，不能当外部效果证明 |

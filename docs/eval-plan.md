@@ -1,6 +1,7 @@
 # 检索测试集构建与执行计划（v0.1）
 
 日期：2026-12-30  
+后续方案：本文件记录 v0.1 执行结果；公开/私有评测边界与 v1 计划见 [公开测试集与私有验证集方法论](eval-dataset-v1-plan.md)。
 依据：[docs/eval-research.md](eval-research.md)  
 状态：v0.1 已执行完成；v1 扩展到 200+80 的真实业务 holdout 仍待真实 pilot 语料与第二标注人。
 
