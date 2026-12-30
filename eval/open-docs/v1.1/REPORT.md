@@ -1,3 +1,5 @@
+**English** | [中文](REPORT.zh-CN.md)
+
 # v1.1 report — summary-rich variant (2026-12-30)
 
 v1.1 answers the open question left by the v1 freeze: **the v1 corpus had only

@@ -1,3 +1,5 @@
+**English** | [中文](BASELINE.zh-CN.md)
+
 # 1.0 retrieval baseline (2026-12-29)
 
 This is a fixed, repeatable retrieval-quality baseline for the 1.0 core. It is

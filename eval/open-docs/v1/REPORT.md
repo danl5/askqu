@@ -1,3 +1,5 @@
+**English** | [中文](REPORT.zh-CN.md)
+
 # AskQu public eval v1 — baseline, mutation, and Phase 4 tuning report
 
 Run date: 2026-12-30

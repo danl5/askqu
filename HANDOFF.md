@@ -1,6 +1,6 @@
 # HANDOFF — AskQu current state
 
-Last updated: 2026-12-30 (**agent 接入套件**: `skills/askqu/SKILL.md` 使用规程 + USER_GUIDE mcp.json 示例；此前同日本提交 relevance hint `13d775a`)  
+Last updated: 2026-12-30 (**文档双语化完成**: 30 对 EN canonical + zh-CN，含 skill；政策已入 AGENTS.md 硬约束)  
 Branch: `main`  
 Remote: `https://github.com/danl5/askqu.git`  
 Worktree: clean; always run `git log -5 --oneline` and `git status`.
@@ -256,6 +256,23 @@ Worktree: clean; always run `git log -5 --oneline` and `git status`.
   via description triggers. USER_GUIDE §6: mcp.json config example + skill
   install instructions; README MCP row points at the skill. Docs-only
   change, no code touched.
+- **Done this session (bilingual docs, user decision: static docs both
+  languages, English canonical at X.md, Chinese at X.zh-CN.md):** 30 doc
+  pairs converted by 7 parallel subagent batches + skill by parent. ZH
+  sources went through `git mv` (history preserved); EN sources gained
+  zh-CN translations. Language switcher = first line of each file (after
+  frontmatter for SKILL.md). Policy enforced going forward via a new
+  AGENTS.md hard constraint (edit static docs in BOTH languages same
+  commit; HANDOFF/PROGRESS and eval/open-docs/sources/ corpus exempt).
+  Mechanical verification passed: 30 pairs, switchers, numeric-token and
+  code-block parity (only benign artifacts: translated code comments,
+  ±1-token phrasing), rename bodies byte-identical to HEAD, link
+  integrity, exemptions untouched. USER_GUIDE both versions document the
+  skill's zh-CN variant install. ENV CAVEAT for future agents: the file
+  tool layer served phantom/stale content to multiple subagents this
+  session (reads not matching disk, silently dropped batched writes) —
+  verify file state with git/shell before trusting reads in this
+  environment.
 - **Current objective:** all decisions landed; rerank path closed; relevance
   hint shipped. Next:
   (a) CI workflows per the decided tiers (PR = feature gates, nightly =

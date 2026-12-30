@@ -1,3 +1,5 @@
+**English** | [中文](README.zh-CN.md)
+
 # Moved: `eval/open-docs/`
 
 This directory was renamed to [`eval/open-docs/`](../open-docs/) on 2026-12-30

@@ -1,19 +1,25 @@
-# 烘焙镜像部署（AskQu + TEI/BGE-M3 + Qwen3.5-4B，单副本 MVP）
+**English** | [中文](README.zh-CN.md)
 
-拓扑：`kb-api`（Go，1 副本）→ `kb-tei`（TEI serving BGE-M3，CPU）+ `kb-summary`
-（llama.cpp serving Qwen3.5-4B Q4_K_M，CPU）+ PostgreSQL（pgvector ≥ 0.8）。
-BGE-M3 权重烘进 TEI 镜像，Qwen GGUF 烘进 summary 镜像，因此运行时不需要下载模型、
-不需要模型 PVC；镜像可从 Docker Hub 拉取，也可以先镜像到你的私有 registry。
+# Baked-image deployment (AskQu + TEI/BGE-M3 + Qwen3.5-4B, single-replica MVP)
 
-建议节点 **16 vCPU / 32GiB RAM / 40GB 以上磁盘**。`kb-summary` requests
-`8 CPU / 8Gi`、limits `12 CPU / 16Gi`；`kb-tei` requests `4 CPU / 4Gi`、limits
-`8 CPU / 8Gi`。两个模型 Pod 都是单副本；`kb-summary` 用 `Recreate`（模型加载占约
-3GB 内存，不能滚动时双份）。
+Topology: `kb-api` (Go, 1 replica) → `kb-tei` (TEI serving BGE-M3, CPU) +
+`kb-summary` (llama.cpp serving Qwen3.5-4B Q4_K_M, CPU) + PostgreSQL
+(pgvector ≥ 0.8). The BGE-M3 weights are baked into the TEI image and the
+Qwen GGUF is baked into the summary image, so no model download and no model
+PVC are needed at runtime; the images can be pulled from Docker Hub, or
+mirrored to your private registry first.
 
-## 1. 构建并推送镜像
+Recommended node: **16 vCPU / 32GiB RAM / 40GB+ disk**. `kb-summary` requests
+`8 CPU / 8Gi` with limits `12 CPU / 16Gi`; `kb-tei` requests `4 CPU / 4Gi`
+with limits `8 CPU / 8Gi`. Both model Pods are single-replica; `kb-summary`
+uses `Recreate` (model loading takes about 3GB of memory, so a rolling update
+cannot run two copies at once).
 
-默认使用 Docker Hub 的 `askqu` 命名空间；如果你的 Docker Hub 用户名/组织不同，
-把下面命令和 `deploy/k8s/baked/*.yaml` 里的前缀一起替换掉。
+## 1. Build and push images
+
+The `askqu` namespace on Docker Hub is used by default; if your Docker Hub
+username/organization differs, replace the prefix in the commands below and in
+`deploy/k8s/baked/*.yaml` alike.
 
 ```bash
 # AskQu 本体（repo 根目录的 Dockerfile）
@@ -31,9 +37,11 @@ docker push docker.io/askqu/askqu-tei-bge-m3:cpu-1.10
 docker push docker.io/askqu/askqu-summary:0.1.0
 ```
 
-构建 summary 镜像时可用 `--build-arg QWEN_GGUF_URL=<模型镜像>` 或
-`--build-arg LLAMA_CPP_IMAGE=<llama.cpp 镜像>`；GGUF 默认从
-`unsloth/Qwen3.5-4B-GGUF` 下载并校验 sha256。构建阶段需要外网，运行时不需要。
+When building the summary image you may use `--build-arg
+QWEN_GGUF_URL=<模型镜像>` or `--build-arg LLAMA_CPP_IMAGE=<llama.cpp 镜像>`;
+the GGUF is downloaded from `unsloth/Qwen3.5-4B-GGUF` by default and its
+sha256 is verified. The build stage needs external network access; runtime
+does not.
 
 ## 2. Secrets
 
@@ -44,9 +52,10 @@ kubectl -n askqu create secret generic kb-secrets \
   --from-literal=KB_GITHUB_TOKEN='<github-pat>'
 ```
 
-PostgreSQL 侧一次性准备：`CREATE EXTENSION IF NOT EXISTS vector;`（需 pgvector ≥ 0.8）。
+One-time preparation on the PostgreSQL side: `CREATE EXTENSION IF NOT EXISTS
+vector;` (requires pgvector ≥ 0.8).
 
-## 3. 部署
+## 3. Deploy
 
 ```bash
 kubectl apply -f deploy/k8s/baked/tei.yaml
@@ -57,18 +66,22 @@ kubectl apply -f deploy/k8s/baked/api.yaml
 kubectl -n askqu rollout status deployment/kb-api
 ```
 
-`api.yaml` 的 `kb-config` 已设置 `KB_SUMMARY_LLM_BASE_URL=http://kb-summary:8080/v1`、
-`KB_SUMMARY_LLM_MODEL=Qwen3.5-4B-Q4_K_M`、`KB_SUMMARY_CONCURRENCY=1`、
-`KB_SUMMARY_TIMEOUT=300s`。`summary.yaml` 里的 `kb-summary-tuning` ConfigMap 控制
-llama.cpp：`ctx-size=8192`、`parallel=1`、`threads=8`、`threads-batch=8`、
-`batch-size=1024`、`ubatch-size=256`、`cache-ram=256MiB`、`ctx-checkpoints=0`、
-`--reasoning off`、`--no-webui`。修改 ConfigMap 后需要
-`kubectl -n askqu rollout restart deployment/kb-summary`。
+The `kb-config` in `api.yaml` already sets
+`KB_SUMMARY_LLM_BASE_URL=http://kb-summary:8080/v1`,
+`KB_SUMMARY_LLM_MODEL=Qwen3.5-4B-Q4_K_M`, `KB_SUMMARY_CONCURRENCY=1`, and
+`KB_SUMMARY_TIMEOUT=300s`. The `kb-summary-tuning` ConfigMap in `summary.yaml`
+controls llama.cpp: `ctx-size=8192`, `parallel=1`, `threads=8`,
+`threads-batch=8`, `batch-size=1024`, `ubatch-size=256`, `cache-ram=256MiB`,
+`ctx-checkpoints=0`, `--reasoning off`, `--no-webui`. After changing the
+ConfigMap, `kubectl -n askqu rollout restart deployment/kb-summary` is
+required.
 
-若改 `parallel=2`，总 `ctx-size` 要相应加倍（如 16384），并把 kb-config 的
-`KB_SUMMARY_CONCURRENCY` 调成 2；不要设置 262K 上下文。
+If you change to `parallel=2`, the total `ctx-size` must be doubled
+accordingly (e.g. 16384), and `KB_SUMMARY_CONCURRENCY` in kb-config must be
+set to 2; do not set a 262K context.
 
-自检 embedding 链路（TEI 的协议与本地 embed_server 不同）：
+Self-check the embedding path (TEI's protocol differs from the local
+embed_server):
 
 ```bash
 kubectl -n askqu port-forward svc/kb-tei 18090:80 &
@@ -78,7 +91,7 @@ curl -s http://localhost:18090/v1/embeddings -H 'Content-Type: application/json'
 # 期望: dim = 1024
 ```
 
-自检摘要模型与非 thinking：
+Self-check the summary model and non-thinking mode:
 
 ```bash
 kubectl -n askqu port-forward svc/kb-summary 18081:8080 &
@@ -88,10 +101,12 @@ curl -s http://localhost:18081/v1/chat/completions \
   -d '{"model":"Qwen3.5-4B-Q4_K_M","messages":[{"role":"user","content":"Reply with OK"}],"max_tokens":16,"temperature":0,"chat_template_kwargs":{"enable_thinking":false}}'
 ```
 
-管理台 → **摘要** → 选择范围 → 开始批量生成摘要。默认只补空 summary；生成后写
-`document_summary_index`，检索的 `channels` 会出现 `summary`。
+Admin console → **摘要** → select a scope → start batch summary generation.
+By default only empty summaries are backfilled; after generation it writes
+`document_summary_index`, and `summary` will appear in the retrieval
+`channels`.
 
-## 4. Bootstrap（组 → 管理员 → 首次同步）
+## 4. Bootstrap (groups → admin → first sync)
 
 ```bash
 kubectl -n askqu port-forward svc/kb-api 18080:8080 &
@@ -110,7 +125,7 @@ curl -X POST http://localhost:18080/api/admin/groups \
 curl -X POST http://localhost:18080/api/admin/sync -H "Authorization: Bearer kb_…"
 ```
 
-## 5. 冒烟
+## 5. Smoke test
 
 ```bash
 curl -X POST http://localhost:18080/api/search -H "Authorization: Bearer kb_…" \
@@ -118,14 +133,24 @@ curl -X POST http://localhost:18080/api/search -H "Authorization: Bearer kb_…"
 # 有结果且 degraded=false；无权限用户应 0 结果
 ```
 
-## 备注
+## Notes
 
-- 生产环境不要设 `KB_DEV_AUTH`；用户走个人访问令牌（Okta OIDC 是后续工作项）。
-- `kb-api` / `kb-tei` / `kb-summary` Service 是 ClusterIP；对外接公司 Ingress/VPN + TLS。
-- 摘要 worker 在 `kb-api` 进程内，使用 PostgreSQL queue（`SKIP LOCKED`、租约、重试）。
-  `kb-api` 多副本共享队列安全，但 MCP 有状态会话仍要求 1 副本。
-- TEI 单副本 CPU 约可支撑试点 QPS；要上量先加副本（无状态，可直接扩）再压测。
-- 不使用摘要时可不 apply `summary.yaml`，同时去掉 `api.yaml` 里 `KB_SUMMARY_*`；
-  否则摘要 job 会连接失败。不要用本地 Compose 的 8GB 参数直接套生产节点。
-- `KB_DENSE_MIN_SCORE` / `KB_LEXICAL_MIN_SCORE` 需按你的语料重新校准；示例里不设值。
-  ACL 对账（reader_group 与仓库实际权限同步）目前靠人工维护。
+- Do not set `KB_DEV_AUTH` in production; users authenticate with personal
+  access tokens (Okta OIDC is a later work item).
+- The `kb-api` / `kb-tei` / `kb-summary` Services are ClusterIP; external
+  access goes through the corporate Ingress/VPN + TLS.
+- The summary worker runs inside the `kb-api` process and uses a PostgreSQL
+  queue (`SKIP LOCKED`, leases, retries). It is safe for multiple `kb-api`
+  replicas to share the queue, but MCP stateful sessions still require 1
+  replica.
+- A single TEI replica on CPU can roughly sustain pilot-level QPS; to scale
+  up, add replicas first (it is stateless and can be scaled directly), then
+  load-test.
+- If summaries are not used, you can skip applying `summary.yaml` and remove
+  the `KB_SUMMARY_*` settings from `api.yaml`; otherwise summary jobs will
+  fail to connect. Do not copy the local Compose 8GB parameters directly onto
+  production nodes.
+- `KB_DENSE_MIN_SCORE` / `KB_LEXICAL_MIN_SCORE` need to be recalibrated for
+  your corpus; the examples leave them unset. ACL reconciliation (syncing
+  reader_group with the repository's actual permissions) is currently
+  maintained manually.

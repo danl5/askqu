@@ -1,24 +1,26 @@
-# 检索评测集
+**English** | [中文](README.zh-CN.md)
 
-评测使用 JSONL：每行一个 JSON 对象表示一个查询。它和 `docs/askqu-design.md` §11 的评测规范对应。
+# Retrieval evaluation dataset
 
-**1.0 官方 baseline 见 [BASELINE.md](BASELINE.md)**：固定 16 篇语料、51 条查询、可重复 seeding、全量报告与 lexical-only ablation。
+Evaluations use JSONL: each line is a single JSON object representing one query. It corresponds to the evaluation spec in `docs/askqu-design.md` §11.
 
-现有 baseline 只作为 PR 级快速回归；外部公开集的评估结论与自建盲测方案见 [docs/eval-research.md](../docs/eval-research.md)。
+**See [BASELINE.md](BASELINE.md) for the official 1.0 baseline**: a fixed 16-document corpus, 51 queries, reproducible seeding, a full report, and a lexical-only ablation.
 
-## 分层评测（2026-12-30）
+The current baseline only serves as a PR-level quick regression; for conclusions on external public datasets and the self-built blind-test plan, see [docs/eval-research.md](../docs/eval-research.md).
 
-构建计划见 [docs/eval-plan.md](../docs/eval-plan.md)。当前已落地的三层：
+## Tiered evaluation (2026-12-30)
 
-> 2026-12-30 方案调整：项目是开源项目，公开测试集不能使用内部团队资料。原 `eval/internal/` 基于 AskQu 公开仓库文档（Apache-2.0），已在 v1 Phase 0 直接改名为公开 `eval/open-docs/`（旧路径留有指向 README）；真实 pilot 数据只进私有 suite，不入库。详见 [公开/私有评测方法论与 v1 计划](../docs/eval-dataset-v1-plan.md)。
+For the build plan, see [docs/eval-plan.md](../docs/eval-plan.md). The three tiers currently in place:
 
-| 层 | 数据/入口 | 定位 |
+> 2026-12-30 plan adjustment: the project is open source, so public test sets cannot use internal team material. The former `eval/internal/` was based on the AskQu public repository docs (Apache-2.0) and was renamed directly to the public `eval/open-docs/` in v1 Phase 0 (the old path keeps a pointer README); real pilot data only goes into the private suite and is not committed. See [Public/private evaluation methodology and v1 plan](../docs/eval-dataset-v1-plan.md) for details.
+
+| Tier | Data / entry | Role |
 |---|---|---|
-| L1 快速回归 | [queries.1.0.jsonl](queries.1.0.jsonl) / [fixtures/corpus.1.0.json](fixtures/corpus.1.0.json) | 16 docs / 51 cases；PR 级 smoke，不能当外部效果证明 |
-| L2 公共锚点 | [qasper-public/README.md](qasper-public/README.md) / [REPORT.md](qasper-public/REPORT.md) | QASPER validation，4,352 section docs / 895 answerable；已知论文上下文下的证据检索 |
-| L3 公开文档 holdout | [open-docs/README.md](open-docs/README.md) / [REPORT.md](open-docs/REPORT.md) | AskQu 公开文档冻结语料，200 section docs / 81 cases（66 answerable + 15 negative）；主验收 v0.1 |
+| L1 quick regression | [queries.1.0.jsonl](queries.1.0.jsonl) / [fixtures/corpus.1.0.json](fixtures/corpus.1.0.json) | 16 docs / 51 cases; PR-level smoke, not valid as external effectiveness evidence |
+| L2 public anchor | [qasper-public/README.md](qasper-public/README.md) / [REPORT.md](qasper-public/REPORT.md) | QASPER validation, 4,352 section docs / 895 answerable; evidence retrieval with known paper context |
+| L3 public-docs holdout | [open-docs/README.md](open-docs/README.md) / [REPORT.md](open-docs/REPORT.md) | AskQu public-docs frozen corpus, 200 section docs / 81 cases (66 answerable + 15 negative); primary acceptance for v0.1 |
 
-置信区间和配对比较：
+Confidence intervals and paired comparisons:
 
 ```bash
 python3 eval/tools/report_stats.py \
@@ -28,34 +30,34 @@ python3 eval/tools/report_stats.py \
   --compare eval/open-docs/ablation-lexical-only.json
 ```
 
-## 字段
+## Fields
 
-| 字段 | 必填 | 含义 |
+| Field | Required | Meaning |
 |---|---|---|
-| `id` | 是 | 稳定的用例 ID，如 `q-exact-001` |
-| `query` | 是 | 用户真实问法；不要把文档标题直接当问题 |
-| `bucket` | 是 | `exact` / `fuzzy` / `mixed` / `ambiguous` / `filter` / `no_answer` / `permission` / `lifecycle` |
-| `gold` | 非空结果 bucket 必填 | 数组：`{"doc_key":"…","anchor":"…","facts":["…"]}`；固定 fixture 用 `doc_key`（经 manifest 解析为 doc_id），也可直接写 `doc_id`；`anchor` 可选，但强烈建议填 |
-| `acceptable_docs` | 否 | 其他可接受文档的 doc_id |
-| `must_not_return` | 否 | 该 principal 无权看到、或会构成越权的文档 ID；任何出现都算泄漏 |
-| `must_not_return_keys` | 否 | 通过 manifest 解析的 must_not_return 文档 key（固定 fixture 用） |
-| `doc_type` / `domain` / `audience` / `applies_to` / `tag` | 否 | 传给检索服务的过滤条件；过滤只能收窄已授权候选 |
-| `notes` | 否 | 标注说明/歧义原因 |
+| `id` | yes | Stable case ID, e.g. `q-exact-001` |
+| `query` | yes | The real user phrasing; do not use a document title directly as the question |
+| `bucket` | yes | `exact` / `fuzzy` / `mixed` / `ambiguous` / `filter` / `no_answer` / `permission` / `lifecycle` |
+| `gold` | required for buckets with non-empty results | Array: `{"doc_key":"…","anchor":"…","facts":["…"]}`; fixed fixtures use `doc_key` (resolved to doc_id via the manifest), or write `doc_id` directly; `anchor` is optional but strongly recommended |
+| `acceptable_docs` | no | doc_ids of other acceptable documents |
+| `must_not_return` | no | IDs of documents this principal is not allowed to see, or whose return would constitute a privilege violation; any occurrence counts as a leak |
+| `must_not_return_keys` | no | must_not_return document keys resolved via the manifest (for fixed fixtures) |
+| `doc_type` / `domain` / `audience` / `applies_to` / `tag` | no | Filter conditions passed to the retrieval service; filters can only narrow already-authorized candidates |
+| `notes` | no | Annotation notes / reasons for ambiguity |
 
-`doc_id` 是 `/api/docs` 或 `/api/docs/{id}` 返回的内部 ID。`anchor` 是 `kb_outline` / 搜索结果中的 section anchor。
+`doc_id` is the internal ID returned by `/api/docs` or `/api/docs/{id}`. `anchor` is the section anchor in `kb_outline` / search results.
 
-`doc_key` 用于固定语料：`kbevalseed` 写 manifest 保存 `doc_key -> doc_id` 映射，
-`kbeval -manifest ...` 会在运行前解析。
-未提供 manifest 时 `doc_key` 用例会被拒绝，不会默默算成 no-answer。
+`doc_key` is for fixed corpora: `kbevalseed` writes a manifest storing the `doc_key -> doc_id` mapping,
+and `kbeval -manifest ...` resolves it before running.
+When no manifest is provided, `doc_key` cases are rejected instead of being silently counted as no-answer.
 
-## 运行
+## Running
 
 ```bash
 KB_DATABASE_URL="postgres://postgres@localhost:5432/kb?sslmode=disable" \
 go run ./cmd/kbeval -queries eval/queries.jsonl -user alice -k 10 -json eval/report.json
 ```
 
-固定 baseline 的 seed + 运行：
+Seed + run for the fixed baseline:
 
 ```bash
 KB_DATABASE_URL="postgres://postgres@localhost:55432/kb_eval?sslmode=disable" \
@@ -70,37 +72,39 @@ go run ./cmd/kbeval -queries eval/queries.1.0.jsonl \
   -json eval/baseline-report.json
 ```
 
-`kbevalseed -reset` 会 `drop schema public cascade`，仅接受 URL 路径包含
-`eval` 的一次性数据库。`KB_DENSE_MIN_SCORE` 默认 0.50；设 0 可关闭 dense
-相似度阈值，用于对比/校准（见 [BASELINE.md](BASELINE.md) 的 dense-score floor）。
-检索通道默认与产品一致：BGE-M3 embedder 下词法通道默认关闭（dense-only，
-v1/v1.1 冻结操作点）；`KB_LEXICAL_MIN_SCORE=0` 复现 legacy hybrid，
-`KB_LEXICAL_MIN_SCORE=999999` 是旧的 dense-only 写法（仍有效，但已多余）。
+`kbevalseed -reset` runs `drop schema public cascade` and only accepts a disposable
+database whose URL path contains `eval`. `KB_DENSE_MIN_SCORE` defaults to 0.50; setting
+it to 0 disables the dense similarity threshold for comparison/calibration (see the
+dense-score floor in [BASELINE.md](BASELINE.md)).
+Retrieval channels match the product by default: with the BGE-M3 embedder the lexical
+channel is off by default (dense-only, the v1/v1.1 frozen operating point);
+`KB_LEXICAL_MIN_SCORE=0` reproduces legacy hybrid, and `KB_LEXICAL_MIN_SCORE=999999`
+is the old dense-only spelling (still works, but now redundant).
 
-可用阈值（示例）：
+Available thresholds (example):
 
 ```bash
 go run ./cmd/kbeval ... -min-hit 0.9 -min-recall 0.8 -min-no-answer 0.7
 ```
 
-默认任何 `must_not_return` 命中都会以非零状态退出（权限/生命周期门禁）。
+By default, any `must_not_return` hit exits with a non-zero status (permission/lifecycle gate).
 
-## 指标
+## Metrics
 
-- 文档级 `Hit@K`、`Recall@K`、`MRR`、二进制 `nDCG@K`；
-- 指定 anchor 时的 section hit；
-- `LeakCount` / `LeakedDocs`：`must_not_return` 被返回即泄漏；
-- `no_answer`：返回空结果算正确，返回任意结果记 false positive；
-- 全部按 `bucket` 分组输出，避免总体平均掩盖关键领域失败。
+- Document-level `Hit@K`, `Recall@K`, `MRR`, binary `nDCG@K`;
+- Section hit when an anchor is specified;
+- `LeakCount` / `LeakedDocs`: a returned `must_not_return` is a leak;
+- `no_answer`: returning empty is correct; returning anything is recorded as a false positive;
+- Everything is reported grouped by `bucket`, so overall averages do not hide failures in key areas.
 
-## 最低建议
+## Minimum recommendations
 
-- 对每个 bucket 至少 15–30 条；总共 60–120 条以上；
-- 至少两个人标注/复核；分歧记录下来；
-- 每次改切块、embedding、RRF、metadata filter、权限策略后重跑同一份；
-- 新领域独立加 case，同时回归旧 case；
-- 评测集与文档版本一起 version，不随实现调整答案。 
+- At least 15–30 cases per bucket; 60–120+ in total;
+- At least two people annotate/review; record disagreements;
+- Rerun the same set after every change to chunking, embedding, RRF, metadata filter, or permission policy;
+- Add cases for new domains independently while regressing the old cases;
+- Version the evaluation set together with the document versions; do not adjust the answers to follow the implementation.
 
-## 模板
+## Template
 
-`queries.example.jsonl` 只有两条占位样例；复制成 `queries.jsonl`，替换为真实 `doc_id` / anchor 后再用于门槛。
+`queries.example.jsonl` contains only two placeholder samples; copy it to `queries.jsonl` and replace them with real `doc_id` / anchor values before using it for gating.

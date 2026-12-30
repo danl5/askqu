@@ -1,58 +1,69 @@
 ---
 name: askqu
 description: >-
-  查询 AskQu 团队知识库（kb_search / kb_outline / kb_read / kb_list MCP 工具）
-  并正确解读结果。当问题涉及内部文档、runbook、设计决策、内部工具/API/配置/
-  错误码，或用户提到"知识库 / 内部文档 / kb / AskQu"时使用；调用任何 kb_*
-  工具前应先阅读本规程。
+  Query the AskQu team knowledge base (kb_search / kb_outline / kb_read /
+  kb_list MCP tools) and interpret results correctly. Use for questions about
+  internal docs, runbooks, design decisions, internal tooling/APIs/config/
+  error codes, or when the user mentions "知识库 / 内部文档 / kb / AskQu";
+  read this before calling any kb_* tool.
 ---
 
-# AskQu 知识库使用规程
+**English** | [中文](SKILL.zh-CN.md)
 
-## 何时用 / 不用
+# AskQu knowledge base usage procedure
 
-- **用**：内部知识问题——团队文档、runbook、设计决策、内部工具用法、历史
-  故障复盘、内部 API/配置/错误码。
-- **不用**：通用编程/常识问题（直接答）；用户已在对话中给出文档内容
-  （不用再检索）。
+## When to use / not use
 
-## 标准流程
+- **Use**: internal knowledge questions — team docs, runbooks, design
+  decisions, internal tooling usage, incident retrospectives, internal
+  APIs/config/error codes.
+- **Don't**: general programming/common-knowledge questions (answer
+  directly); the user already pasted the document content in the
+  conversation (no need to retrieve).
 
-1. `kb_search(query)`——query 保留用户的精确标识符（错误码、配置名、
-   路径）原样不动，自然语言部分可改写。
-2. 看结果的 `relevance` 与 `match_reason`（解读见下表）。
-3. 命中文档但不确定哪一节 → `kb_outline(doc_id)` 定位。
-4. **引用前必须 `kb_read(doc_id, anchor)` 核实正文**——snippet 只是定位
-   线索，不是证据。
-5. 回答时标明来源（文档标题 + anchor）。
+## Standard flow
 
-## relevance 解读
+1. `kb_search(query)` — keep the user's exact identifiers (error codes,
+   config names, paths) verbatim in the query; the natural-language part
+   may be rephrased.
+2. Check each result's `relevance` and `match_reason` (table below).
+3. Hit a document but unsure which section → `kb_outline(doc_id)`.
+4. **Verify with `kb_read(doc_id, anchor)` before citing** — a snippet is
+   a locator, not evidence.
+5. Cite the source (document title + anchor) in your answer.
 
-| 值 | 含义 | 行为准则 |
+## Interpreting relevance
+
+| Value | Meaning | Behavior |
 |---|---|---|
-| `high` | 主题高度相关 | 仍需 `kb_read` 核实。高分也可能是近域难负例（错误版本、不存在的参数、张冠李戴）——核实的是"是否回答了这个确切问题"，不是"是否讲了这个话题" |
-| `medium` | 可能相关 | 先 `kb_outline` / `kb_read` 核实，再决定是否引用 |
-| `low` | 弱相关 | 默认不引用；仅在没有更好结果时当作深入线索 |
-| （缺省） | dense 通道无意见（服务 degraded 或纯词法命中） | 凭 `match_reason` 判断：`exact` 可核实后引用，`semantic` 谨慎 |
+| `high` | Strong topical match | Still verify with `kb_read`. High scores also occur for near-domain hard negatives (wrong version, nonexistent parameter, cross-doc misattribution) — verify "does it answer THIS exact question", not "does it discuss the topic" |
+| `medium` | Possibly relevant | Verify via `kb_outline` / `kb_read` before deciding to cite |
+| `low` | Weak match | Do not cite by default; use only as a lead when nothing better exists |
+| (absent) | Dense channel has no opinion (service degraded or lexical-only hit) | Judge by `match_reason`: `exact` may be cited after verification, `semantic` with caution |
 
-## 无答案契约（最重要的一条）
+## The no-answer contract (the most important rule)
 
-- 没有任何命中能回答**这个确切问题**时，明说"知识库里没有答案"，
-  **不要**引用貌似相关的文档凑答案——那是幻觉燃料。
-- 给出自助方向：换关键词或精确标识符再搜一次；`kb_list` 按
-  domain/doc_type 浏览；（若部署配置了）建议用户查外部源。
-- "搜不到"也可能是权限不足——可以提示"文档可能存在但你无权访问"。
+- When no hit answers **this exact question**, say "the knowledge base has
+  no answer" — do **not** cite loosely-related documents to fill the gap;
+  that is hallucination fuel.
+- Offer self-serve directions: retry with different keywords or exact
+  identifiers; browse by domain/doc_type via `kb_list`; (if the deployment
+  configured it) suggest checking external sources.
+- "Not found" can also mean insufficient permission — you may note "the
+  document may exist but you don't have access".
 
-## 反模式
+## Anti-patterns
 
-- ❌ 凭 `kb_search` 的 snippet 直接回答，不读正文
-- ❌ 把 `relevance` 当门控（"high 就引用、low 就拒答"）——它是提示，
-  判定只能靠 `kb_read` 核实
-- ❌ 无答案时引用"最相关"的文档充数
-- ❌ 批量 `kb_read` 多篇全文灌进上下文——先 `kb_outline` 定位再精读
-- ❌ 响应带 `degraded` 时隐瞒——应告知用户"语义通道降级，结果可能不全"
+- ❌ Answering from the `kb_search` snippet without reading the body
+- ❌ Using `relevance` as a gate ("cite if high, refuse if low") — it is a
+  hint; the verdict comes only from `kb_read` verification
+- ❌ Citing the "most relevant" doc when nothing actually answers
+- ❌ Bulk-reading many full documents into context — locate with
+  `kb_outline` first, then read precisely
+- ❌ Hiding a `degraded` response — tell the user "semantic channel
+  degraded, results may be incomplete"
 
-## 备注
+## Notes
 
-- 所有工具按调用者身份逐次鉴权，结果因人而异；不要跨用户缓存或转述
-  检索结果。
+- All tools authorize per call as the calling user; results vary by
+  identity. Do not cache or relay retrieval results across users.

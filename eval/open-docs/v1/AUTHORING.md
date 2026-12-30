@@ -1,3 +1,5 @@
+**English** | [中文](AUTHORING.zh-CN.md)
+
 # v1 query authoring contract
 
 Methodology rules for the v1 open-docs dataset. These lock the REVIEW-v0.1

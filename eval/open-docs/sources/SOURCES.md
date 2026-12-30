@@ -1,3 +1,5 @@
+**English** | [中文](SOURCES.zh-CN.md)
+
 # Sources
 
 Public documentation snapshots for the open-docs v1 corpus.

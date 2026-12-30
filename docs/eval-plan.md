@@ -1,69 +1,71 @@
-# 检索测试集构建与执行计划（v0.1）
+**English** | [中文](eval-plan.zh-CN.md)
 
-日期：2026-12-30  
-后续方案：本文件记录 v0.1 执行结果；公开/私有评测边界与 v1 计划见 [公开测试集与私有验证集方法论](eval-dataset-v1-plan.md)。
-依据：[docs/eval-research.md](eval-research.md)  
-状态：v0.1 已执行完成；v1 扩展到 200+80 的真实业务 holdout 仍待真实 pilot 语料与第二标注人。
+# Retrieval Test Set Construction and Execution Plan (v0.1)
 
-## 0. 目标
+Date: 2026-12-30  
+Follow-up: this document records the v0.1 execution results; for the public/private evaluation boundary and the v1 plan see [Public Test Suite and Private Validation Suite Methodology](eval-dataset-v1-plan.md).  
+Basis: [docs/eval-research.md](eval-research.md)  
+Status: v0.1 execution complete; the v1 expansion to a 200+80 real-business holdout still awaits real pilot corpora and a second annotator.
 
-把评测从“51 条自造 fixture 的回归测试”升级为可以支撑发布决策的分层测试体系：
+## 0. Goals
 
-1. **公共锚点**：可复现的 Qasper validation 证据检索集，防止只对自家 fixture 过拟合；
-2. **内部 holdout**：冻结的 AskQu 文档语料与查询，覆盖精确、改述、多文档、过滤、无答案、权限和生命周期；
-3. **指标与不确定性**：证据/章节级指标、Wilson 置信区间、按文档/论文聚类的 bootstrap；
-4. **有效性验证**：用故意做坏的检索器和变异测试证明测试集有辨别力；
-5. **回归门禁**：保留 51-case synthetic baseline 作为 PR 级快速回归。
+Upgrade the evaluation from "a regression test of 51 self-made fixtures" to a layered testing system that can support release decisions:
 
-核心原则：
+1. **Public anchor**: a reproducible Qasper validation evidence retrieval set, preventing overfitting to our own fixtures;
+2. **Internal holdout**: a frozen AskQu document corpus and queries covering exact, paraphrase, multi-document, filter, no-answer, permission, and lifecycle cases;
+3. **Metrics and uncertainty**: evidence/section-level metrics, Wilson confidence intervals, and bootstrap clustered by document/paper;
+4. **Validity verification**: prove the test set is discriminative using deliberately broken retrievers and mutation testing;
+5. **Regression gates**: keep the 51-case synthetic baseline as a fast PR-level regression.
 
-- 公开集只提供外部信号，不替代内部语料/ACL 验收；
-- holdout 在冻结后不用于调阈值、不改题面来迁就系统；
-- 不把 LLM judge/答案准确率作为检索主指标；
-- 不把 OpenViking 的 AGPL 代码复制进 AskQu（Apache-2.0）。
+Core principles:
 
-## 1. 测试集分层
+- The public set provides only an external signal; it does not replace acceptance on internal corpora/ACL;
+- Once frozen, the holdout is not used to tune thresholds, and questions are not edited to accommodate the system;
+- LLM judge / answer accuracy is not used as a primary retrieval metric;
+- OpenViking's AGPL code is not copied into AskQu (Apache-2.0).
 
-| 层 | 内容 | 规模（本版） | 频率与用途 |
+## 1. Test set tiers
+
+| Tier | Content | Size (this version) | Frequency and purpose |
 |---|---|---|---|
-| L0 | Go 单元/集成测试、ACL/RRF/provider 契约 | 现有测试集 | 每次提交；确定性正确性 |
-| L1 | synthetic baseline `eval/queries.1.0.jsonl` | 16 docs / 45 chunks / 51 cases | 每次 PR；快速回归，不作为效果证明 |
-| L2 | Qasper validation 公共锚点 | 281 papers → 4,352 section docs / 895 条门禁题（另有 32 条多 gold 暂排除、60 条 unanswerable 留作回答充分性） | 发布/模型或阈值变更；外部证据检索信号 |
-| L3 | AskQu 文档内部 holdout v0.1 | 13 files → 200 section docs / 81 cases（66 answerable + 15 negative） | 发布候选；内部证据检索/过滤/无答案/ACL 主验收 |
-| L4 | 答案忠实度/引用支持度（可选） | 待接入 | 后续补充，只作报告，不作检索主门禁 |
+| L0 | Go unit/integration tests, ACL/RRF/provider contracts | existing test suite | Every commit; deterministic correctness |
+| L1 | synthetic baseline `eval/queries.1.0.jsonl` | 16 docs / 45 chunks / 51 cases | Every PR; fast regression, not quality proof |
+| L2 | Qasper validation public anchor | 281 papers → 4,352 section docs / 895 gated questions (32 multi-gold temporarily excluded, 60 unanswerable reserved for answer sufficiency) | Releases / model or threshold changes; external evidence retrieval signal |
+| L3 | AskQu document internal holdout v0.1 | 13 files → 200 section docs / 81 cases (66 answerable + 15 negative) | Release candidates; primary acceptance for internal evidence retrieval/filter/no-answer/ACL |
+| L4 | Answer faithfulness / citation support (optional) | not yet wired in | Added later; reporting only, not a primary retrieval gate |
 
-## 2. L2：Qasper 公共锚点
+## 2. L2: Qasper public anchor
 
-### 2.1 数据与固定方式
+### 2.1 Data and pinning
 
-- 源：QASPER v0.3 validation，CC BY 4.0；281 papers / 1,005 questions。
-- 固定 `eval/qasper-public/validation.parquet`，SHA-256 写入 `prepare.py` 与 `DATASET_NOTICE.md`。
-- 语料转换：每篇论文拆成 section 文档（另含 Abstract 与 Figures/Tables caption 文档），共 4,352 docs。
-- 查询：`In the paper "<title>", <question>`，显式说明它是**已知论文上下文下的 section evidence retrieval**，不是跨论文文档找源。
-- 标签：每条 evidence 段落映射到包含它的最小 section；2,085/2,085 evidence 成功映射。
-- 895 条进入主门禁（每题 gold section ≤3）；32 条多 gold 放入 `queries.excluded-multi-gold.jsonl` 待人工审查；60 条全标注 unanswerable + 18 条无 evidence 题保留在 `unanswerable.jsonl` / 源数据中，后续做答案充分性，不混入检索 no-answer 指标。
+- Source: QASPER v0.3 validation, CC BY 4.0; 281 papers / 1,005 questions.
+- Pinned `eval/qasper-public/validation.parquet`, SHA-256 recorded in `prepare.py` and `DATASET_NOTICE.md`.
+- Corpus conversion: each paper is split into section documents (plus Abstract and Figures/Tables caption documents), 4,352 docs total.
+- Queries: `In the paper "<title>", <question>`, explicitly making it **section evidence retrieval with known paper context**, not cross-paper document source finding.
+- Labels: each evidence paragraph is mapped to the smallest section containing it; 2,085/2,085 evidence spans mapped successfully.
+- 895 questions enter the main gate (gold sections ≤3 per question); 32 multi-gold questions go to `queries.excluded-multi-gold.jsonl` pending manual review; 60 fully unanswerable-annotated + 18 evidence-less questions are kept in `unanswerable.jsonl` / the source data for later answer-sufficiency work, and are not mixed into the retrieval no-answer metric.
 
-### 2.2 输出文件
+### 2.2 Output files
 
 ```text
 eval/qasper-public/
   validation.parquet
   DATASET_NOTICE.md
-  prepare.py                 # 校验 sha256，生成 fixture/queries/stats
-  queries.jsonl              # 生成后可提交；895 门禁题
+  prepare.py                 # verifies sha256, generates fixture/queries/stats
+  queries.jsonl              # committable once generated; 895 gated questions
   queries.excluded-multi-gold.jsonl
   unanswerable.jsonl
-  manifest.json              # kbevalseed 输出的 doc_key -> doc_id
+  manifest.json              # doc_key -> doc_id from kbevalseed output
   report.json
   REPORT.md
 ```
 
-`fixture.json`（约 8MB）由 `prepare.py` 确定性生成，默认放 `.cache/eval/qasper-public/`，不提交整份大 JSON；数据和生成器已固定，可重现。
+`fixture.json` (~8MB) is deterministically generated by `prepare.py`, stored by default in `.cache/eval/qasper-public/`; the full large JSON is not committed. Data and generator are pinned and reproducible.
 
-### 2.3 运行方式
+### 2.3 How to run
 
 ```bash
-# 需要一次性 eval DB；embedding server 使用本地 BGE-M3 + MPS
+# Requires a disposable eval DB; embedding server uses local BGE-M3 + MPS
 PYTHONPATH=$PWD/.cache/py python3 eval/qasper-public/prepare.py
 
 KB_DATABASE_URL="postgres://postgres@localhost:55432/kb_qasper_eval?sslmode=disable" \
@@ -82,44 +84,44 @@ python3 eval/tools/report_stats.py \
   --report eval/qasper-public/report.json
 ```
 
-## 3. L3：内部 holdout v0.1
+## 3. L3: Internal holdout v0.1
 
-### 3.1 冻结语料
+### 3.1 Frozen corpus
 
-- 来源：AskQu 仓库 13 篇 Markdown 文档（README、用户/管理员手册、设计、摘要设计、评测文档、K8s 部署文档、loadtest 等），排除 `PROGRESS.md`。
-- 按与 chunker 相同的 Markdown heading 规则拆成 200 个 section 文档。
-- 元数据由冻结 fixture 固定：
-  - `docs/eval-research.md`（20 sections）→ `restricted`，`security-secret` 组，用于 ACL 用例；
-  - `loadtest/README.md`（2 sections）→ `deprecated`，用于生命周期用例；
-  - 其余按 file/section 分配 `doc_type`、`domain`、`tag`，用于 filter 用例。
-- 冻结文件：`eval/open-docs/fixture.json`、`eval/open-docs/sections.jsonl`、`eval/open-docs/queries.jsonl`（2026-12-30 由 `eval/internal/` 改名而来）。文档变更不应自动改变已发布的 holdout；新版本走新的版本号。
+- Source: 13 Markdown documents from the AskQu repository (README, user/admin guides, design, summary design, evaluation docs, K8s deployment docs, loadtest, etc.), excluding `PROGRESS.md`.
+- Split into 200 section documents using the same Markdown heading rules as the chunker.
+- Metadata pinned by the frozen fixture:
+  - `docs/eval-research.md` (20 sections) → `restricted`, `security-secret` group, for ACL cases;
+  - `loadtest/README.md` (2 sections) → `deprecated`, for lifecycle cases;
+  - the rest are assigned `doc_type`, `domain`, `tag` by file/section, for filter cases.
+- Frozen files: `eval/open-docs/fixture.json`, `eval/open-docs/sections.jsonl`, `eval/open-docs/queries.jsonl` (renamed from `eval/internal/` on 2026-12-30). Document changes must not silently alter a published holdout; new versions get new version numbers.
 
-### 3.2 标注与覆盖（v0.1）
+### 3.2 Annotation and coverage (v0.1)
 
-| bucket | n | 说明 |
+| bucket | n | Notes |
 |---|---:|---|
-| exact | 15 | 配置项、API、错误码、命令 |
-| fuzzy | 16 | 改述/中文问题 |
-| mixed | 10 | 精确 token + 自然语言 |
-| multi | 10 | 需要多个 section 证据 |
-| ambiguous | 5 | 多个合法答案/视角 |
+| exact | 15 | Config items, APIs, error codes, commands |
+| fuzzy | 16 | Paraphrased/Chinese questions |
+| mixed | 10 | Exact tokens + natural language |
+| multi | 10 | Requires evidence from multiple sections |
+| ambiguous | 5 | Multiple legitimate answers/perspectives |
 | filter | 10 | `doc_type` / `domain` / `tag` |
-| no_answer | 10 | 不支持/越界功能，期望空结果 |
-| permission | 3 | 仅存在于 restricted 文档的查询，期望空结果且无泄漏 |
-| lifecycle | 2 | 仅存在于 deprecated 文档的查询，期望空结果 |
-| **合计** | **81** | **66 answerable + 15 negative** |
+| no_answer | 10 | Unsupported/out-of-scope features, expecting empty results |
+| permission | 3 | Queries answerable only from restricted documents, expecting empty results and no leakage |
+| lifecycle | 2 | Queries answerable only from deprecated documents, expecting empty results |
+| **Total** | **81** | **66 answerable + 15 negative** |
 
-标注规则：
-- 每条 answerable 给出 `doc_key`（section-level gold）；每题尽量只要求一个 section；
-- 无答案/权限/生命周期用例显式记录预期空结果；权限/生命周期用例带 `must_not_return_keys`；
-- 查询不直接复制标题；允许 exact bucket 使用真实用户会输入的标识符；
-- **限制**：v0.1 是单标注人、自建语料；尚未具备两人独立标注与真实用户查询日志，不能冒充最终生产验收。v1 扩展需要真实 pilot 语料、第二标注人与 200+80 的规模。
+Annotation rules:
+- Every answerable case specifies a `doc_key` (section-level gold); each question requires at most one section where possible;
+- no-answer/permission/lifecycle cases explicitly record expected empty results; permission/lifecycle cases carry `must_not_return_keys`;
+- queries do not copy titles verbatim; the exact bucket may use identifiers a real user would type;
+- **Limitation**: v0.1 is single-annotator over a self-built corpus; without two independent annotators and real user query logs it cannot pass as final production acceptance. The v1 expansion needs real pilot corpora, a second annotator, and the 200+80 scale.
 
-### 3.3 输出与运行
+### 3.3 Outputs and running
 
 ```text
 eval/open-docs/
-  prepare.py                  # 冻结语料生成器（只在新版本时运行）
+  prepare.py                  # frozen corpus generator (run only for new versions)
   sections.jsonl
   fixture.json
   queries.jsonl
@@ -128,75 +130,78 @@ eval/open-docs/
   REPORT.md
 ```
 
-运行方式与 Qasper 相同，数据库用 `kb_open_docs_eval`（旧名 `kb_internal_eval` 亦可），seed 使用 `eval/open-docs/fixture.json`、`eval/open-docs/manifest.json`，run 使用 `eval/open-docs/queries.jsonl`。
+Run the same way as Qasper, with database `kb_open_docs_eval` (the old name `kb_internal_eval` also works), seeding from `eval/open-docs/fixture.json` and `eval/open-docs/manifest.json`, and running with `eval/open-docs/queries.jsonl`.
 
-## 4. 指标与统计
+## 4. Metrics and statistics
 
-`kbeval` 现有指标（保持兼容）：
+Existing `kbeval` metrics (kept compatible):
 
-- 文档级 `Hit@K`、`Recall@K`、`MRR`、二进制 `nDCG@K`；
-- `section_hit`（指定 anchor 时）；
-- `no_answer` 空结果率；
-- `must_not_return` 泄漏数（硬门禁 0）。
+- document-level `Hit@K`, `Recall@K`, `MRR`, binary `nDCG@K`;
+- `section_hit` (when an anchor is specified);
+- `no_answer` empty-result rate;
+- `must_not_return` leak count (hard gate 0).
 
-本版对 section-level 语料（Qasper/internal）把每个 section 作为一个文档：gold doc = 证据所在 section，因此文档级 Recall@10 可直接解释为 section evidence recall@10 的代理指标。
+This version treats each section as one document for section-level corpora (Qasper/internal): gold doc = the section containing the evidence, so document-level Recall@10 directly serves as a proxy for section evidence recall@10.
 
-新增 [eval/tools/report_stats.py](../eval/tools/report_stats.py)：
+New: [eval/tools/report_stats.py](../eval/tools/report_stats.py):
 
-- 对 Hit / no_answer 输出 Wilson 95% 置信区间；
-- 对 Recall / MRR / nDCG 做按簇 bootstrap（Qasper 按 paper，internal 按源文件，synthetic 按首个 gold doc）；
-- 支持同一 query 集的 paired cluster bootstrap 差异比较。
+- Wilson 95% confidence intervals for Hit / no_answer;
+- cluster bootstrap for Recall / MRR / nDCG (Qasper by paper, internal by source file, synthetic by first gold doc);
+- paired cluster bootstrap difference comparison over the same query set.
 
-## 5. 测试集有效性验证（必须执行）
+## 5. Test set validity verification (mandatory)
 
-对 L1/L2/L3 至少执行以下变异，并记录预期跌幅：
+Run at least the following mutations on L1/L2/L3 and record the expected drops:
 
-| 变异 | 预期信号 |
+| Mutation | Expected signal |
 |---|---|
-| 关闭 dense（`KB_EMBEDDING_MODE=off`） | fuzzy/跨语言、部分 exact 下降；no_answer 可能上升 |
-| 关闭 lexical | exact/标识符 bucket 下降 |
-| 关闭 ACL / 构造 restricted 泄漏 | `LeakCount > 0`，门禁必须失败 |
-| 去掉 deprecated 生命周期过滤 | lifecycle 命中 forbidden docs |
-| 调整/关闭 dense floor（如 0） | no_answer 假阳性上升 |
-| 错误 chunking/删章节（如可构造） | section/recall 下降 |
-| 随机排序基线 | MRR/nDCG 降至随机附近 |
+| Disable dense (`KB_EMBEDDING_MODE=off`) | fuzzy/cross-lingual and some exact decline; no_answer may rise |
+| Disable lexical | exact/identifier buckets decline |
+| Disable ACL / construct a restricted leak | `LeakCount > 0`; the gate must fail |
+| Remove deprecated lifecycle filtering | lifecycle hits forbidden docs |
+| Adjust/disable the dense floor (e.g. 0) | no_answer false positives rise |
+| Broken chunking/section deletion (if constructible) | section/recall declines |
+| Random ranking baseline | MRR/nDCG falls to near-random |
 
-如果某个变异没有让对应指标/桶变差，说明题目或指标不敏感，应补题或修正标注；不允许事后改 holdout 来让分数好看。
+If a mutation does not worsen the corresponding metric/bucket, the questions or metrics are insensitive — add cases or fix the annotation; editing the holdout after the fact to make scores look better is not allowed.
 
-## 6. 验收门槛（v0.1 初始，待结果校准）
+## 6. Acceptance thresholds (initial v0.1, pending calibration on results)
 
-- 硬门禁：`LeakCount = 0`；任何 permission/lifecycle forbidden docs = 0；
-- public anchor 和 internal holdout 全部记录结果、n、CI、失败类别；
-- mutation 测试必须有可观察的差异；
-- 不把 Qasper/LLM answer score 当作 AskQu 世界效果；发布报告必须同时列出 L1/L2/L3 与已知局限；
-- expanded holdout 目标是 200–400 answerable + 50–100 negative，并完成双人标注后，才把它称为 v1 正式验收集。
+- Hard gates: `LeakCount = 0`; any permission/lifecycle forbidden docs = 0;
+- record results, n, CI, and failure categories for both the public anchor and the internal holdout;
+- mutation tests must show observable differences;
+- do not treat Qasper/LLM answer scores as AskQu's real-world quality; release reports must list L1/L2/L3 together with known limitations;
+- only after the expanded holdout reaches 200–400 answerable + 50–100 negative with double annotation completed may it be called the official v1 acceptance set.
 
-## 7. 执行检查清单
+## 7. Execution checklist
 
-- [x] 固定 Qasper validation 原文件、校验 sha256、写许可说明；
-- [x] Qasper prepare：生成 section fixture、895 条门禁题、evidence 映射统计；
-- [x] 冻结 AskQu 文档语料为 200 个 section（13 个源文件）；
-- [x] 内部 holdout v0.1：81 条查询（66 answerable + 15 negative）；
-- [x] 分析脚本：Wilson CI + cluster bootstrap + paired 比较；
-- [x] Qasper baseline 运行与报告（[REPORT.md](../eval/qasper-public/REPORT.md)）；
-- [x] open-docs holdout baseline 运行与报告（[REPORT.md](../eval/open-docs/REPORT.md)）；
-- [x] lexical/dense/no-answer/ACL 变异测试与报告；
-- [x] README / eval 导航更新、提交推送。
+- [x] Pin the Qasper validation raw file, verify sha256, write the license notice;
+- [x] Qasper prepare: generate section fixtures, 895 gated questions, evidence mapping stats;
+- [x] Freeze the AskQu document corpus into 200 sections (13 source files);
+- [x] Internal holdout v0.1: 81 queries (66 answerable + 15 negative);
+- [x] Analysis scripts: Wilson CI + cluster bootstrap + paired comparison;
+- [x] Qasper baseline run and report ([REPORT.md](../eval/qasper-public/REPORT.md));
+- [x] open-docs holdout baseline run and report ([REPORT.md](../eval/open-docs/REPORT.md));
+- [x] lexical/dense/no-answer/ACL mutation tests and reports;
+- [x] README / eval navigation updates, committed and pushed.
 
-## 8. v0.1 执行结果摘要
+## 8. v0.1 execution results summary
 
-- Qasper（895 answerable，275 paper clusters）：Hit@10 **0.809**
-  [0.782, 0.833]，Recall@10 **0.742** [0.712, 0.773]，MRR **0.363**，
-  nDCG@10 **0.438**，leak 0。lexical-only 变体 Recall 降至 0.472；dense-only
-  升至 0.851，说明公共锚点对 dense 通道敏感且仍有提升空间。
-- 内部 holdout（66 answerable + 15 negative，9 file clusters）：Hit@10
-  **0.955**，Recall@10 **0.903** [0.854, 0.943]，MRR **0.699**，nDCG@10
-  **0.728**，leak 0。lexical-only Recall 降至 0.568；dense-only MRR 升至
-  0.789。
-- 主要未解决风险：15 条 negative 中只有 1 条返回空结果；near-domain
-  no-answer 会返回“相关但不回答”的文档（尤其品牌词 `AskQu` 触发词法命中）。
-  这需要单独的 dev 集校准 lexical/dense floor 或增加 answerability 判定，
-  本 holdout 保持冻结。
-- 有效性验证：临时给 alice 放开 `security-secret` 产生 3 个 forbidden
-  leak，`kbeval` 以非零退出；临时把 deprecated 文档置 active 产生 2 个
-  leak，同样被门禁拦住。ACL/lifecycle 门禁不是空转。
+- Qasper (895 answerable, 275 paper clusters): Hit@10 **0.809**
+  [0.782, 0.833], Recall@10 **0.742** [0.712, 0.773], MRR **0.363**,
+  nDCG@10 **0.438**, leak 0. The lexical-only variant drops Recall to 0.472;
+  dense-only rises to 0.851, showing the public anchor is sensitive to the
+  dense channel and still has headroom.
+- Internal holdout (66 answerable + 15 negative, 9 file clusters): Hit@10
+  **0.955**, Recall@10 **0.903** [0.854, 0.943], MRR **0.699**, nDCG@10
+  **0.728**, leak 0. lexical-only drops Recall to 0.568; dense-only raises
+  MRR to 0.789.
+- Main unresolved risk: only 1 of the 15 negative cases returns an empty
+  result; near-domain no-answer queries return "relevant but non-answering"
+  documents (especially the brand term `AskQu` triggering lexical hits).
+  This needs a separate dev set to calibrate the lexical/dense floor or an
+  added answerability judgment; this holdout stays frozen.
+- Validity verification: temporarily granting alice `security-secret`
+  produced 3 forbidden leaks and `kbeval` exited non-zero; temporarily
+  marking a deprecated document active produced 2 leaks, also caught by the
+  gate. The ACL/lifecycle gates are not idle.

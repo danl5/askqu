@@ -1,3 +1,5 @@
+**English** | [中文](README.zh-CN.md)
+
 # Load test — 2026-12-28
 
 Tool: `go run ./cmd/kbload -base <url> -qps 100 -concurrency 20 -duration 10s|15s -dev-user alice`

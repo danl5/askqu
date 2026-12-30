@@ -1,3 +1,5 @@
+**English** | [中文](RERANK-ABLATION.zh-CN.md)
+
 # Rerank abstention-gate ablation — NEGATIVE RESULT (2026-12-30)
 
 **Question.** Can a cross-encoder rerank stage (BGE-reranker-v2-m3) fix the

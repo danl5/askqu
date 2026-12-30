@@ -1,3 +1,5 @@
+**English** | [中文](README.zh-CN.md)
+
 # AskQu open-docs holdout (v0.1) + v1 corpus
 
 > Renamed from `eval/internal/` on 2026-12-30 (v1 public/private reclassification). The corpus is AskQu's own public Apache-2.0 docs; the old name was misleading.

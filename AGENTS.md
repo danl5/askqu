@@ -1,3 +1,5 @@
+**English** | [中文](AGENTS.zh-CN.md)
+
 # AGENTS.md — AskQu project guide
 
 Read this file before changing AskQu. Then read:
@@ -8,6 +10,11 @@ Read this file before changing AskQu. Then read:
 
 ## Hard constraints
 
+- Documentation is bilingual (user decision 2026-12-30): static docs have an
+  English canonical `X.md` and a Chinese `X.zh-CN.md`, mutually linked at the
+  top. When you create or edit a static doc, update **both** versions in the
+  same commit. Exempt: living docs (`HANDOFF.md`, `PROGRESS.md`) and the
+  third-party corpus under `eval/open-docs/sources/` (licensed fixtures).
 - Public repository: do **not** commit internal team documents, internal
   domains/URLs, real user query logs, secrets, tokens, or private pilot data.
 - Do not reintroduce previously removed internal branding/names or internal

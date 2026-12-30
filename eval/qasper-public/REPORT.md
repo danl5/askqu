@@ -1,3 +1,5 @@
+**English** | [中文](REPORT.zh-CN.md)
+
 # Qasper public anchor — baseline report
 
 Run date: 2026-12-30  
