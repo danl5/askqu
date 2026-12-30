@@ -55,7 +55,7 @@ docker compose build && docker compose up -d
 1. **真实 pilot repo**：已用 `danl5/askqu` 做过一次 live 同步（5 篇）；仍需在 plan 的 compute/storage pilot repo 上验收。GitHub App 安装认证未实现，目前是 token 直连。
 2. **真实 Glean API**：没有实例/token；只做了 mock contract test。真实的权限与配额行为需管理员配合验证。
 3. **Okta OIDC / 标准 MCP OAuth**：目前是 dev 身份头 + 个人访问令牌（真实用户级）。浏览器 SSO 和 OAuth 动态客户端流程未实现。
-4. **真实用户评测集 / holdout**：已建立可重复的合成 fixture baseline（51 cases，覆盖所有 bucket）；仍需从实际文档与真实查询日志中标注新的 holdout 集，验证 baseline 不是对 fixture 过拟合。
+4. **真实用户评测集 / holdout**：已有合成 fixture baseline（51 cases）、Qasper 公共锚点（895 题）和 AskQu 文档内部 holdout v0.1（81 题）；仍需从实际 pilot 文档与真实查询日志中标注并双人复核新的 holdout 集（目标 200+80），验证现有 baseline 不是对 fixture/仓库文档过拟合。详见 [eval-plan.md](eval-plan.md)。
 5. **容量**：任意查询的 hybrid 100 QPS 未达成；热查询缓存可以接近 100 QPS（见上）。
 6. **UI 自动化**：Vite build 与 HTTP 烟测通过；没有浏览器自动化脚本做点击/视觉回归。
 7. **Phase 2+ 功能**未纳入本次 MVP：LLM 标签建议队列、冲突/错放检测（§11.6）、review 提醒/工作台等仍需后续实现。
@@ -64,6 +64,6 @@ docker compose build && docker compose up -d
 ## MVP 签收条件
 
 - 提供 2 个 pilot GitHub repo 的只读 token 并跑一次真实同步 + 人工抽查；
-- 在固定 fixture baseline 之外补真实用户 holdout 集，并继续回归；
+- 在固定 fixture baseline、Qasper 公共锚点和内部 v0.1 之外，补真实 pilot 文档/用户查询 holdout 并双人复核；
 - 明确 hybrid 的容量目标：若 100 QPS 是硬要求，需准备 GPU embedding 服务或批准多副本扩容并复测；
 - 确认 Okta 接入优先级（现有个人 Token 可先支持 pilot 的 API/MCP 调用）。

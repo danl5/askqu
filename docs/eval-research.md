@@ -4,6 +4,8 @@
 状态：调研结论，待实施  
 目标：回答“OpenViking 的测试是否适合 AskQu；现有公开集怎么用；自建测试集怎样才算可信”。
 
+执行：见 [eval-plan.md](eval-plan.md) 与 [eval/qasper-public/REPORT.md](../eval/qasper-public/REPORT.md)、[eval/internal/REPORT.md](../eval/internal/REPORT.md)。
+
 ## 0. 结论
 
 **没有一个现成公开测试集可以直接证明 AskQu 的检索效果。建议同时做三件事，而不是二选一：**

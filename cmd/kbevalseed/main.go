@@ -16,6 +16,7 @@ import (
 	"net/url"
 	"os"
 	"strings"
+	"sync"
 
 	"teamkb/internal/chunker"
 	"teamkb/internal/embedding"
@@ -47,6 +48,7 @@ func main() {
 	fixturesPath := flag.String("fixtures", "eval/fixtures/corpus.1.0.json", "fixture corpus JSON")
 	manifestPath := flag.String("manifest", "eval/baseline-manifest.json", "write doc-key -> uuid manifest here")
 	reset := flag.Bool("reset", false, "drop and recreate public schema (disposable *_eval database only)")
+	workers := flag.Int("workers", 1, "concurrent index/publish workers (keeps deterministic IDs and manifest)")
 	flag.Parse()
 	dsn := os.Getenv("KB_DATABASE_URL")
 	if dsn == "" {
@@ -128,6 +130,11 @@ func main() {
 	}
 	idx := indexing.NewIndexer(st, emb)
 	m := manifest{Docs: map[string]string{}, Anchors: map[string][]string{}, Titles: map[string]string{}}
+	type createdDoc struct {
+		fixture fixtureDoc
+		id      string
+	}
+	created := make([]createdDoc, 0, len(docs))
 	for _, d := range docs {
 		rec, _, err := st.CreateNativeDocument(ctx, store.CreateNativeInput{
 			ID:      deterministicEvalID(d.Key),
@@ -163,25 +170,60 @@ func main() {
 				os.Exit(1)
 			}
 		}
-		if err := idx.IndexDocument(ctx, rec.ID); err != nil {
-			fmt.Fprintf(os.Stderr, "index %s: %v\n", d.Key, err)
-			os.Exit(1)
-		}
-		if err := st.PublishNativeDocument(ctx, rec.ID, "kbevalseed"); err != nil {
-			fmt.Fprintf(os.Stderr, "publish %s: %v\n", d.Key, err)
-			os.Exit(1)
-		}
-		if d.Deprecated {
-			if err := st.SetLifecycle(ctx, rec.ID, "deprecated", "", "kbevalseed"); err != nil {
-				fmt.Fprintf(os.Stderr, "deprecate %s: %v\n", d.Key, err)
-				os.Exit(1)
-			}
-		}
 		m.Docs[d.Key] = rec.ID
 		m.Titles[d.Key] = d.Title
 		chunks := chunker.SplitWithSummary(d.Title, d.Summary, d.ContentMarkdown)
 		for _, c := range chunks {
 			m.Anchors[d.Key] = append(m.Anchors[d.Key], c.Anchor)
+		}
+		created = append(created, createdDoc{fixture: d, id: rec.ID})
+	}
+
+	indexOne := func(cd createdDoc) error {
+		if err := idx.IndexDocument(ctx, cd.id); err != nil {
+			return fmt.Errorf("index %s: %w", cd.fixture.Key, err)
+		}
+		if err := st.PublishNativeDocument(ctx, cd.id, "kbevalseed"); err != nil {
+			return fmt.Errorf("publish %s: %w", cd.fixture.Key, err)
+		}
+		if cd.fixture.Deprecated {
+			if err := st.SetLifecycle(ctx, cd.id, "deprecated", "", "kbevalseed"); err != nil {
+				return fmt.Errorf("deprecate %s: %w", cd.fixture.Key, err)
+			}
+		}
+		return nil
+	}
+	if *workers <= 1 {
+		for _, cd := range created {
+			if err := indexOne(cd); err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				os.Exit(1)
+			}
+		}
+	} else {
+		jobs := make(chan createdDoc)
+		errs := make(chan error, len(created))
+		var wg sync.WaitGroup
+		for i := 0; i < *workers; i++ {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				for cd := range jobs {
+					if err := indexOne(cd); err != nil {
+						errs <- err
+					}
+				}
+			}()
+		}
+		for _, cd := range created {
+			jobs <- cd
+		}
+		close(jobs)
+		wg.Wait()
+		close(errs)
+		if err := <-errs; err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
 		}
 	}
 	out, _ := json.MarshalIndent(m, "", "  ")

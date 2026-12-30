@@ -6,6 +6,26 @@
 
 现有 baseline 只作为 PR 级快速回归；外部公开集的评估结论与自建盲测方案见 [docs/eval-research.md](../docs/eval-research.md)。
 
+## 分层评测（2026-12-30）
+
+构建计划见 [docs/eval-plan.md](../docs/eval-plan.md)。当前已落地的三层：
+
+| 层 | 数据/入口 | 定位 |
+|---|---|---|
+| L1 快速回归 | [queries.1.0.jsonl](queries.1.0.jsonl) / [fixtures/corpus.1.0.json](fixtures/corpus.1.0.json) | 16 docs / 51 cases；PR 级 smoke，不能当外部效果证明 |
+| L2 公共锚点 | [qasper-public/README.md](qasper-public/README.md) / [REPORT.md](qasper-public/REPORT.md) | QASPER validation，4,352 section docs / 895 answerable；已知论文上下文下的证据检索 |
+| L3 内部 holdout | [internal/README.md](internal/README.md) / [REPORT.md](internal/REPORT.md) | AskQu 文档冻结语料，200 section docs / 81 cases（66 answerable + 15 negative）；主验收 v0.1 |
+
+置信区间和配对比较：
+
+```bash
+python3 eval/tools/report_stats.py \
+  --queries eval/queries.1.0.jsonl --report eval/baseline-report.json
+python3 eval/tools/report_stats.py \
+  --queries eval/internal/queries.jsonl --report eval/internal/report.json \
+  --compare eval/internal/ablation-lexical-only.json
+```
+
 ## 字段
 
 | 字段 | 必填 | 含义 |
@@ -22,8 +42,8 @@
 
 `doc_id` 是 `/api/docs` 或 `/api/docs/{id}` 返回的内部 ID。`anchor` 是 `kb_outline` / 搜索结果中的 section anchor。
 
-`doc_key` 用于固定语料（native doc UUID 每次 seed 都不同）：`kbevalseed` 写
-`baseline-manifest.json` 保存 `docs` 映射，`kbeval -manifest ...` 会在运行前解析。
+`doc_key` 用于固定语料：`kbevalseed` 写 manifest 保存 `doc_key -> doc_id` 映射，
+`kbeval -manifest ...` 会在运行前解析。
 未提供 manifest 时 `doc_key` 用例会被拒绝，不会默默算成 no-answer。
 
 ## 运行
@@ -55,10 +75,10 @@ go run ./cmd/kbeval -queries eval/queries.1.0.jsonl \
 可用阈值（示例）：
 
 ```bash
-go run ./cmd/kbeval ... -min-hit 0.9 -min-recall 0.8
+go run ./cmd/kbeval ... -min-hit 0.9 -min-recall 0.8 -min-no-answer 0.7
 ```
 
-默认任何 `must_not_return` 命中都会以非零状态退出（权限门禁）。
+默认任何 `must_not_return` 命中都会以非零状态退出（权限/生命周期门禁）。
 
 ## 指标
 

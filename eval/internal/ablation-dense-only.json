@@ -1,0 +1,2075 @@
+{
+  "k": 10,
+  "total": 81,
+  "overall": {
+    "cases": 81,
+    "answerable_cases": 66,
+    "hit_rate": 0.9545454545454546,
+    "mean_recall": 0.9027777777777777,
+    "mrr": 0.789033189033189,
+    "ndcg": 0.7925304964630566,
+    "section_hit_rate": 0,
+    "section_checked": 0,
+    "leak_count": 0,
+    "no_answer_cases": 15,
+    "no_answer_correct_rate": 0.06666666666666667
+  },
+  "buckets": {
+    "ambiguous": {
+      "cases": 5,
+      "answerable_cases": 5,
+      "hit_rate": 1,
+      "mean_recall": 0.6166666666666666,
+      "mrr": 0.8666666666666666,
+      "ndcg": 0.6111958989585726,
+      "section_hit_rate": 0,
+      "section_checked": 0,
+      "leak_count": 0,
+      "no_answer_cases": 0
+    },
+    "exact": {
+      "cases": 15,
+      "answerable_cases": 15,
+      "hit_rate": 0.8666666666666667,
+      "mean_recall": 0.8666666666666667,
+      "mrr": 0.7022222222222221,
+      "ndcg": 0.7432474876251638,
+      "section_hit_rate": 0,
+      "section_checked": 0,
+      "leak_count": 0,
+      "no_answer_cases": 0
+    },
+    "filter": {
+      "cases": 10,
+      "answerable_cases": 10,
+      "hit_rate": 1,
+      "mean_recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "section_hit_rate": 0,
+      "section_checked": 0,
+      "leak_count": 0,
+      "no_answer_cases": 0
+    },
+    "fuzzy": {
+      "cases": 16,
+      "answerable_cases": 16,
+      "hit_rate": 0.9375,
+      "mean_recall": 0.9375,
+      "mrr": 0.6255952380952381,
+      "ndcg": 0.7004576925779596,
+      "section_hit_rate": 0,
+      "section_checked": 0,
+      "leak_count": 0,
+      "no_answer_cases": 0
+    },
+    "lifecycle": {
+      "cases": 2,
+      "answerable_cases": 0,
+      "hit_rate": 0,
+      "mean_recall": 0,
+      "mrr": 0,
+      "ndcg": 0,
+      "section_hit_rate": 0,
+      "section_checked": 0,
+      "leak_count": 0,
+      "no_answer_cases": 2
+    },
+    "mixed": {
+      "cases": 10,
+      "answerable_cases": 10,
+      "hit_rate": 1,
+      "mean_recall": 1,
+      "mrr": 0.8699999999999999,
+      "ndcg": 0.9017782560805999,
+      "section_hit_rate": 0,
+      "section_checked": 0,
+      "leak_count": 0,
+      "no_answer_cases": 0
+    },
+    "multi": {
+      "cases": 10,
+      "answerable_cases": 10,
+      "hit_rate": 1,
+      "mean_recall": 0.85,
+      "mrr": 0.85,
+      "ndcg": 0.7877215315338049,
+      "section_hit_rate": 0,
+      "section_checked": 0,
+      "leak_count": 0,
+      "no_answer_cases": 0
+    },
+    "no_answer": {
+      "cases": 10,
+      "answerable_cases": 0,
+      "hit_rate": 0,
+      "mean_recall": 0,
+      "mrr": 0,
+      "ndcg": 0,
+      "section_hit_rate": 0,
+      "section_checked": 0,
+      "leak_count": 0,
+      "no_answer_cases": 10
+    },
+    "permission": {
+      "cases": 3,
+      "answerable_cases": 0,
+      "hit_rate": 0,
+      "mean_recall": 0,
+      "mrr": 0,
+      "ndcg": 0,
+      "section_hit_rate": 0,
+      "section_checked": 0,
+      "leak_count": 0,
+      "no_answer_cases": 3,
+      "no_answer_correct_rate": 0.3333333333333333
+    }
+  },
+  "cases": [
+    {
+      "id": "int-exact-001",
+      "bucket": "exact",
+      "query": "`KB_DENSE_MIN_SCORE` 的默认值是多少，它解决什么问题？",
+      "returned_doc_ids": [
+        "ea1264b9-ccf4-6ed3-4442-49d1228e62b7",
+        "1f67b51c-fdc6-82d5-415e-07065675d7a9",
+        "b2ded96a-1dd9-e042-dffc-975d6fa03d61",
+        "e866830f-2a6b-ff58-7915-97c9494e6e68",
+        "f69e891d-2433-13e3-f4dd-860b763fd21b",
+        "49314299-9cc5-ed31-3377-a440b2332a85",
+        "478f505f-d517-427a-9bd6-57ae09b65e80",
+        "e10c7b37-c7b0-7b28-321a-cf03f1d92ecc"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 0.3333333333333333,
+      "ndcg": 0.5,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-exact-002",
+      "bucket": "exact",
+      "query": "外部 OpenAI-compatible summary API 不接受 Qwen 专有参数时，`KB_SUMMARY_THINKING_OFF` 应该设成什么？",
+      "returned_doc_ids": [
+        "1f5ec8f4-292b-635a-a87f-590181ae4566",
+        "fc77350c-76e3-9fe5-af03-5a7bb6ca57e8",
+        "fb5825fb-d2a8-2be0-4e7e-1ee7d53d7ba2",
+        "478f505f-d517-427a-9bd6-57ae09b65e80",
+        "9b73388a-3c15-fe67-f748-f3087bf83704",
+        "e3e9df1d-3861-041e-534e-715efe0823e2",
+        "80d5a0a5-9196-2414-493d-89d6486127ca",
+        "49bcb3ac-eb26-800c-7904-be66c75cb990",
+        "ab7eef19-980a-caa4-23e0-4ab95d3bb464",
+        "c890ad1a-61e9-2fe5-a854-99b25004351e"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-exact-003",
+      "bucket": "exact",
+      "query": "单篇文档重建索引的命令参数是什么？",
+      "returned_doc_ids": [
+        "b2ef2d2e-70c8-0081-1cc5-bd09617acac7",
+        "0beea8f3-f80c-4d4e-50c2-ff72f381c378",
+        "d077ec6c-a7b0-1ab3-b00b-292373ba7b1d",
+        "a2e46220-4868-955a-3dc8-ccbe382e2940",
+        "35943d44-7864-b103-4459-b049e6591edc",
+        "7cf77043-f5ca-1cba-42f6-067238081bc4",
+        "968f0af4-9e81-e0eb-f960-dcbe92686ecd",
+        "93f6dede-a076-d219-b205-219f6a6eb359",
+        "19cbe89b-103a-1f8d-9549-ea778d746b11",
+        "e3e9df1d-3861-041e-534e-715efe0823e2"
+      ],
+      "hit": false,
+      "recall": 0,
+      "mrr": 0,
+      "ndcg": 0,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-exact-004",
+      "bucket": "exact",
+      "query": "登录后返回 403 `password_change_required` 是什么原因？",
+      "returned_doc_ids": [
+        "e08b9e35-a88c-f58b-dd33-1ea44c12fafa",
+        "688775ec-03d4-baf3-90d8-2e1fea93dd26",
+        "207bc10f-90ca-2e94-079b-0ba732c3bde2",
+        "7986c083-932d-2c73-5c22-f6d3bb52bf45",
+        "6664054b-324d-c55b-b1e6-a5fb9d523f91",
+        "f15fb605-e6fc-17ab-288e-16586ab0dfae",
+        "e9ffc518-f1e8-c257-0488-8e6b61c27f14",
+        "5a2835bd-230d-6ce3-3de8-271a6730814b",
+        "222d990c-f9f0-2a65-7b55-63b3356bd8f7",
+        "94bd6e17-dd3e-128e-e60f-ceda28ce0890"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-exact-005",
+      "bucket": "exact",
+      "query": "`KB_EMBEDDING_SEND_DIMENSIONS=0` 的作用是什么？",
+      "returned_doc_ids": [
+        "507eb290-bd03-5e8f-225a-812dc36735be",
+        "e866830f-2a6b-ff58-7915-97c9494e6e68",
+        "1f67b51c-fdc6-82d5-415e-07065675d7a9",
+        "fb5825fb-d2a8-2be0-4e7e-1ee7d53d7ba2",
+        "6787d6a0-6246-dd8d-f982-eba847ba8d88",
+        "49314299-9cc5-ed31-3377-a440b2332a85",
+        "f69e891d-2433-13e3-f4dd-860b763fd21b",
+        "968f0af4-9e81-e0eb-f960-dcbe92686ecd",
+        "b2ded96a-1dd9-e042-dffc-975d6fa03d61",
+        "9b73388a-3c15-fe67-f748-f3087bf83704"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-exact-006",
+      "bucket": "exact",
+      "query": "MCP 工具 `kb_search` 会返回哪些字段？",
+      "returned_doc_ids": [
+        "36846057-63b4-b760-a102-b56828e9b3d5",
+        "fba9bfdd-6557-b012-0b6a-c4bac6776992",
+        "aa274c00-af43-32bf-1941-8e75d9ec2360",
+        "7ba949ba-bff5-ec5f-cb09-b7c5a288df0b",
+        "2c782ddc-d67d-8fba-3a0c-de4529da4e2d",
+        "674fc447-7484-203f-f0ca-34e3201d549d",
+        "f74c2d83-27cb-9dcc-72fe-85b20c89423a",
+        "9267bd0d-e6ee-7c59-f50c-32498166d41b",
+        "d8f787f8-a805-2351-6d96-cca3e2a4d97c",
+        "a200f7c8-5f06-3dbe-4f60-d07a762296e1"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-exact-007",
+      "bucket": "exact",
+      "query": "LLM 生成摘要成功后 `summary_source` 会写成什么？",
+      "returned_doc_ids": [
+        "c0dc7186-b075-b387-4525-21b315f1f2e3",
+        "91d5cbc2-68d2-70c0-0585-68907aab94b8",
+        "2563d2e2-1541-dd9f-4cdf-a659b51be0b1",
+        "b2ef2d2e-70c8-0081-1cc5-bd09617acac7",
+        "5e49239a-c5e3-8a25-910f-45134e8ce436",
+        "fb5825fb-d2a8-2be0-4e7e-1ee7d53d7ba2",
+        "35943d44-7864-b103-4459-b049e6591edc",
+        "1f5ec8f4-292b-635a-a87f-590181ae4566",
+        "dc596af1-fcf3-4a6f-ce77-572c097b5707",
+        "c890ad1a-61e9-2fe5-a854-99b25004351e"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-exact-008",
+      "bucket": "exact",
+      "query": "MCP 工具 `kb_list` 支持哪些过滤参数？",
+      "returned_doc_ids": [
+        "36846057-63b4-b760-a102-b56828e9b3d5",
+        "f74c2d83-27cb-9dcc-72fe-85b20c89423a",
+        "fba9bfdd-6557-b012-0b6a-c4bac6776992",
+        "aa274c00-af43-32bf-1941-8e75d9ec2360",
+        "2c782ddc-d67d-8fba-3a0c-de4529da4e2d",
+        "5a84cd94-441c-b050-95e1-fd8cd7ce572c",
+        "674fc447-7484-203f-f0ca-34e3201d549d",
+        "ea1264b9-ccf4-6ed3-4442-49d1228e62b7",
+        "d8f787f8-a805-2351-6d96-cca3e2a4d97c",
+        "73f59bdb-e808-b74f-cb46-f7610b139f86"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-exact-009",
+      "bucket": "exact",
+      "query": "`document_summary_index` 在两层索引中代表哪一层？",
+      "returned_doc_ids": [
+        "f72013ff-351b-4abc-98a8-278427fc9268",
+        "b2ef2d2e-70c8-0081-1cc5-bd09617acac7",
+        "a2e46220-4868-955a-3dc8-ccbe382e2940",
+        "35943d44-7864-b103-4459-b049e6591edc",
+        "9eb0325c-f33b-eb8d-1b0f-b64331e2b7bf",
+        "80564be3-a11c-2646-a7db-5c0d14484e8e",
+        "5e49239a-c5e3-8a25-910f-45134e8ce436",
+        "72eb7e90-22bc-835c-c862-45a0ad6e9445",
+        "c890ad1a-61e9-2fe5-a854-99b25004351e",
+        "2563d2e2-1541-dd9f-4cdf-a659b51be0b1"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 0.5,
+      "ndcg": 0.6309297535714574,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-exact-010",
+      "bucket": "exact",
+      "query": "编辑 KB 原生文档时 `lock_version` 有什么用？",
+      "returned_doc_ids": [
+        "79fb060f-09f2-fe89-420a-cffd12db875f",
+        "eb038c91-fce5-a852-4b50-82fcd4c09d2c",
+        "94bd6e17-dd3e-128e-e60f-ceda28ce0890",
+        "b3f9da3a-0908-55ba-da78-395eb1ca6d0c",
+        "ca89c940-7a7a-2736-4e5b-f71d1bba85f7",
+        "5b12f938-49c6-95dc-ec7b-2f8b32606235",
+        "1f67b51c-fdc6-82d5-415e-07065675d7a9",
+        "f22c0bda-bc60-19d1-c5f3-bd2ed9d5575b",
+        "5a2835bd-230d-6ce3-3de8-271a6730814b",
+        "0beea8f3-f80c-4d4e-50c2-ff72f381c378"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-exact-011",
+      "bucket": "exact",
+      "query": "创建摘要任务调用哪个 API，返回什么状态码？",
+      "returned_doc_ids": [
+        "1f5ec8f4-292b-635a-a87f-590181ae4566",
+        "807aa224-5cbd-3495-187e-2328b431bbdb",
+        "80564be3-a11c-2646-a7db-5c0d14484e8e",
+        "e3e9df1d-3861-041e-534e-715efe0823e2",
+        "2563d2e2-1541-dd9f-4cdf-a659b51be0b1",
+        "fc77350c-76e3-9fe5-af03-5a7bb6ca57e8",
+        "dc596af1-fcf3-4a6f-ce77-572c097b5707",
+        "91d5cbc2-68d2-70c0-0585-68907aab94b8",
+        "04c4e268-924f-6582-a57e-8a329c13a0a6",
+        "1529026d-dc93-9ca1-66c4-8d17761ed12a"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 0.5,
+      "ndcg": 0.6309297535714574,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-exact-012",
+      "bucket": "exact",
+      "query": "`effective_read(principal, doc)` 由哪三部分 AND 组成？",
+      "returned_doc_ids": [
+        "64d29969-22d5-933d-d726-dca67c539e96",
+        "970fa932-0d83-2e45-7861-a3215c6e4942",
+        "e119c022-1dcf-4e25-ffb4-99c5790f440f",
+        "8de3041c-e9d5-5309-72ba-fde95b9a3a1b",
+        "19cbe89b-103a-1f8d-9549-ea778d746b11",
+        "2563d2e2-1541-dd9f-4cdf-a659b51be0b1",
+        "df05b54d-bfde-9a68-db03-5840be08f12b",
+        "a200f7c8-5f06-3dbe-4f60-d07a762296e1",
+        "d8f787f8-a805-2351-6d96-cca3e2a4d97c",
+        "20f7da07-5f54-67dd-df0e-34e1f2154428"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-exact-013",
+      "bucket": "exact",
+      "query": "本地 Qwen 模式要求的 `KB_SUMMARY_THINKING_OFF` 值是多少？",
+      "returned_doc_ids": [
+        "fc77350c-76e3-9fe5-af03-5a7bb6ca57e8",
+        "1f5ec8f4-292b-635a-a87f-590181ae4566",
+        "fb5825fb-d2a8-2be0-4e7e-1ee7d53d7ba2",
+        "d3b4492a-ef3d-b94c-3984-25f21fb0d55f",
+        "80d5a0a5-9196-2414-493d-89d6486127ca",
+        "ab7eef19-980a-caa4-23e0-4ab95d3bb464",
+        "5a84cd94-441c-b050-95e1-fd8cd7ce572c",
+        "478f505f-d517-427a-9bd6-57ae09b65e80",
+        "c890ad1a-61e9-2fe5-a854-99b25004351e",
+        "e866830f-2a6b-ff58-7915-97c9494e6e68"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 0.2,
+      "ndcg": 0.38685280723454163,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-exact-014",
+      "bucket": "exact",
+      "query": "搜索提示 `degraded` 表示什么？",
+      "returned_doc_ids": [
+        "688775ec-03d4-baf3-90d8-2e1fea93dd26",
+        "144c4d1d-013d-46bc-e8a6-eec8b97fd72d",
+        "f69e891d-2433-13e3-f4dd-860b763fd21b",
+        "df05b54d-bfde-9a68-db03-5840be08f12b",
+        "30d59d97-6e18-8da6-0b18-9a67d486265f",
+        "49314299-9cc5-ed31-3377-a440b2332a85",
+        "1f67b51c-fdc6-82d5-415e-07065675d7a9",
+        "e10c7b37-c7b0-7b28-321a-cf03f1d92ecc",
+        "067be88c-e446-e705-b19f-c945ee50550e",
+        "34c4a892-8d3a-60d9-6dbc-9f0e7598bdd7"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-exact-015",
+      "bucket": "exact",
+      "query": "`summary_job_items` 表保存哪些单篇执行字段？",
+      "returned_doc_ids": [
+        "80564be3-a11c-2646-a7db-5c0d14484e8e",
+        "e119c022-1dcf-4e25-ffb4-99c5790f440f",
+        "807aa224-5cbd-3495-187e-2328b431bbdb",
+        "35943d44-7864-b103-4459-b049e6591edc",
+        "a91a555c-1d51-f453-9929-393794bdb213",
+        "1f5ec8f4-292b-635a-a87f-590181ae4566",
+        "dc596af1-fcf3-4a6f-ce77-572c097b5707",
+        "c0dc7186-b075-b387-4525-21b315f1f2e3",
+        "d3b4492a-ef3d-b94c-3984-25f21fb0d55f",
+        "e3e9df1d-3861-041e-534e-715efe0823e2"
+      ],
+      "hit": false,
+      "recall": 0,
+      "mrr": 0,
+      "ndcg": 0,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-fuzzy-001",
+      "bucket": "fuzzy",
+      "query": "没有权限的人为什么看不到受限文档？",
+      "returned_doc_ids": [
+        "e9ffc518-f1e8-c257-0488-8e6b61c27f14",
+        "4ec404c7-755a-45b7-15cc-8a047f945981",
+        "4a648511-d625-da4d-3b44-d53a9633dfeb",
+        "d1fd47df-32c6-5945-f904-5c4374f35152",
+        "29f59d9e-7603-95cd-cb2c-e84425ff86fc",
+        "5a2835bd-230d-6ce3-3de8-271a6730814b",
+        "64d29969-22d5-933d-d726-dca67c539e96",
+        "7f75919d-cf8a-cb6b-a7be-eff9deb33fb5",
+        "688775ec-03d4-baf3-90d8-2e1fea93dd26",
+        "7986c083-932d-2c73-5c22-f6d3bb52bf45"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 0.14285714285714285,
+      "ndcg": 0.3333333333333333,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-fuzzy-002",
+      "bucket": "fuzzy",
+      "query": "为什么不能把知识库的 restricted 当成 GitHub 仓库的保密边界？",
+      "returned_doc_ids": [
+        "4a648511-d625-da4d-3b44-d53a9633dfeb",
+        "7f75919d-cf8a-cb6b-a7be-eff9deb33fb5",
+        "b3f9da3a-0908-55ba-da78-395eb1ca6d0c",
+        "5a2835bd-230d-6ce3-3de8-271a6730814b",
+        "7986c083-932d-2c73-5c22-f6d3bb52bf45",
+        "a726436b-acdf-9356-ea0e-52efb8183b79",
+        "94bd6e17-dd3e-128e-e60f-ceda28ce0890",
+        "4fcc5151-4cbc-60e3-b702-b73b9e830ffb",
+        "e9ffc518-f1e8-c257-0488-8e6b61c27f14",
+        "c99e2a61-2937-c0a8-dfc9-04c05ffbcedc"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-fuzzy-003",
+      "bucket": "fuzzy",
+      "query": "摘要为什么不会出现在每个 chunk 的检索文本里？",
+      "returned_doc_ids": [
+        "2563d2e2-1541-dd9f-4cdf-a659b51be0b1",
+        "5e49239a-c5e3-8a25-910f-45134e8ce436",
+        "b2ef2d2e-70c8-0081-1cc5-bd09617acac7",
+        "f72013ff-351b-4abc-98a8-278427fc9268",
+        "91d5cbc2-68d2-70c0-0585-68907aab94b8",
+        "72eb7e90-22bc-835c-c862-45a0ad6e9445",
+        "e3e9df1d-3861-041e-534e-715efe0823e2",
+        "1529026d-dc93-9ca1-66c4-8d17761ed12a",
+        "b3f9da3a-0908-55ba-da78-395eb1ca6d0c",
+        "1f5ec8f4-292b-635a-a87f-590181ae4566"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 0.3333333333333333,
+      "ndcg": 0.5,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-fuzzy-004",
+      "bucket": "fuzzy",
+      "query": "没有管理员 API 的 Confluence 页面在什么条件下才允许进入索引？",
+      "returned_doc_ids": [
+        "e9ffc518-f1e8-c257-0488-8e6b61c27f14",
+        "8e246e79-e0b5-691d-28bb-3ae5cec973d0",
+        "8227a307-253f-44ae-35d0-6e9ba813c5b9",
+        "b3f9da3a-0908-55ba-da78-395eb1ca6d0c",
+        "5b12f938-49c6-95dc-ec7b-2f8b32606235",
+        "4239d9b3-134c-06b4-bcd5-b114d1547e15",
+        "7986c083-932d-2c73-5c22-f6d3bb52bf45",
+        "a726436b-acdf-9356-ea0e-52efb8183b79",
+        "c99e2a61-2937-c0a8-dfc9-04c05ffbcedc",
+        "4a648511-d625-da4d-3b44-d53a9633dfeb"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-fuzzy-005",
+      "bucket": "fuzzy",
+      "query": "文档保存为草稿后为什么默认搜不到？",
+      "returned_doc_ids": [
+        "eb038c91-fce5-a852-4b50-82fcd4c09d2c",
+        "f72013ff-351b-4abc-98a8-278427fc9268",
+        "144c4d1d-013d-46bc-e8a6-eec8b97fd72d",
+        "df05b54d-bfde-9a68-db03-5840be08f12b",
+        "8f8dce3f-9df3-1016-9568-31244c846e0e",
+        "79fb060f-09f2-fe89-420a-cffd12db875f",
+        "5b12f938-49c6-95dc-ec7b-2f8b32606235",
+        "4f04a230-4c32-43df-5403-f549ed421be6",
+        "b3f9da3a-0908-55ba-da78-395eb1ca6d0c",
+        "9df26f70-4d83-b11e-abaf-c0b452905cb0"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 0.16666666666666666,
+      "ndcg": 0.3562071871080222,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-fuzzy-006",
+      "bucket": "fuzzy",
+      "query": "为什么外部 embedding 切换后必须重建整库向量？",
+      "returned_doc_ids": [
+        "973f4b66-7027-56a0-7e5a-6982fc7991cf",
+        "fb5825fb-d2a8-2be0-4e7e-1ee7d53d7ba2",
+        "968f0af4-9e81-e0eb-f960-dcbe92686ecd",
+        "9b73388a-3c15-fe67-f748-f3087bf83704",
+        "507eb290-bd03-5e8f-225a-812dc36735be",
+        "e3e9df1d-3861-041e-534e-715efe0823e2",
+        "72eb7e90-22bc-835c-c862-45a0ad6e9445",
+        "1f5ec8f4-292b-635a-a87f-590181ae4566",
+        "e866830f-2a6b-ff58-7915-97c9494e6e68",
+        "6787d6a0-6246-dd8d-f982-eba847ba8d88"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 0.3333333333333333,
+      "ndcg": 0.5,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-fuzzy-007",
+      "bucket": "fuzzy",
+      "query": "摘要任务为什么不会覆盖人工编辑过的摘要？",
+      "returned_doc_ids": [
+        "dc596af1-fcf3-4a6f-ce77-572c097b5707",
+        "91d5cbc2-68d2-70c0-0585-68907aab94b8",
+        "1f5ec8f4-292b-635a-a87f-590181ae4566",
+        "e3e9df1d-3861-041e-534e-715efe0823e2",
+        "f72013ff-351b-4abc-98a8-278427fc9268",
+        "807aa224-5cbd-3495-187e-2328b431bbdb",
+        "2563d2e2-1541-dd9f-4cdf-a659b51be0b1",
+        "80564be3-a11c-2646-a7db-5c0d14484e8e",
+        "c0dc7186-b075-b387-4525-21b315f1f2e3",
+        "fc77350c-76e3-9fe5-af03-5a7bb6ca57e8"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-fuzzy-008",
+      "bucket": "fuzzy",
+      "query": "文档是否强制设置到期日期？",
+      "returned_doc_ids": [
+        "7e416da3-c9f5-6b8e-7efc-34467d6e0c96",
+        "ece466f2-d0c5-3a7e-9612-b2e1ab82f581",
+        "19cbe89b-103a-1f8d-9549-ea778d746b11",
+        "d1fd47df-32c6-5945-f904-5c4374f35152",
+        "f7a93cc8-f3f5-12f4-d559-9ba7aa35e9a5",
+        "144c4d1d-013d-46bc-e8a6-eec8b97fd72d",
+        "a2e46220-4868-955a-3dc8-ccbe382e2940",
+        "688775ec-03d4-baf3-90d8-2e1fea93dd26",
+        "ca89c940-7a7a-2736-4e5b-f71d1bba85f7",
+        "94bd6e17-dd3e-128e-e60f-ceda28ce0890"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-fuzzy-009",
+      "bucket": "fuzzy",
+      "query": "中文搜索效果不稳定时主要依赖哪条通道？",
+      "returned_doc_ids": [
+        "688775ec-03d4-baf3-90d8-2e1fea93dd26",
+        "e10c7b37-c7b0-7b28-321a-cf03f1d92ecc",
+        "72eb7e90-22bc-835c-c862-45a0ad6e9445",
+        "02e20f2c-336b-7a85-a815-edaca6fa7350",
+        "f15fb605-e6fc-17ab-288e-16586ab0dfae",
+        "e0809b69-2ef3-fe15-ff50-f454a6db613d",
+        "df05b54d-bfde-9a68-db03-5840be08f12b",
+        "7ba949ba-bff5-ec5f-cb09-b7c5a288df0b",
+        "f69e891d-2433-13e3-f4dd-860b763fd21b",
+        "222d990c-f9f0-2a65-7b55-63b3356bd8f7"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-fuzzy-010",
+      "bucket": "fuzzy",
+      "query": "摘要队列没有引入 Redis，靠什么实现并发安全？",
+      "returned_doc_ids": [
+        "2563d2e2-1541-dd9f-4cdf-a659b51be0b1",
+        "e3e9df1d-3861-041e-534e-715efe0823e2",
+        "91d5cbc2-68d2-70c0-0585-68907aab94b8",
+        "1f5ec8f4-292b-635a-a87f-590181ae4566",
+        "80564be3-a11c-2646-a7db-5c0d14484e8e",
+        "f72013ff-351b-4abc-98a8-278427fc9268",
+        "dc596af1-fcf3-4a6f-ce77-572c097b5707",
+        "1529026d-dc93-9ca1-66c4-8d17761ed12a",
+        "fc77350c-76e3-9fe5-af03-5a7bb6ca57e8",
+        "c0dc7186-b075-b387-4525-21b315f1f2e3"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 0.2,
+      "ndcg": 0.38685280723454163,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-fuzzy-011",
+      "bucket": "fuzzy",
+      "query": "为什么生产环境不应该打开 KB_DEV_AUTH？",
+      "returned_doc_ids": [
+        "ece6767d-6a82-a914-3b5d-83eab63c824e",
+        "f74c2d83-27cb-9dcc-72fe-85b20c89423a",
+        "1f5ec8f4-292b-635a-a87f-590181ae4566",
+        "1f67b51c-fdc6-82d5-415e-07065675d7a9",
+        "674fc447-7484-203f-f0ca-34e3201d549d",
+        "79fb060f-09f2-fe89-420a-cffd12db875f",
+        "7a2df6ed-ba10-b472-d3f9-444f9a7eed8f",
+        "5a84cd94-441c-b050-95e1-fd8cd7ce572c",
+        "7739c1af-06cc-53a3-af51-449d1dbe4916",
+        "07b838c4-e7f9-2542-09c2-f3381345fa5f"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 0.5,
+      "ndcg": 0.6309297535714574,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-fuzzy-012",
+      "bucket": "fuzzy",
+      "query": "外部摘要 API 为什么会涉及数据出域？",
+      "returned_doc_ids": [
+        "1f5ec8f4-292b-635a-a87f-590181ae4566",
+        "fb5825fb-d2a8-2be0-4e7e-1ee7d53d7ba2",
+        "e3e9df1d-3861-041e-534e-715efe0823e2",
+        "91d5cbc2-68d2-70c0-0585-68907aab94b8",
+        "9b73388a-3c15-fe67-f748-f3087bf83704",
+        "fc77350c-76e3-9fe5-af03-5a7bb6ca57e8",
+        "b3f9da3a-0908-55ba-da78-395eb1ca6d0c",
+        "2563d2e2-1541-dd9f-4cdf-a659b51be0b1",
+        "f72013ff-351b-4abc-98a8-278427fc9268",
+        "1529026d-dc93-9ca1-66c4-8d17761ed12a"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-fuzzy-013",
+      "bucket": "fuzzy",
+      "query": "本地启动时如果摘要模型下载或校验失败，摘要服务会怎样？",
+      "returned_doc_ids": [
+        "e3e9df1d-3861-041e-534e-715efe0823e2",
+        "1f5ec8f4-292b-635a-a87f-590181ae4566",
+        "d3b4492a-ef3d-b94c-3984-25f21fb0d55f",
+        "c890ad1a-61e9-2fe5-a854-99b25004351e",
+        "91d5cbc2-68d2-70c0-0585-68907aab94b8",
+        "fc77350c-76e3-9fe5-af03-5a7bb6ca57e8",
+        "fb5825fb-d2a8-2be0-4e7e-1ee7d53d7ba2",
+        "80d5a0a5-9196-2414-493d-89d6486127ca",
+        "6787d6a0-6246-dd8d-f982-eba847ba8d88",
+        "b3f9da3a-0908-55ba-da78-395eb1ca6d0c"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 0.3333333333333333,
+      "ndcg": 0.5,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-fuzzy-014",
+      "bucket": "fuzzy",
+      "query": "索引更新失败时旧版本还能不能继续搜索？",
+      "returned_doc_ids": [
+        "a2e46220-4868-955a-3dc8-ccbe382e2940",
+        "688775ec-03d4-baf3-90d8-2e1fea93dd26",
+        "7ba949ba-bff5-ec5f-cb09-b7c5a288df0b",
+        "1f67b51c-fdc6-82d5-415e-07065675d7a9",
+        "144c4d1d-013d-46bc-e8a6-eec8b97fd72d",
+        "6664054b-324d-c55b-b1e6-a5fb9d523f91",
+        "968f0af4-9e81-e0eb-f960-dcbe92686ecd",
+        "222d990c-f9f0-2a65-7b55-63b3356bd8f7",
+        "ca89c940-7a7a-2736-4e5b-f71d1bba85f7",
+        "f22c0bda-bc60-19d1-c5f3-bd2ed9d5575b"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-fuzzy-015",
+      "bucket": "fuzzy",
+      "query": "搜索结果为什么按文档聚合，而不是每个 chunk 单独一条？",
+      "returned_doc_ids": [
+        "2563d2e2-1541-dd9f-4cdf-a659b51be0b1",
+        "72eb7e90-22bc-835c-c862-45a0ad6e9445",
+        "2d78d64f-3428-0b92-8b54-8c5ccfa9334e",
+        "b2ef2d2e-70c8-0081-1cc5-bd09617acac7",
+        "9a69a476-0ac4-d4e1-f48f-b436ac5e7fb3",
+        "f72013ff-351b-4abc-98a8-278427fc9268",
+        "25f89cc0-e880-290a-755f-26dfd25c366d",
+        "5e49239a-c5e3-8a25-910f-45134e8ce436",
+        "7cf77043-f5ca-1cba-42f6-067238081bc4",
+        "1529026d-dc93-9ca1-66c4-8d17761ed12a"
+      ],
+      "hit": false,
+      "recall": 0,
+      "mrr": 0,
+      "ndcg": 0,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-fuzzy-016",
+      "bucket": "fuzzy",
+      "query": "为什么 v1 不向 Agent 暴露写工具？",
+      "returned_doc_ids": [
+        "36846057-63b4-b760-a102-b56828e9b3d5",
+        "9267bd0d-e6ee-7c59-f50c-32498166d41b",
+        "aa274c00-af43-32bf-1941-8e75d9ec2360",
+        "d8f787f8-a805-2351-6d96-cca3e2a4d97c",
+        "e9ffc518-f1e8-c257-0488-8e6b61c27f14",
+        "29f59d9e-7603-95cd-cb2c-e84425ff86fc",
+        "5a2835bd-230d-6ce3-3de8-271a6730814b",
+        "fba9bfdd-6557-b012-0b6a-c4bac6776992",
+        "643c9767-8ad4-368b-4c62-d0e96524b874",
+        "73f59bdb-e808-b74f-cb46-f7610b139f86"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-mixed-001",
+      "bucket": "mixed",
+      "query": "`KB_EMBEDDING_MODE=off` 的检索基线少了什么能力？",
+      "returned_doc_ids": [
+        "49314299-9cc5-ed31-3377-a440b2332a85",
+        "f69e891d-2433-13e3-f4dd-860b763fd21b",
+        "1f67b51c-fdc6-82d5-415e-07065675d7a9",
+        "e866830f-2a6b-ff58-7915-97c9494e6e68",
+        "72eb7e90-22bc-835c-c862-45a0ad6e9445",
+        "507eb290-bd03-5e8f-225a-812dc36735be",
+        "968f0af4-9e81-e0eb-f960-dcbe92686ecd",
+        "7ba949ba-bff5-ec5f-cb09-b7c5a288df0b",
+        "0beea8f3-f80c-4d4e-50c2-ff72f381c378",
+        "6787d6a0-6246-dd8d-f982-eba847ba8d88"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-mixed-002",
+      "bucket": "mixed",
+      "query": "`summary_jobs` 的 `scope` 如何记录本次摘要任务范围？",
+      "returned_doc_ids": [
+        "80564be3-a11c-2646-a7db-5c0d14484e8e",
+        "807aa224-5cbd-3495-187e-2328b431bbdb",
+        "dc596af1-fcf3-4a6f-ce77-572c097b5707",
+        "1f5ec8f4-292b-635a-a87f-590181ae4566",
+        "91d5cbc2-68d2-70c0-0585-68907aab94b8",
+        "e3e9df1d-3861-041e-534e-715efe0823e2",
+        "35943d44-7864-b103-4459-b049e6591edc",
+        "a91a555c-1d51-f453-9929-393794bdb213",
+        "2563d2e2-1541-dd9f-4cdf-a659b51be0b1",
+        "b2ef2d2e-70c8-0081-1cc5-bd09617acac7"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-mixed-003",
+      "bucket": "mixed",
+      "query": "`summary_job_items` 的 `skipped` 会在什么条件出现？",
+      "returned_doc_ids": [
+        "80564be3-a11c-2646-a7db-5c0d14484e8e",
+        "e119c022-1dcf-4e25-ffb4-99c5790f440f",
+        "1f5ec8f4-292b-635a-a87f-590181ae4566",
+        "35943d44-7864-b103-4459-b049e6591edc",
+        "807aa224-5cbd-3495-187e-2328b431bbdb",
+        "144c4d1d-013d-46bc-e8a6-eec8b97fd72d",
+        "dc596af1-fcf3-4a6f-ce77-572c097b5707",
+        "4f04a230-4c32-43df-5403-f549ed421be6",
+        "5e49239a-c5e3-8a25-910f-45134e8ce436",
+        "0e864b3e-b930-d2c7-b864-8c4310f2c130"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 0.2,
+      "ndcg": 0.38685280723454163,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-mixed-004",
+      "bucket": "mixed",
+      "query": "`source_deleted` 文档在搜索里如何处理？",
+      "returned_doc_ids": [
+        "144c4d1d-013d-46bc-e8a6-eec8b97fd72d",
+        "eb038c91-fce5-a852-4b50-82fcd4c09d2c",
+        "a2e46220-4868-955a-3dc8-ccbe382e2940",
+        "5b12f938-49c6-95dc-ec7b-2f8b32606235",
+        "b3f9da3a-0908-55ba-da78-395eb1ca6d0c",
+        "66455aef-9c5d-f541-6319-536e810db795",
+        "df05b54d-bfde-9a68-db03-5840be08f12b",
+        "c0dc7186-b075-b387-4525-21b315f1f2e3",
+        "970fa932-0d83-2e45-7861-a3215c6e4942",
+        "94bd6e17-dd3e-128e-e60f-ceda28ce0890"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-mixed-005",
+      "bucket": "mixed",
+      "query": "`summary_source` 可能有哪些取值，分别代表什么？",
+      "returned_doc_ids": [
+        "91d5cbc2-68d2-70c0-0585-68907aab94b8",
+        "35943d44-7864-b103-4459-b049e6591edc",
+        "c890ad1a-61e9-2fe5-a854-99b25004351e",
+        "c0dc7186-b075-b387-4525-21b315f1f2e3",
+        "dc596af1-fcf3-4a6f-ce77-572c097b5707",
+        "fb5825fb-d2a8-2be0-4e7e-1ee7d53d7ba2",
+        "80564be3-a11c-2646-a7db-5c0d14484e8e",
+        "5e49239a-c5e3-8a25-910f-45134e8ce436",
+        "66455aef-9c5d-f541-6319-536e810db795",
+        "f72013ff-351b-4abc-98a8-278427fc9268"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-mixed-006",
+      "bucket": "mixed",
+      "query": "`view_of`、`duplicate_of`、`supersedes` 三个关系字段各是什么含义？",
+      "returned_doc_ids": [
+        "cc2da879-9c69-e285-4075-60f2035f71ce"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-mixed-007",
+      "bucket": "mixed",
+      "query": "`GET /api/me` 在强制改密前是否可用？",
+      "returned_doc_ids": [
+        "e08b9e35-a88c-f58b-dd33-1ea44c12fafa",
+        "554524c4-24e4-b3ff-a8e8-a7656522281a",
+        "ece6767d-6a82-a914-3b5d-83eab63c824e",
+        "9267bd0d-e6ee-7c59-f50c-32498166d41b",
+        "222d990c-f9f0-2a65-7b55-63b3356bd8f7",
+        "1f5ec8f4-292b-635a-a87f-590181ae4566",
+        "643c9767-8ad4-368b-4c62-d0e96524b874",
+        "fb5825fb-d2a8-2be0-4e7e-1ee7d53d7ba2",
+        "ca89c940-7a7a-2736-4e5b-f71d1bba85f7",
+        "6664054b-324d-c55b-b1e6-a5fb9d523f91"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-mixed-008",
+      "bucket": "mixed",
+      "query": "`KB_SUMMARY_LLM_API_KEY` 在 Kubernetes 中应放在哪个 Secret 里？",
+      "returned_doc_ids": [
+        "ece6767d-6a82-a914-3b5d-83eab63c824e",
+        "6787d6a0-6246-dd8d-f982-eba847ba8d88",
+        "fb5825fb-d2a8-2be0-4e7e-1ee7d53d7ba2",
+        "1f5ec8f4-292b-635a-a87f-590181ae4566",
+        "c890ad1a-61e9-2fe5-a854-99b25004351e",
+        "478f505f-d517-427a-9bd6-57ae09b65e80",
+        "674fc447-7484-203f-f0ca-34e3201d549d",
+        "2c782ddc-d67d-8fba-3a0c-de4529da4e2d",
+        "7a2df6ed-ba10-b472-d3f9-444f9a7eed8f",
+        "64d29969-22d5-933d-d726-dca67c539e96"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-mixed-009",
+      "bucket": "mixed",
+      "query": "`document_summary_index` 的摘要是用什么条件写回的？",
+      "returned_doc_ids": [
+        "91d5cbc2-68d2-70c0-0585-68907aab94b8",
+        "c0dc7186-b075-b387-4525-21b315f1f2e3",
+        "e3e9df1d-3861-041e-534e-715efe0823e2",
+        "1f5ec8f4-292b-635a-a87f-590181ae4566",
+        "f72013ff-351b-4abc-98a8-278427fc9268",
+        "2563d2e2-1541-dd9f-4cdf-a659b51be0b1",
+        "35943d44-7864-b103-4459-b049e6591edc",
+        "80564be3-a11c-2646-a7db-5c0d14484e8e",
+        "5e49239a-c5e3-8a25-910f-45134e8ce436",
+        "dc596af1-fcf3-4a6f-ce77-572c097b5707"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 0.5,
+      "ndcg": 0.6309297535714574,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-mixed-010",
+      "bucket": "mixed",
+      "query": "`kb_outline` 和 `kb_read` 在 Agent 调用链里的分工是什么？",
+      "returned_doc_ids": [
+        "aa274c00-af43-32bf-1941-8e75d9ec2360",
+        "36846057-63b4-b760-a102-b56828e9b3d5",
+        "64d29969-22d5-933d-d726-dca67c539e96",
+        "674fc447-7484-203f-f0ca-34e3201d549d",
+        "6787d6a0-6246-dd8d-f982-eba847ba8d88",
+        "4ec404c7-755a-45b7-15cc-8a047f945981",
+        "fba9bfdd-6557-b012-0b6a-c4bac6776992",
+        "d1fd47df-32c6-5945-f904-5c4374f35152",
+        "9b73388a-3c15-fe67-f748-f3087bf83704",
+        "fb5825fb-d2a8-2be0-4e7e-1ee7d53d7ba2"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-multi-001",
+      "bucket": "multi",
+      "query": "管理员配置外部摘要 API 后，worker 写回摘要时如何避免覆盖人工摘要？",
+      "returned_doc_ids": [
+        "1f5ec8f4-292b-635a-a87f-590181ae4566",
+        "e3e9df1d-3861-041e-534e-715efe0823e2",
+        "dc596af1-fcf3-4a6f-ce77-572c097b5707",
+        "91d5cbc2-68d2-70c0-0585-68907aab94b8",
+        "fc77350c-76e3-9fe5-af03-5a7bb6ca57e8",
+        "fb5825fb-d2a8-2be0-4e7e-1ee7d53d7ba2",
+        "80564be3-a11c-2646-a7db-5c0d14484e8e",
+        "1529026d-dc93-9ca1-66c4-8d17761ed12a",
+        "807aa224-5cbd-3495-187e-2328b431bbdb",
+        "2563d2e2-1541-dd9f-4cdf-a659b51be0b1"
+      ],
+      "hit": true,
+      "recall": 0.5,
+      "mrr": 1,
+      "ndcg": 0.6131471927654585,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-multi-002",
+      "bucket": "multi",
+      "query": "管理员手册中本地 BGE-M3 的资源限制与摘要模型的机器推荐分别是什么？",
+      "returned_doc_ids": [
+        "ab7eef19-980a-caa4-23e0-4ab95d3bb464",
+        "f9b87eff-c07a-770a-fa86-dd049ec0b5a7",
+        "d3b4492a-ef3d-b94c-3984-25f21fb0d55f",
+        "c37bcc01-c001-244e-7f28-c78e32295d7b",
+        "80d5a0a5-9196-2414-493d-89d6486127ca",
+        "968f0af4-9e81-e0eb-f960-dcbe92686ecd",
+        "478f505f-d517-427a-9bd6-57ae09b65e80",
+        "1f5ec8f4-292b-635a-a87f-590181ae4566",
+        "07b838c4-e7f9-2542-09c2-f3381345fa5f",
+        "e3e9df1d-3861-041e-534e-715efe0823e2"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-multi-003",
+      "bucket": "multi",
+      "query": "L0 摘要检索与 L2 chunk 检索怎样融合，为什么 summary 不放进 chunk？",
+      "returned_doc_ids": [
+        "2563d2e2-1541-dd9f-4cdf-a659b51be0b1",
+        "b2ef2d2e-70c8-0081-1cc5-bd09617acac7",
+        "5e49239a-c5e3-8a25-910f-45134e8ce436",
+        "72eb7e90-22bc-835c-c862-45a0ad6e9445",
+        "f72013ff-351b-4abc-98a8-278427fc9268",
+        "35943d44-7864-b103-4459-b049e6591edc",
+        "b3f9da3a-0908-55ba-da78-395eb1ca6d0c",
+        "968f0af4-9e81-e0eb-f960-dcbe92686ecd",
+        "91d5cbc2-68d2-70c0-0585-68907aab94b8",
+        "c0dc7186-b075-b387-4525-21b315f1f2e3"
+      ],
+      "hit": true,
+      "recall": 0.5,
+      "mrr": 0.5,
+      "ndcg": 0.38685280723454163,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-multi-004",
+      "bucket": "multi",
+      "query": "本地双模型 Compose 的启动条件与摘要模型下载文件大小是什么？",
+      "returned_doc_ids": [
+        "d3b4492a-ef3d-b94c-3984-25f21fb0d55f",
+        "c890ad1a-61e9-2fe5-a854-99b25004351e",
+        "ab7eef19-980a-caa4-23e0-4ab95d3bb464",
+        "6221b3c9-b5b0-c2cb-6270-4aaab9733b9c",
+        "e3e9df1d-3861-041e-534e-715efe0823e2",
+        "80d5a0a5-9196-2414-493d-89d6486127ca",
+        "478f505f-d517-427a-9bd6-57ae09b65e80",
+        "07b838c4-e7f9-2542-09c2-f3381345fa5f",
+        "1f5ec8f4-292b-635a-a87f-590181ae4566",
+        "fc77350c-76e3-9fe5-af03-5a7bb6ca57e8"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 0.5,
+      "ndcg": 0.6509209298071325,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-multi-005",
+      "bucket": "multi",
+      "query": "`kbevalseed -reset` 为什么限定 eval 数据库，baseline 的运行命令是什么？",
+      "returned_doc_ids": [
+        "1f67b51c-fdc6-82d5-415e-07065675d7a9",
+        "0beea8f3-f80c-4d4e-50c2-ff72f381c378",
+        "dcae4d42-ca93-5594-f2ad-8ce7b80a1e4f",
+        "7739c1af-06cc-53a3-af51-449d1dbe4916",
+        "ea1264b9-ccf4-6ed3-4442-49d1228e62b7",
+        "6391b2d9-a45a-6f65-42b5-e36cf3b70f09",
+        "ca89c940-7a7a-2736-4e5b-f71d1bba85f7",
+        "6787d6a0-6246-dd8d-f982-eba847ba8d88",
+        "b351ff78-c872-8b30-322a-3ed19b3569b4",
+        "1f5ec8f4-292b-635a-a87f-590181ae4566"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-multi-006",
+      "bucket": "multi",
+      "query": "权限求值公式与 ACL 变更对下一次请求生效之间如何衔接？",
+      "returned_doc_ids": [
+        "ca89c940-7a7a-2736-4e5b-f71d1bba85f7",
+        "64d29969-22d5-933d-d726-dca67c539e96",
+        "4239d9b3-134c-06b4-bcd5-b114d1547e15",
+        "e0809b69-2ef3-fe15-ff50-f454a6db613d",
+        "8227a307-253f-44ae-35d0-6e9ba813c5b9",
+        "e9ffc518-f1e8-c257-0488-8e6b61c27f14",
+        "29f59d9e-7603-95cd-cb2c-e84425ff86fc",
+        "8e246e79-e0b5-691d-28bb-3ae5cec973d0",
+        "8456a3a8-29a5-8de2-e4a1-5443544b87fb",
+        "1529026d-dc93-9ca1-66c4-8d17761ed12a"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-multi-007",
+      "bucket": "multi",
+      "query": "KB 原生文档从 draft 到可搜索要经过哪些状态和发布动作？",
+      "returned_doc_ids": [
+        "79fb060f-09f2-fe89-420a-cffd12db875f",
+        "eb038c91-fce5-a852-4b50-82fcd4c09d2c",
+        "b3f9da3a-0908-55ba-da78-395eb1ca6d0c",
+        "d3b4492a-ef3d-b94c-3984-25f21fb0d55f",
+        "1f67b51c-fdc6-82d5-415e-07065675d7a9",
+        "2563d2e2-1541-dd9f-4cdf-a659b51be0b1",
+        "5b12f938-49c6-95dc-ec7b-2f8b32606235",
+        "6787d6a0-6246-dd8d-f982-eba847ba8d88",
+        "0beea8f3-f80c-4d4e-50c2-ff72f381c378",
+        "1f5ec8f4-292b-635a-a87f-590181ae4566"
+      ],
+      "hit": true,
+      "recall": 0.5,
+      "mrr": 1,
+      "ndcg": 0.6131471927654585,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-multi-008",
+      "bucket": "multi",
+      "query": "烘焙镜像部署的拓扑与部署后的冒烟检查分别是什么？",
+      "returned_doc_ids": [
+        "af1b69e9-e39d-a406-760d-b0732c077cb8",
+        "c37bcc01-c001-244e-7f28-c78e32295d7b",
+        "c05a5187-66b9-3355-c91e-4b1292924042",
+        "5a84cd94-441c-b050-95e1-fd8cd7ce572c",
+        "fdbc9d7f-099c-67e1-db51-b86acdf1c1b7",
+        "f74c2d83-27cb-9dcc-72fe-85b20c89423a",
+        "b8c907c2-e8cb-cbba-52c7-696dc705f35c",
+        "b46cce4d-bd01-785e-004a-67f4f9331d7c",
+        "2c782ddc-d67d-8fba-3a0c-de4529da4e2d",
+        "daa51a84-d889-748b-05df-cc24bbb2a964"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-multi-009",
+      "bucket": "multi",
+      "query": "摘要模型为什么选择 Qwen3.5-4B，以及推荐硬件是什么？",
+      "returned_doc_ids": [
+        "ab7eef19-980a-caa4-23e0-4ab95d3bb464",
+        "49bcb3ac-eb26-800c-7904-be66c75cb990",
+        "fc77350c-76e3-9fe5-af03-5a7bb6ca57e8",
+        "80d5a0a5-9196-2414-493d-89d6486127ca",
+        "d3b4492a-ef3d-b94c-3984-25f21fb0d55f",
+        "1f5ec8f4-292b-635a-a87f-590181ae4566",
+        "c37bcc01-c001-244e-7f28-c78e32295d7b",
+        "c890ad1a-61e9-2fe5-a854-99b25004351e",
+        "478f505f-d517-427a-9bd6-57ae09b65e80",
+        "e3e9df1d-3861-041e-534e-715efe0823e2"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 0.9197207891481877,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-multi-010",
+      "bucket": "multi",
+      "query": "外部 embedding 的维度契约是什么，切换模型后还要做什么？",
+      "returned_doc_ids": [
+        "9b73388a-3c15-fe67-f748-f3087bf83704",
+        "fb5825fb-d2a8-2be0-4e7e-1ee7d53d7ba2",
+        "973f4b66-7027-56a0-7e5a-6982fc7991cf",
+        "507eb290-bd03-5e8f-225a-812dc36735be",
+        "968f0af4-9e81-e0eb-f960-dcbe92686ecd",
+        "e3e9df1d-3861-041e-534e-715efe0823e2",
+        "6df43a34-48ff-416f-37d4-102c37b544fb",
+        "ab7eef19-980a-caa4-23e0-4ab95d3bb464",
+        "f9b87eff-c07a-770a-fa86-dd049ec0b5a7",
+        "e866830f-2a6b-ff58-7915-97c9494e6e68"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 0.5,
+      "ndcg": 0.6934264036172708,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-ambiguous-001",
+      "bucket": "ambiguous",
+      "query": "本地 embedding 有哪些启动和提供方式？",
+      "returned_doc_ids": [
+        "f9b87eff-c07a-770a-fa86-dd049ec0b5a7",
+        "e3e9df1d-3861-041e-534e-715efe0823e2",
+        "507eb290-bd03-5e8f-225a-812dc36735be",
+        "fb5825fb-d2a8-2be0-4e7e-1ee7d53d7ba2",
+        "9b73388a-3c15-fe67-f748-f3087bf83704",
+        "ab0712c0-6b3e-abac-923c-7ad162f86916",
+        "b46cce4d-bd01-785e-004a-67f4f9331d7c",
+        "968f0af4-9e81-e0eb-f960-dcbe92686ecd",
+        "e866830f-2a6b-ff58-7915-97c9494e6e68",
+        "1f5ec8f4-292b-635a-a87f-590181ae4566"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 0.8503449055347547,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-ambiguous-002",
+      "bucket": "ambiguous",
+      "query": "AskQu 对敏感文档的权限有哪些限制和边界？",
+      "returned_doc_ids": [
+        "7986c083-932d-2c73-5c22-f6d3bb52bf45",
+        "4ec404c7-755a-45b7-15cc-8a047f945981",
+        "29f59d9e-7603-95cd-cb2c-e84425ff86fc",
+        "64d29969-22d5-933d-d726-dca67c539e96",
+        "c99e2a61-2937-c0a8-dfc9-04c05ffbcedc",
+        "b3f9da3a-0908-55ba-da78-395eb1ca6d0c",
+        "222d990c-f9f0-2a65-7b55-63b3356bd8f7",
+        "1529026d-dc93-9ca1-66c4-8d17761ed12a",
+        "20f7da07-5f54-67dd-df0e-34e1f2154428",
+        "eb038c91-fce5-a852-4b50-82fcd4c09d2c"
+      ],
+      "hit": true,
+      "recall": 0.6666666666666666,
+      "mrr": 0.3333333333333333,
+      "ndcg": 0.4367467095119259,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-ambiguous-003",
+      "bucket": "ambiguous",
+      "query": "Kubernetes 有哪几种部署方式？",
+      "returned_doc_ids": [
+        "07b838c4-e7f9-2542-09c2-f3381345fa5f",
+        "e2931328-39e1-591d-83c9-b9e4866d88d9",
+        "674fc447-7484-203f-f0ca-34e3201d549d",
+        "b46cce4d-bd01-785e-004a-67f4f9331d7c",
+        "2c782ddc-d67d-8fba-3a0c-de4529da4e2d",
+        "6787d6a0-6246-dd8d-f982-eba847ba8d88",
+        "ece6767d-6a82-a914-3b5d-83eab63c824e",
+        "fb5825fb-d2a8-2be0-4e7e-1ee7d53d7ba2",
+        "478f505f-d517-427a-9bd6-57ae09b65e80",
+        "5a84cd94-441c-b050-95e1-fd8cd7ce572c"
+      ],
+      "hit": true,
+      "recall": 0.5,
+      "mrr": 1,
+      "ndcg": 0.6131471927654585,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-ambiguous-004",
+      "bucket": "ambiguous",
+      "query": "怎么评估 AskQu 的检索效果？",
+      "returned_doc_ids": [
+        "a052acfb-a28a-2e5f-c5dc-5a938b58a1f8",
+        "643c9767-8ad4-368b-4c62-d0e96524b874",
+        "a623afb8-f321-4058-41fa-8822765edff5",
+        "f69e891d-2433-13e3-f4dd-860b763fd21b",
+        "5d4d5444-e5f8-9e4b-e40b-4592bf27858d",
+        "9c4740c7-ca90-f5dc-81c2-ac3b3fddafd1",
+        "b1796bff-8b3e-c388-334e-1f7060b2eac9",
+        "aca08778-821b-b1a8-6ef3-d714616b9876",
+        "cb5f1fb0-f614-77aa-e49e-1322f3fd9dc8",
+        "222d990c-f9f0-2a65-7b55-63b3356bd8f7"
+      ],
+      "hit": true,
+      "recall": 0.25,
+      "mrr": 1,
+      "ndcg": 0.39038004999210174,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-ambiguous-005",
+      "bucket": "ambiguous",
+      "query": "摘要生成后怎么保证来源可追溯、不会误导？",
+      "returned_doc_ids": [
+        "91d5cbc2-68d2-70c0-0585-68907aab94b8",
+        "c0dc7186-b075-b387-4525-21b315f1f2e3",
+        "2563d2e2-1541-dd9f-4cdf-a659b51be0b1",
+        "b2ef2d2e-70c8-0081-1cc5-bd09617acac7",
+        "f72013ff-351b-4abc-98a8-278427fc9268",
+        "1f5ec8f4-292b-635a-a87f-590181ae4566",
+        "e3e9df1d-3861-041e-534e-715efe0823e2",
+        "1529026d-dc93-9ca1-66c4-8d17761ed12a",
+        "a200f7c8-5f06-3dbe-4f60-d07a762296e1",
+        "b3f9da3a-0908-55ba-da78-395eb1ca6d0c"
+      ],
+      "hit": true,
+      "recall": 0.6666666666666666,
+      "mrr": 1,
+      "ndcg": 0.7653606369886218,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-filter-001",
+      "bucket": "filter",
+      "query": "本地 BGE-M3 如何独立运行？",
+      "returned_doc_ids": [
+        "f9b87eff-c07a-770a-fa86-dd049ec0b5a7",
+        "ab0712c0-6b3e-abac-923c-7ad162f86916"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-filter-002",
+      "bucket": "filter",
+      "query": "部署 baked 镜像后如何做冒烟检查？",
+      "returned_doc_ids": [
+        "af1b69e9-e39d-a406-760d-b0732c077cb8",
+        "5a84cd94-441c-b050-95e1-fd8cd7ce572c",
+        "b8c907c2-e8cb-cbba-52c7-696dc705f35c",
+        "c05a5187-66b9-3355-c91e-4b1292924042",
+        "c37bcc01-c001-244e-7f28-c78e32295d7b",
+        "f74c2d83-27cb-9dcc-72fe-85b20c89423a",
+        "fdbc9d7f-099c-67e1-db51-b86acdf1c1b7"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-filter-003",
+      "bucket": "filter",
+      "query": "Dense-score floor 不设时会有什么问题？",
+      "returned_doc_ids": [
+        "b2ded96a-1dd9-e042-dffc-975d6fa03d61",
+        "ea1264b9-ccf4-6ed3-4442-49d1228e62b7",
+        "e10c7b37-c7b0-7b28-321a-cf03f1d92ecc",
+        "067be88c-e446-e705-b19f-c945ee50550e",
+        "4f04a230-4c32-43df-5403-f549ed421be6"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-filter-004",
+      "bucket": "filter",
+      "query": "L0 摘要索引和 L2 chunk 索引如何划分？",
+      "returned_doc_ids": [
+        "b2ef2d2e-70c8-0081-1cc5-bd09617acac7",
+        "5e49239a-c5e3-8a25-910f-45134e8ce436",
+        "f72013ff-351b-4abc-98a8-278427fc9268",
+        "35943d44-7864-b103-4459-b049e6591edc",
+        "c890ad1a-61e9-2fe5-a854-99b25004351e",
+        "fc77350c-76e3-9fe5-af03-5a7bb6ca57e8",
+        "49bcb3ac-eb26-800c-7904-be66c75cb990",
+        "dc596af1-fcf3-4a6f-ce77-572c097b5707"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-filter-005",
+      "bucket": "filter",
+      "query": "控制面和数据面各负责什么？",
+      "returned_doc_ids": [
+        "3d05bbbe-07fb-5aae-a362-cb86436e6aaa",
+        "20f7da07-5f54-67dd-df0e-34e1f2154428",
+        "554524c4-24e4-b3ff-a8e8-a7656522281a"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-filter-006",
+      "bucket": "filter",
+      "query": "AskQu 的核心亮点有哪些？",
+      "returned_doc_ids": [
+        "1529026d-dc93-9ca1-66c4-8d17761ed12a",
+        "89fab7bd-9176-385a-d30c-e0c27a139519",
+        "a540390e-1fb2-b51a-f06d-045bb8ffe570",
+        "9c4740c7-ca90-f5dc-81c2-ac3b3fddafd1",
+        "9eb0325c-f33b-eb8d-1b0f-b64331e2b7bf",
+        "8a994147-5f34-fff8-7edc-cd1d8bbcfb62",
+        "9b73388a-3c15-fe67-f748-f3087bf83704",
+        "b351ff78-c872-8b30-322a-3ed19b3569b4"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-filter-007",
+      "bucket": "filter",
+      "query": "如何让 Agent 使用 MCP 工具浏览可见文档？",
+      "returned_doc_ids": [
+        "fba9bfdd-6557-b012-0b6a-c4bac6776992"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-filter-008",
+      "bucket": "filter",
+      "query": "k8s secrets 里需要哪些键？",
+      "returned_doc_ids": [
+        "ece6767d-6a82-a914-3b5d-83eab63c824e",
+        "fdbc9d7f-099c-67e1-db51-b86acdf1c1b7"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-filter-009",
+      "bucket": "filter",
+      "query": "为什么默认选择 PostgreSQL 而不是 Qdrant/OpenSearch？",
+      "returned_doc_ids": [
+        "f15fb605-e6fc-17ab-288e-16586ab0dfae",
+        "643c9767-8ad4-368b-4c62-d0e96524b874",
+        "b3f9da3a-0908-55ba-da78-395eb1ca6d0c",
+        "ca89c940-7a7a-2736-4e5b-f71d1bba85f7",
+        "ca57cff4-58b3-3067-5d2c-8a63284f8162",
+        "968f0af4-9e81-e0eb-f960-dcbe92686ecd",
+        "fb5825fb-d2a8-2be0-4e7e-1ee7d53d7ba2",
+        "222d990c-f9f0-2a65-7b55-63b3356bd8f7",
+        "72eb7e90-22bc-835c-c862-45a0ad6e9445",
+        "c99e2a61-2937-c0a8-dfc9-04c05ffbcedc"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-filter-010",
+      "bucket": "filter",
+      "query": "MVP 还有哪些未关闭或未验证项？",
+      "returned_doc_ids": [
+        "dce71fed-40ae-4571-f32b-52ad7a4b7564",
+        "0c2c832c-fa11-d0d4-a425-96cfd2836a6e",
+        "a200f7c8-5f06-3dbe-4f60-d07a762296e1",
+        "6391b2d9-a45a-6f65-42b5-e36cf3b70f09",
+        "08c02c83-7a58-a51a-2212-d7bcdd73cc80"
+      ],
+      "hit": true,
+      "recall": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-noanswer-001",
+      "bucket": "no_answer",
+      "query": "AskQu 的 iOS 移动端 App 在哪里下载？",
+      "returned_doc_ids": [
+        "89fab7bd-9176-385a-d30c-e0c27a139519",
+        "7b8457ec-683d-334f-e27a-527000b69b63",
+        "9c4740c7-ca90-f5dc-81c2-ac3b3fddafd1",
+        "a540390e-1fb2-b51a-f06d-045bb8ffe570",
+        "554524c4-24e4-b3ff-a8e8-a7656522281a",
+        "8a994147-5f34-fff8-7edc-cd1d8bbcfb62",
+        "04c4e268-924f-6582-a57e-8a329c13a0a6",
+        "f16f644d-6433-04d2-86c7-aa721cc96ade",
+        "8f8dce3f-9df3-1016-9568-31244c846e0e",
+        "f7a93cc8-f3f5-12f4-d559-9ba7aa35e9a5"
+      ],
+      "hit": false,
+      "recall": 0,
+      "mrr": 0,
+      "ndcg": 0,
+      "no_answer": true,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-noanswer-002",
+      "bucket": "no_answer",
+      "query": "如何配置 Okta 的 SAML 2.0 单点登录？",
+      "returned_doc_ids": [
+        "c99e2a61-2937-c0a8-dfc9-04c05ffbcedc",
+        "4239d9b3-134c-06b4-bcd5-b114d1547e15",
+        "6787d6a0-6246-dd8d-f982-eba847ba8d88",
+        "7a2df6ed-ba10-b472-d3f9-444f9a7eed8f",
+        "68c01dbd-ab40-5385-1f4c-61e1c1d4443d",
+        "4fcc5151-4cbc-60e3-b702-b73b9e830ffb",
+        "64d29969-22d5-933d-d726-dca67c539e96",
+        "fb5825fb-d2a8-2be0-4e7e-1ee7d53d7ba2",
+        "9774a0e9-1dd3-e055-a064-121f25ab6501"
+      ],
+      "hit": false,
+      "recall": 0,
+      "mrr": 0,
+      "ndcg": 0,
+      "no_answer": true,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-noanswer-003",
+      "bucket": "no_answer",
+      "query": "Kubernetes 部署使用的 Helm chart 仓库地址是什么？",
+      "returned_doc_ids": [
+        "6787d6a0-6246-dd8d-f982-eba847ba8d88",
+        "07b838c4-e7f9-2542-09c2-f3381345fa5f",
+        "ece6767d-6a82-a914-3b5d-83eab63c824e",
+        "e2931328-39e1-591d-83c9-b9e4866d88d9",
+        "7a2df6ed-ba10-b472-d3f9-444f9a7eed8f"
+      ],
+      "hit": false,
+      "recall": 0,
+      "mrr": 0,
+      "ndcg": 0,
+      "no_answer": true,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-noanswer-004",
+      "bucket": "no_answer",
+      "query": "如何把 AskQu 的检索后端切换到 Elasticsearch？",
+      "returned_doc_ids": [
+        "f15fb605-e6fc-17ab-288e-16586ab0dfae",
+        "643c9767-8ad4-368b-4c62-d0e96524b874",
+        "72eb7e90-22bc-835c-c862-45a0ad6e9445",
+        "968f0af4-9e81-e0eb-f960-dcbe92686ecd",
+        "f7a93cc8-f3f5-12f4-d559-9ba7aa35e9a5",
+        "9eb0325c-f33b-eb8d-1b0f-b64331e2b7bf",
+        "f69e891d-2433-13e3-f4dd-860b763fd21b",
+        "2563d2e2-1541-dd9f-4cdf-a659b51be0b1",
+        "973f4b66-7027-56a0-7e5a-6982fc7991cf",
+        "554524c4-24e4-b3ff-a8e8-a7656522281a"
+      ],
+      "hit": false,
+      "recall": 0,
+      "mrr": 0,
+      "ndcg": 0,
+      "no_answer": true,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-noanswer-005",
+      "bucket": "no_answer",
+      "query": "如何用 Terraform 管理 AskQu 的 EKS 集群？",
+      "returned_doc_ids": [
+        "25f89cc0-e880-290a-755f-26dfd25c366d",
+        "f7a93cc8-f3f5-12f4-d559-9ba7aa35e9a5",
+        "b46cce4d-bd01-785e-004a-67f4f9331d7c",
+        "fb5825fb-d2a8-2be0-4e7e-1ee7d53d7ba2",
+        "e119c022-1dcf-4e25-ffb4-99c5790f440f",
+        "5d4d5444-e5f8-9e4b-e40b-4592bf27858d",
+        "4239d9b3-134c-06b4-bcd5-b114d1547e15",
+        "4ec404c7-755a-45b7-15cc-8a047f945981",
+        "c99e2a61-2937-c0a8-dfc9-04c05ffbcedc",
+        "ad949321-9fb4-665c-a26a-a6032849f8d1"
+      ],
+      "hit": false,
+      "recall": 0,
+      "mrr": 0,
+      "ndcg": 0,
+      "no_answer": true,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-noanswer-006",
+      "bucket": "no_answer",
+      "query": "AskQu 的 Java SDK 如何安装和初始化？",
+      "returned_doc_ids": [
+        "c99e2a61-2937-c0a8-dfc9-04c05ffbcedc",
+        "9774a0e9-1dd3-e055-a064-121f25ab6501",
+        "eb038c91-fce5-a852-4b50-82fcd4c09d2c",
+        "ad949321-9fb4-665c-a26a-a6032849f8d1",
+        "b46cce4d-bd01-785e-004a-67f4f9331d7c",
+        "4fcc5151-4cbc-60e3-b702-b73b9e830ffb",
+        "643c9767-8ad4-368b-4c62-d0e96524b874",
+        "f7a93cc8-f3f5-12f4-d559-9ba7aa35e9a5",
+        "207bc10f-90ca-2e94-079b-0ba732c3bde2",
+        "e119c022-1dcf-4e25-ffb4-99c5790f440f"
+      ],
+      "hit": false,
+      "recall": 0,
+      "mrr": 0,
+      "ndcg": 0,
+      "no_answer": true,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-noanswer-007",
+      "bucket": "no_answer",
+      "query": "AskQu 的 Rust SDK 如何编译和安装？",
+      "returned_doc_ids": [
+        "9774a0e9-1dd3-e055-a064-121f25ab6501",
+        "ad949321-9fb4-665c-a26a-a6032849f8d1",
+        "643c9767-8ad4-368b-4c62-d0e96524b874",
+        "eb038c91-fce5-a852-4b50-82fcd4c09d2c",
+        "f7a93cc8-f3f5-12f4-d559-9ba7aa35e9a5",
+        "4fcc5151-4cbc-60e3-b702-b73b9e830ffb",
+        "c99e2a61-2937-c0a8-dfc9-04c05ffbcedc",
+        "68c01dbd-ab40-5385-1f4c-61e1c1d4443d",
+        "b46cce4d-bd01-785e-004a-67f4f9331d7c",
+        "c05a5187-66b9-3355-c91e-4b1292924042"
+      ],
+      "hit": false,
+      "recall": 0,
+      "mrr": 0,
+      "ndcg": 0,
+      "no_answer": true,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-noanswer-008",
+      "bucket": "no_answer",
+      "query": "AskQu 的月度账单在哪里查看？",
+      "returned_doc_ids": [
+        "89fab7bd-9176-385a-d30c-e0c27a139519",
+        "7b8457ec-683d-334f-e27a-527000b69b63",
+        "8a994147-5f34-fff8-7edc-cd1d8bbcfb62",
+        "a200f7c8-5f06-3dbe-4f60-d07a762296e1",
+        "c99e2a61-2937-c0a8-dfc9-04c05ffbcedc",
+        "dce71fed-40ae-4571-f32b-52ad7a4b7564",
+        "f437d30d-5545-73b4-2842-d0c38dc5d762",
+        "f16f644d-6433-04d2-86c7-aa721cc96ade",
+        "86eb827e-cac0-88c2-a151-93fbe33c178d",
+        "554524c4-24e4-b3ff-a8e8-a7656522281a"
+      ],
+      "hit": false,
+      "recall": 0,
+      "mrr": 0,
+      "ndcg": 0,
+      "no_answer": true,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-noanswer-009",
+      "bucket": "no_answer",
+      "query": "如何从 AskQu 导出 PDF 报告？",
+      "returned_doc_ids": [
+        "9c4740c7-ca90-f5dc-81c2-ac3b3fddafd1",
+        "04c4e268-924f-6582-a57e-8a329c13a0a6",
+        "eb038c91-fce5-a852-4b50-82fcd4c09d2c",
+        "9eb0325c-f33b-eb8d-1b0f-b64331e2b7bf",
+        "f7a93cc8-f3f5-12f4-d559-9ba7aa35e9a5",
+        "2563d2e2-1541-dd9f-4cdf-a659b51be0b1",
+        "e3e9df1d-3861-041e-534e-715efe0823e2",
+        "20f7da07-5f54-67dd-df0e-34e1f2154428",
+        "80d5a0a5-9196-2414-493d-89d6486127ca",
+        "2a2859db-23c5-a36a-c093-5f702f94a040"
+      ],
+      "hit": false,
+      "recall": 0,
+      "mrr": 0,
+      "ndcg": 0,
+      "no_answer": true,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-noanswer-010",
+      "bucket": "no_answer",
+      "query": "AskQu 支持从 Snowflake 直接同步数据吗？",
+      "returned_doc_ids": [
+        "8e246e79-e0b5-691d-28bb-3ae5cec973d0",
+        "eb038c91-fce5-a852-4b50-82fcd4c09d2c",
+        "4239d9b3-134c-06b4-bcd5-b114d1547e15",
+        "c99e2a61-2937-c0a8-dfc9-04c05ffbcedc",
+        "b3f9da3a-0908-55ba-da78-395eb1ca6d0c",
+        "e119c022-1dcf-4e25-ffb4-99c5790f440f",
+        "68c2eb1e-60d4-1bc7-e369-b1c1311f0083",
+        "5d4d5444-e5f8-9e4b-e40b-4592bf27858d",
+        "970fa932-0d83-2e45-7861-a3215c6e4942",
+        "89fab7bd-9176-385a-d30c-e0c27a139519"
+      ],
+      "hit": false,
+      "recall": 0,
+      "mrr": 0,
+      "ndcg": 0,
+      "no_answer": true,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-permission-001",
+      "bucket": "permission",
+      "query": "QASPER validation split 有多少篇论文、多少个问题？",
+      "returned_doc_ids": [
+        "daa51a84-d889-748b-05df-cc24bbb2a964",
+        "643c9767-8ad4-368b-4c62-d0e96524b874",
+        "aca08778-821b-b1a8-6ef3-d714616b9876",
+        "b351ff78-c872-8b30-322a-3ed19b3569b4",
+        "f437d30d-5545-73b4-2842-d0c38dc5d762",
+        "a623afb8-f321-4058-41fa-8822765edff5"
+      ],
+      "hit": false,
+      "recall": 0,
+      "mrr": 0,
+      "ndcg": 0,
+      "no_answer": true,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-permission-002",
+      "bucket": "permission",
+      "query": "T2Retrieval 数据集使用什么许可证？",
+      "returned_doc_ids": [
+        "64d29969-22d5-933d-d726-dca67c539e96",
+        "6df43a34-48ff-416f-37d4-102c37b544fb",
+        "4fcc5151-4cbc-60e3-b702-b73b9e830ffb"
+      ],
+      "hit": false,
+      "recall": 0,
+      "mrr": 0,
+      "ndcg": 0,
+      "no_answer": true,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-permission-003",
+      "bucket": "permission",
+      "query": "RAGBench 有多少样例、覆盖几个子集和行业？",
+      "returned_doc_ids": [],
+      "hit": false,
+      "recall": 0,
+      "mrr": 0,
+      "ndcg": 0,
+      "no_answer": true,
+      "no_answer_correct": true,
+      "channels": [
+        "lexical"
+      ]
+    },
+    {
+      "id": "int-lifecycle-001",
+      "bucket": "lifecycle",
+      "query": "`tools/seed_load_docs.py` 创建了多少篇 synthetic docs？",
+      "returned_doc_ids": [
+        "5e49239a-c5e3-8a25-910f-45134e8ce436",
+        "d3b4492a-ef3d-b94c-3984-25f21fb0d55f",
+        "a7cffb31-0392-43ff-87e1-0f24cc969e73"
+      ],
+      "hit": false,
+      "recall": 0,
+      "mrr": 0,
+      "ndcg": 0,
+      "no_answer": true,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    },
+    {
+      "id": "int-lifecycle-002",
+      "bucket": "lifecycle",
+      "query": "kbload 的 query rotation 使用哪 8 个内置查询？",
+      "returned_doc_ids": [
+        "5a84cd94-441c-b050-95e1-fd8cd7ce572c",
+        "c890ad1a-61e9-2fe5-a854-99b25004351e",
+        "72eb7e90-22bc-835c-c862-45a0ad6e9445",
+        "8de3041c-e9d5-5309-72ba-fde95b9a3a1b",
+        "2d78d64f-3428-0b92-8b54-8c5ccfa9334e",
+        "e866830f-2a6b-ff58-7915-97c9494e6e68",
+        "d3b4492a-ef3d-b94c-3984-25f21fb0d55f",
+        "643c9767-8ad4-368b-4c62-d0e96524b874",
+        "93f6dede-a076-d219-b205-219f6a6eb359",
+        "7ba949ba-bff5-ec5f-cb09-b7c5a288df0b"
+      ],
+      "hit": false,
+      "recall": 0,
+      "mrr": 0,
+      "ndcg": 0,
+      "no_answer": true,
+      "channels": [
+        "lexical",
+        "dense"
+      ]
+    }
+  ]
+}

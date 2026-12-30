@@ -1,0 +1,1026 @@
+{
+  "docs": {
+    "README.md#AskQu · 问渠": "89fab7bd-9176-385a-d30c-e0c27a139519",
+    "README.md#Overview": "8a994147-5f34-fff8-7edc-cd1d8bbcfb62",
+    "README.md#关键入口": "a540390e-1fb2-b51a-f06d-045bb8ffe570",
+    "README.md#开发与验证": "b351ff78-c872-8b30-322a-3ed19b3569b4",
+    "README.md#快速开始": "6221b3c9-b5b0-c2cb-6270-4aaab9733b9c",
+    "README.md#文档导航": "9c4740c7-ca90-f5dc-81c2-ac3b3fddafd1",
+    "README.md#架构": "9eb0325c-f33b-eb8d-1b0f-b64331e2b7bf",
+    "README.md#核心亮点": "1529026d-dc93-9ca1-66c4-8d17761ed12a",
+    "README.md#模型选择：本地托管或外部 API": "9b73388a-3c15-fe67-f748-f3087bf83704",
+    "README.md#部署": "b46cce4d-bd01-785e-004a-67f4f9331d7c",
+    "README.md#配置速查": "e866830f-2a6b-ff58-7915-97c9494e6e68",
+    "deploy/k8s/README.md#1. build \u0026 push images": "e2931328-39e1-591d-83c9-b9e4866d88d9",
+    "deploy/k8s/README.md#2. secrets（不要 apply secret.example.yaml 到共享环境）": "ece6767d-6a82-a914-3b5d-83eab63c824e",
+    "deploy/k8s/README.md#3. 部署": "6787d6a0-6246-dd8d-f982-eba847ba8d88",
+    "deploy/k8s/README.md#4. 第一个管理员 + 首次个人 Token（raw token 只在输出中出现一次）": "674fc447-7484-203f-f0ca-34e3201d549d",
+    "deploy/k8s/README.md#Kubernetes 部署（MVP，单副本）": "07b838c4-e7f9-2542-09c2-f3381345fa5f",
+    "deploy/k8s/README.md#冒烟": "2c782ddc-d67d-8fba-3a0c-de4529da4e2d",
+    "deploy/k8s/README.md#摘要模型调整": "478f505f-d517-427a-9bd6-57ae09b65e80",
+    "deploy/k8s/baked/README.md#1. 构建并推送镜像": "c05a5187-66b9-3355-c91e-4b1292924042",
+    "deploy/k8s/baked/README.md#2. Secrets": "fdbc9d7f-099c-67e1-db51-b86acdf1c1b7",
+    "deploy/k8s/baked/README.md#3. 部署": "5a84cd94-441c-b050-95e1-fd8cd7ce572c",
+    "deploy/k8s/baked/README.md#4. Bootstrap（组 → 管理员 → 首次同步）": "b8c907c2-e8cb-cbba-52c7-696dc705f35c",
+    "deploy/k8s/baked/README.md#5. 冒烟": "af1b69e9-e39d-a406-760d-b0732c077cb8",
+    "deploy/k8s/baked/README.md#备注": "f74c2d83-27cb-9dcc-72fe-85b20c89423a",
+    "deploy/k8s/baked/README.md#烘焙镜像部署（AskQu + TEI/BGE-M3 + Qwen3.5-4B，单副本 MVP）": "c37bcc01-c001-244e-7f28-c78e32295d7b",
+    "docs/ADMIN_GUIDE.md#1. 快速启动（Docker Compose）": "ab0712c0-6b3e-abac-923c-7ad162f86916",
+    "docs/ADMIN_GUIDE.md#2. 第一位管理员与用户": "e08b9e35-a88c-f58b-dd33-1ea44c12fafa",
+    "docs/ADMIN_GUIDE.md#5. 批量生成摘要": "d3b4492a-ef3d-b94c-3984-25f21fb0d55f",
+    "docs/ADMIN_GUIDE.md#6. 运行与维护": "f22c0bda-bc60-19d1-c5f3-bd2ed9d5575b",
+    "docs/ADMIN_GUIDE.md#AskQu（问渠）管理员手册": "11b29781-eb7b-5c1c-115b-62eb18bbed84",
+    "docs/ADMIN_GUIDE.md#元数据默认值（当前实现）": "9df26f70-4d83-b11e-abaf-c0b452905cb0",
+    "docs/ADMIN_GUIDE.md#切换模型后重建索引": "973f4b66-7027-56a0-7e5a-6982fc7991cf",
+    "docs/ADMIN_GUIDE.md#在控制台配置来源（推荐）": "7a2df6ed-ba10-b472-d3f9-444f9a7eed8f",
+    "docs/ADMIN_GUIDE.md#外接 OpenAI-compatible API": "507eb290-bd03-5e8f-225a-812dc36735be",
+    "docs/ADMIN_GUIDE.md#外部 OpenAI-compatible summary API": "1f5ec8f4-292b-635a-a87f-590181ae4566",
+    "docs/ADMIN_GUIDE.md#本地 BGE-M3（Compose 默认）": "f9b87eff-c07a-770a-fa86-dd049ec0b5a7",
+    "docs/ADMIN_GUIDE.md#标签（tags）": "a726436b-acdf-9356-ea0e-52efb8183b79",
+    "docs/USER_GUIDE.md#1. 入口与登录": "207bc10f-90ca-2e94-079b-0ba732c3bde2",
+    "docs/USER_GUIDE.md#2. 搜索与阅读": "df05b54d-bfde-9a68-db03-5840be08f12b",
+    "docs/USER_GUIDE.md#3. 新建与编辑 KB 原生文档": "79fb060f-09f2-fe89-420a-cffd12db875f",
+    "docs/USER_GUIDE.md#4. 元数据与标签": "4dd6da4b-b852-b71e-1cf5-d311651d70f7",
+    "docs/USER_GUIDE.md#5. 可见性、Owner 与生命周期": "d1fd47df-32c6-5945-f904-5c4374f35152",
+    "docs/USER_GUIDE.md#6. 让 Agent 使用 MCP": "fba9bfdd-6557-b012-0b6a-c4bac6776992",
+    "docs/USER_GUIDE.md#7. 常见问题": "688775ec-03d4-baf3-90d8-2e1fea93dd26",
+    "docs/USER_GUIDE.md#AskQu（问渠）用户手册": "f16f644d-6433-04d2-86c7-aa721cc96ade",
+    "docs/askqu-design.md#0. 结论摘要": "b3f9da3a-0908-55ba-da78-395eb1ca6d0c",
+    "docs/askqu-design.md#1.1 背景": "25f89cc0-e880-290a-755f-26dfd25c366d",
+    "docs/askqu-design.md#1.2 术语": "66455aef-9c5d-f541-6319-536e810db795",
+    "docs/askqu-design.md#1.3 明确不在本期范围": "8426fd0c-d6c9-14f2-5369-035d1dde62e3",
+    "docs/askqu-design.md#10.1 信息架构": "8f8dce3f-9df3-1016-9568-31244c846e0e",
+    "docs/askqu-design.md#10.2 页面与功能": "7b8457ec-683d-334f-e27a-527000b69b63",
+    "docs/askqu-design.md#10.3 可见性编辑器的关键要求": "5a2835bd-230d-6ce3-3de8-271a6730814b",
+    "docs/askqu-design.md#10.4 关键 UX 约束": "5b12f938-49c6-95dc-ec7b-2f8b32606235",
+    "docs/askqu-design.md#10.5 MVP 与后续": "de0c3b3a-e7a2-9567-10c0-4d93eec18bcd",
+    "docs/askqu-design.md#11.1 定义“检索成功”": "a052acfb-a28a-2e5f-c5dc-5a938b58a1f8",
+    "docs/askqu-design.md#11.2 评测集规范": "f437d30d-5545-73b4-2842-d0c38dc5d762",
+    "docs/askqu-design.md#11.3 必须做的消融实验": "a623afb8-f321-4058-41fa-8822765edff5",
+    "docs/askqu-design.md#11.4 建议的 v1 验收门槛（待 pilot 校准）": "b1796bff-8b3e-c388-334e-1f7060b2eac9",
+    "docs/askqu-design.md#11.5 在线质量闭环": "bac77afb-9201-473e-4428-553c17f902b2",
+    "docs/askqu-design.md#11.6 平台侧检测：冲突、重复与错放": "5d4d5444-e5f8-9e4b-e40b-4592bf27858d",
+    "docs/askqu-design.md#12.1 已选技术栈（2026-12-28）": "643c9767-8ad4-368b-4c62-d0e96524b874",
+    "docs/askqu-design.md#12.2 什么时候切换 Qdrant / OpenSearch": "f15fb605-e6fc-17ab-288e-16586ab0dfae",
+    "docs/askqu-design.md#12.3 模型提供方式与选择：本地托管或外部 API": "fb5825fb-d2a8-2be0-4e7e-1ee7d53d7ba2",
+    "docs/askqu-design.md#13. 分阶段落地计划": "3cff098a-811d-eb3c-1a99-e06616d32990",
+    "docs/askqu-design.md#14.1 主要风险": "7986c083-932d-2c73-5c22-f6d3bb52bf45",
+    "docs/askqu-design.md#14.2 实现前需要的资料（已无阻塞设计问题）": "9774a0e9-1dd3-e055-a064-121f25ab6501",
+    "docs/askqu-design.md#15. 评审决策记录（2026-12-28 起）": "8668f1c5-28b3-b6e9-74b5-657220960e74",
+    "docs/askqu-design.md#15.1 第一轮评审决策": "68c01dbd-ab40-5385-1f4c-61e1c1d4443d",
+    "docs/askqu-design.md#15.2 第一轮产生的明确约束": "7f75919d-cf8a-cb6b-a7be-eff9deb33fb5",
+    "docs/askqu-design.md#15.3 第二轮评审补充": "4239d9b3-134c-06b4-bcd5-b114d1547e15",
+    "docs/askqu-design.md#15.4 第三轮评审补充": "f7a93cc8-f3f5-12f4-d559-9ba7aa35e9a5",
+    "docs/askqu-design.md#15.5 第四轮补充：摘要与两层索引（2026-12-29）": "e3e9df1d-3861-041e-534e-715efe0823e2",
+    "docs/askqu-design.md#2. 设计原则": "35af1131-03c9-9859-d1dc-7f6c6dd9f449",
+    "docs/askqu-design.md#3.1 功能需求": "2a2859db-23c5-a36a-c093-5f702f94a040",
+    "docs/askqu-design.md#3.2 非功能需求": "222d990c-f9f0-2a65-7b55-63b3356bd8f7",
+    "docs/askqu-design.md#3.3 已确认前提与仍需验证的假设": "c99e2a61-2937-c0a8-dfc9-04c05ffbcedc",
+    "docs/askqu-design.md#4.1 逻辑架构": "ca57cff4-58b3-3067-5d2c-8a63284f8162",
+    "docs/askqu-design.md#4.2 控制面与数据面": "3d05bbbe-07fb-5aae-a362-cb86436e6aaa",
+    "docs/askqu-design.md#4.3 核心运行时流程": "8456a3a8-29a5-8de2-e4a1-5443544b87fb",
+    "docs/askqu-design.md#5.1 核心实体": "970fa932-0d83-2e45-7861-a3215c6e4942",
+    "docs/askqu-design.md#5.2 文档身份与版本": "94bd6e17-dd3e-128e-e60f-ceda28ce0890",
+    "docs/askqu-design.md#5.3 生命周期": "144c4d1d-013d-46bc-e8a6-eec8b97fd72d",
+    "docs/askqu-design.md#5.4 元数据与口径": "20f7da07-5f54-67dd-df0e-34e1f2154428",
+    "docs/askqu-design.md#5.5 多视角与关系": "cc2da879-9c69-e285-4075-60f2035f71ce",
+    "docs/askqu-design.md#5.6 迁移/审计边界": "ece466f2-d0c5-3a7e-9612-b2e1ab82f581",
+    "docs/askqu-design.md#5.7 新鲜度与“过期”：默认不设过期日期": "7e416da3-c9f5-6b8e-7efc-34467d6e0c96",
+    "docs/askqu-design.md#5.8 Summary 的存在性、来源与新鲜度": "91d5cbc2-68d2-70c0-0585-68907aab94b8",
+    "docs/askqu-design.md#6.1 两层权限与求值公式": "64d29969-22d5-933d-d726-dca67c539e96",
+    "docs/askqu-design.md#6.2 默认开放与例外": "29f59d9e-7603-95cd-cb2c-e84425ff86fc",
+    "docs/askqu-design.md#6.4 Owner 与 Admin": "4ec404c7-755a-45b7-15cc-8a047f945981",
+    "docs/askqu-design.md#6.5 写入生效、缓存与最终校验": "ca89c940-7a7a-2736-4e5b-f71d1bba85f7",
+    "docs/askqu-design.md#6.6 高风险动作": "216f1f3d-8014-6129-e59b-ee9c23b76972",
+    "docs/askqu-design.md#7.1 Connector 契约": "6df43a34-48ff-416f-37d4-102c37b544fb",
+    "docs/askqu-design.md#7.2 GitHub connector": "4fcc5151-4cbc-60e3-b702-b73b9e830ffb",
+    "docs/askqu-design.md#7.3 Confluence connector": "8e246e79-e0b5-691d-28bb-3ae5cec973d0",
+    "docs/askqu-design.md#7.4 未来 connector": "68c2eb1e-60d4-1bc7-e369-b1c1311f0083",
+    "docs/askqu-design.md#7.5 规范化与切块": "9a69a476-0ac4-d4e1-f48f-b436ac5e7fb3",
+    "docs/askqu-design.md#7.6 Embedding 与索引": "968f0af4-9e81-e0eb-f960-dcbe92686ecd",
+    "docs/askqu-design.md#7.7 索引一致性": "a2e46220-4868-955a-3dc8-ccbe382e2940",
+    "docs/askqu-design.md#7.8 KB 原生文档（Native source，写入 A）": "eb038c91-fce5-a852-4b50-82fcd4c09d2c",
+    "docs/askqu-design.md#8.1 目标与非目标": "cb5f1fb0-f614-77aa-e49e-1322f3fd9dc8",
+    "docs/askqu-design.md#8.2 查询主流程": "8de3041c-e9d5-5309-72ba-fde95b9a3a1b",
+    "docs/askqu-design.md#8.3 精确通道": "02e20f2c-336b-7a85-a815-edaca6fa7350",
+    "docs/askqu-design.md#8.4 语义通道": "72eb7e90-22bc-835c-c862-45a0ad6e9445",
+    "docs/askqu-design.md#8.5 融合、rerank 与结果聚合": "2d78d64f-3428-0b92-8b54-8c5ccfa9334e",
+    "docs/askqu-design.md#8.6 让结果“最合适”：语境、视角与冲突": "e0809b69-2ef3-fe15-ff50-f454a6db613d",
+    "docs/askqu-design.md#8.7 无答案与证据不足": "f69e891d-2433-13e3-f4dd-860b763fd21b",
+    "docs/askqu-design.md#8.8 结果结构（示意）": "7ba949ba-bff5-ec5f-cb09-b7c5a288df0b",
+    "docs/askqu-design.md#9.1 传输与身份": "845190c7-da1f-7ed3-f567-6143c40f7e15",
+    "docs/askqu-design.md#9.2 工具": "36846057-63b4-b760-a102-b56828e9b3d5",
+    "docs/askqu-design.md#9.3 使用约定": "aa274c00-af43-32bf-1941-8e75d9ec2360",
+    "docs/askqu-design.md#9.4 客户端兼容性": "73f59bdb-e808-b74f-cb46-f7610b139f86",
+    "docs/askqu-design.md#9.5 安全": "9267bd0d-e6ee-7c59-f50c-32498166d41b",
+    "docs/askqu-design.md#AskQu（问渠）详细设计": "04c4e268-924f-6582-a57e-8a329c13a0a6",
+    "docs/askqu-design.md#Confluence": "e9ffc518-f1e8-c257-0488-8e6b61c27f14",
+    "docs/askqu-design.md#GitHub": "4a648511-d625-da4d-3b44-d53a9633dfeb",
+    "docs/askqu-design.md#L0 摘要检索与融合": "2563d2e2-1541-dd9f-4cdf-a659b51be0b1",
+    "docs/askqu-design.md#Phase 0 — 范围与评测基线（1–2 周）": "ad949321-9fb4-665c-a26a-a6032849f8d1",
+    "docs/askqu-design.md#Phase 1 — MVP v1：GitHub + 写入 + MCP + 控制面 UI（周期按写入范围确认）": "d8f787f8-a805-2351-6d96-cca3e2a4d97c",
+    "docs/askqu-design.md#Phase 2 — Confluence 与治理闭环（3–4 周）": "8227a307-253f-44ae-35d0-6e9ba813c5b9",
+    "docs/askqu-design.md#Phase 3 — 扩展与规模化（4–6 周，条件触发）": "02cbb53b-dc4c-f3df-4f9f-1629d0b5c4ce",
+    "docs/askqu-design.md#Phase 4 — 之后的“团队大脑”（不在本期承诺）": "f6ed0d3b-652b-b98f-ccb0-d89f14a91bb8",
+    "docs/askqu-design.md#Prompt 输入与输出约束": "7cf77043-f5ca-1cba-42f6-067238081bc4",
+    "docs/askqu-design.md#写回、来源与手动保护": "c0dc7186-b075-b387-4525-21b315f1f2e3",
+    "docs/askqu-design.md#最终状态（North Star）": "00ea9e27-d394-c382-986d-c112be57c587",
+    "docs/askqu-design.md#未来的 Google Docs / 飞书 / 企业微信文档": "af741bb8-7bcd-7d0c-8e38-ed0f6f90b078",
+    "docs/askqu-design.md#模型与托管": "80d5a0a5-9196-2414-493d-89d6486127ca",
+    "docs/askqu-design.md#触发与任务生命周期": "807aa224-5cbd-3495-187e-2328b431bbdb",
+    "docs/askqu-design.md#阶段里程碑一览": "86eb827e-cac0-88c2-a151-93fbe33c178d",
+    "docs/askqu-design.md#附录 A：最小数据模型（示意 DDL）": "e119c022-1dcf-4e25-ffb4-99c5790f440f",
+    "docs/askqu-design.md#附录 B：文档 Frontmatter 示例（seed，不是权限来源）": "6664054b-324d-c55b-b1e6-a5fb9d523f91",
+    "docs/askqu-design.md#附录 C：评测样例（示意）": "2c215d4d-fa27-de5f-e17c-759644e62b97",
+    "docs/askqu-design.md#附录 D：控制面 API 草图": "554524c4-24e4-b3ff-a8e8-a7656522281a",
+    "docs/eval-research.md#0. 结论": "763531c8-f8b3-6940-5e65-4891b3728601",
+    "docs/eval-research.md#1. 当前 51-case baseline 能说明什么": "a2c1504c-3c33-ec01-2885-f6b915ac6de2",
+    "docs/eval-research.md#2. OpenViking 的测试到底是什么": "2e0f68da-6704-8422-1bf0-e225386fec86",
+    "docs/eval-research.md#2.1 RAG 分数的组成": "d56f97cf-98e2-e265-bfeb-4da41377b06a",
+    "docs/eval-research.md#2.2 三个会直接影响结论的适配细节": "93463b4c-1f64-beae-a2e8-5475f4f91de8",
+    "docs/eval-research.md#2.3 许可": "9aa566e4-34d0-7051-0765-0901491c8a64",
+    "docs/eval-research.md#3. 值得选的公开测试集": "1817f48e-7be0-fada-1933-f1335df6c736",
+    "docs/eval-research.md#4. 推荐评测体系（3+1 层）": "ad8b0a4e-41db-0601-7538-cf2c953a7d10",
+    "docs/eval-research.md#5.1 先冻结语料，再写题": "b1a54191-43cf-68b1-c256-f6282c8330b9",
+    "docs/eval-research.md#5.2 Query 来源与标注": "15de559c-9b2a-ab06-f514-51918d2f99de",
+    "docs/eval-research.md#5.3 建议配额（首个正式版本）": "9e16e309-4f8a-7d62-21ac-49496bd83a36",
+    "docs/eval-research.md#5.4 拆分与盲测": "3997c24d-cdae-d705-d244-299451f296e2",
+    "docs/eval-research.md#5.5 用“变异测试”验证测试集有效": "3cb91939-81b3-b4f4-855a-baee0b832199",
+    "docs/eval-research.md#5.6 样本量与统计": "3f01f7a4-8e7a-1171-13f2-b7532ba3abaf",
+    "docs/eval-research.md#7. 不建议现在做的事": "c06d3c67-f948-8af1-e95a-6eba5c9c7fdd",
+    "docs/eval-research.md#8. 来源（2026-12-30 访问）": "c310b84d-25d5-36fb-411a-e83c0d8ad796",
+    "docs/eval-research.md#Step 1（先做，1–2 天）": "8f5a8c9a-2cf9-b0b6-8ca7-2f942706d01d",
+    "docs/eval-research.md#Step 2（主验收，1–2 周）": "c7d201e6-a914-191a-b495-e46c269961c5",
+    "docs/eval-research.md#Step 3（稳定后）": "f0dc4b64-6dcb-2fde-756d-945407dcaf2d",
+    "docs/eval-research.md#检索评测调研与建议": "c80e9cbe-f1fe-04fa-7363-d2ca0ac5aaee",
+    "docs/mvp-acceptance.md#AskQu（问渠）MVP 验收报告": "08c02c83-7a58-a51a-2212-d7bcdd73cc80",
+    "docs/mvp-acceptance.md#MVP 签收条件": "0c2c832c-fa11-d0d4-a425-96cfd2836a6e",
+    "docs/mvp-acceptance.md#容量结论": "aca08778-821b-b1a8-6ef3-d714616b9876",
+    "docs/mvp-acceptance.md#已验证的能力": "a200f7c8-5f06-3dbe-4f60-d07a762296e1",
+    "docs/mvp-acceptance.md#未关闭 / 未验证": "dce71fed-40ae-4571-f32b-52ad7a4b7564",
+    "docs/mvp-acceptance.md#验证命令": "6391b2d9-a45a-6f65-42b5-e36cf3b70f09",
+    "docs/summary-design.md#1. 功能范围与触发": "dc596af1-fcf3-4a6f-ce77-572c097b5707",
+    "docs/summary-design.md#2. “已有 summary”的判定": "35943d44-7864-b103-4459-b049e6591edc",
+    "docs/summary-design.md#3. 摘要模型与部署": "fc77350c-76e3-9fe5-af03-5a7bb6ca57e8",
+    "docs/summary-design.md#4. 机器与模型服务": "ab7eef19-980a-caa4-23e0-4ab95d3bb464",
+    "docs/summary-design.md#5. 索引：v1 定为两层": "b2ef2d2e-70c8-0081-1cc5-bd09617acac7",
+    "docs/summary-design.md#6. 队列（PostgreSQL，无额外组件）": "80564be3-a11c-2646-a7db-5c0d14484e8e",
+    "docs/summary-design.md#7. 实现顺序": "a91a555c-1d51-f453-9929-393794bdb213",
+    "docs/summary-design.md#实现后的校准记录": "5e49239a-c5e3-8a25-910f-45134e8ce436",
+    "docs/summary-design.md#批量生成 summary 与两层摘要索引": "8b86a15f-82cd-81a5-101e-3ac1d07ece66",
+    "docs/summary-design.md#本地 Compose 双模型托管": "c890ad1a-61e9-2fe5-a854-99b25004351e",
+    "docs/summary-design.md#背景": "f72013ff-351b-4abc-98a8-278427fc9268",
+    "docs/summary-design.md#资料依据（2026-12-29 查询）": "49bcb3ac-eb26-800c-7904-be66c75cb990",
+    "eval/BASELINE.md#1.0 retrieval baseline (2026-12-29)": "d077ec6c-a7b0-1ab3-b00b-292373ba7b1d",
+    "eval/BASELINE.md#Coverage (51 cases)": "34c4a892-8d3a-60d9-6dbc-9f0e7598bdd7",
+    "eval/BASELINE.md#Dense-score floor": "b2ded96a-1dd9-e042-dffc-975d6fa03d61",
+    "eval/BASELINE.md#Files": "59898f7c-397c-b481-3983-1e48e693aba6",
+    "eval/BASELINE.md#Lexical-only ablation (KB_EMBEDDING_MODE=off)": "49314299-9cc5-ed31-3377-a440b2332a85",
+    "eval/BASELINE.md#Not covered here": "0d701d89-4a46-d0bc-f69d-ac8bd3eb63fc",
+    "eval/BASELINE.md#Reproduction": "0beea8f3-f80c-4d4e-50c2-ff72f381c378",
+    "eval/BASELINE.md#Result — hybrid (default)": "71b54657-1430-1b40-445f-5096c8296c79",
+    "eval/BASELINE.md#Stability": "dcae4d42-ca93-5594-f2ad-8ce7b80a1e4f",
+    "eval/BASELINE.pilot.md#Reranker 消融：bge-reranker-v2-m3 值不值得上（2026-12-29，v1.1 32 例 k=10）": "067be88c-e446-e705-b19f-c945ee50550e",
+    "eval/BASELINE.pilot.md#pilot_compute_notes 真实语料 baseline（2026-12-29）": "01204944-9ee1-c12f-79f0-e12e2c413a9d",
+    "eval/BASELINE.pilot.md#开源系统实测对比（2026-12-29 晚，v1.1 32 例 k=10，同语料同金标同评分器）": "1b12bb85-4c85-a856-455d-6538f0f9a690",
+    "eval/BASELINE.pilot.md#结果（k=10）": "ccfa89d3-9abc-cd6a-b5ad-1fd890ff5f5a",
+    "eval/BASELINE.pilot.md#结论与后续": "30d59d97-6e18-8da6-0b18-9a67d486265f",
+    "eval/BASELINE.pilot.md#语料与配置": "8c057db5-c065-621a-bb33-1f6b3cc49f63",
+    "eval/BASELINE.pilot.md#语料漂移事件与金标 v1.1（2026-12-29 下午）": "73ffda56-fbb5-4468-c001-5cd8d2e37d62",
+    "eval/BASELINE.pilot.md#轮次 1：校准相关性下限（2026-12-29，keep）": "ea1264b9-ccf4-6ed3-4442-49d1228e62b7",
+    "eval/BASELINE.pilot.md#轮次 2：词法 loose query 丢弃单字符词（2026-12-29，keep）": "4f04a230-4c32-43df-5403-f549ed421be6",
+    "eval/BASELINE.pilot.md#运行": "7739c1af-06cc-53a3-af51-449d1dbe4916",
+    "eval/BASELINE.pilot.md#通道消融（2026-12-29，pilot 37 例 k=10）": "e10c7b37-c7b0-7b28-321a-cf03f1d92ecc",
+    "eval/README.md#分层评测（2026-12-30）": "daa51a84-d889-748b-05df-cc24bbb2a964",
+    "eval/README.md#字段": "19cbe89b-103a-1f8d-9549-ea778d746b11",
+    "eval/README.md#指标": "0e864b3e-b930-d2c7-b864-8c4310f2c130",
+    "eval/README.md#最低建议": "a7cffb31-0392-43ff-87e1-0f24cc969e73",
+    "eval/README.md#检索评测集": "93f6dede-a076-d219-b205-219f6a6eb359",
+    "eval/README.md#模板": "93d517d1-2e84-ea29-48c0-c0c102cf6c00",
+    "eval/README.md#运行": "1f67b51c-fdc6-82d5-415e-07065675d7a9",
+    "loadtest/README.md#Conclusion": "3a684497-9935-baae-fda8-f0d9a7979e31",
+    "loadtest/README.md#Load test — 2026-12-28": "f76b26e0-3a25-f93e-c731-3a1536d59ae2"
+  },
+  "anchors": {
+    "README.md#AskQu · 问渠": [
+      "askqu-问渠"
+    ],
+    "README.md#Overview": [
+      "overview"
+    ],
+    "README.md#关键入口": [
+      "关键入口"
+    ],
+    "README.md#开发与验证": [
+      "开发与验证"
+    ],
+    "README.md#快速开始": [
+      "快速开始"
+    ],
+    "README.md#文档导航": [
+      "文档导航"
+    ],
+    "README.md#架构": [
+      "架构"
+    ],
+    "README.md#核心亮点": [
+      "核心亮点"
+    ],
+    "README.md#模型选择：本地托管或外部 API": [
+      "模型选择-本地托管或外部-api"
+    ],
+    "README.md#部署": [
+      "部署"
+    ],
+    "README.md#配置速查": [
+      "配置速查"
+    ],
+    "deploy/k8s/README.md#1. build \u0026 push images": [
+      "1-build-push-images"
+    ],
+    "deploy/k8s/README.md#2. secrets（不要 apply secret.example.yaml 到共享环境）": [
+      "2-secrets-不要-apply-secret-example-yaml-到共享环境"
+    ],
+    "deploy/k8s/README.md#3. 部署": [
+      "3-部署"
+    ],
+    "deploy/k8s/README.md#4. 第一个管理员 + 首次个人 Token（raw token 只在输出中出现一次）": [
+      "4-第一个管理员-首次个人-token-raw-token-只在输出中出现一次"
+    ],
+    "deploy/k8s/README.md#Kubernetes 部署（MVP，单副本）": [
+      "kubernetes-部署-mvp-单副本"
+    ],
+    "deploy/k8s/README.md#冒烟": [
+      "冒烟"
+    ],
+    "deploy/k8s/README.md#摘要模型调整": [
+      "摘要模型调整"
+    ],
+    "deploy/k8s/baked/README.md#1. 构建并推送镜像": [
+      "1-构建并推送镜像"
+    ],
+    "deploy/k8s/baked/README.md#2. Secrets": [
+      "2-secrets"
+    ],
+    "deploy/k8s/baked/README.md#3. 部署": [
+      "3-部署"
+    ],
+    "deploy/k8s/baked/README.md#4. Bootstrap（组 → 管理员 → 首次同步）": [
+      "4-bootstrap-组-管理员-首次同步"
+    ],
+    "deploy/k8s/baked/README.md#5. 冒烟": [
+      "5-冒烟"
+    ],
+    "deploy/k8s/baked/README.md#备注": [
+      "备注"
+    ],
+    "deploy/k8s/baked/README.md#烘焙镜像部署（AskQu + TEI/BGE-M3 + Qwen3.5-4B，单副本 MVP）": [
+      "烘焙镜像部署-askqu-tei-bge-m3-qwen3-5-4b-单副本-mvp"
+    ],
+    "docs/ADMIN_GUIDE.md#1. 快速启动（Docker Compose）": [
+      "1-快速启动-docker-compose"
+    ],
+    "docs/ADMIN_GUIDE.md#2. 第一位管理员与用户": [
+      "2-第一位管理员与用户",
+      "2-第一位管理员与用户-2"
+    ],
+    "docs/ADMIN_GUIDE.md#5. 批量生成摘要": [
+      "5-批量生成摘要"
+    ],
+    "docs/ADMIN_GUIDE.md#6. 运行与维护": [
+      "6-运行与维护"
+    ],
+    "docs/ADMIN_GUIDE.md#AskQu（问渠）管理员手册": [
+      "askqu-问渠-管理员手册"
+    ],
+    "docs/ADMIN_GUIDE.md#元数据默认值（当前实现）": [
+      "元数据默认值-当前实现"
+    ],
+    "docs/ADMIN_GUIDE.md#切换模型后重建索引": [
+      "切换模型后重建索引"
+    ],
+    "docs/ADMIN_GUIDE.md#在控制台配置来源（推荐）": [
+      "在控制台配置来源-推荐"
+    ],
+    "docs/ADMIN_GUIDE.md#外接 OpenAI-compatible API": [
+      "外接-openai-compatible-api"
+    ],
+    "docs/ADMIN_GUIDE.md#外部 OpenAI-compatible summary API": [
+      "外部-openai-compatible-summary-api",
+      "外部-openai-compatible-summary-api-2"
+    ],
+    "docs/ADMIN_GUIDE.md#本地 BGE-M3（Compose 默认）": [
+      "本地-bge-m3-compose-默认"
+    ],
+    "docs/ADMIN_GUIDE.md#标签（tags）": [
+      "标签-tags"
+    ],
+    "docs/USER_GUIDE.md#1. 入口与登录": [
+      "1-入口与登录"
+    ],
+    "docs/USER_GUIDE.md#2. 搜索与阅读": [
+      "2-搜索与阅读"
+    ],
+    "docs/USER_GUIDE.md#3. 新建与编辑 KB 原生文档": [
+      "3-新建与编辑-kb-原生文档"
+    ],
+    "docs/USER_GUIDE.md#4. 元数据与标签": [
+      "4-元数据与标签"
+    ],
+    "docs/USER_GUIDE.md#5. 可见性、Owner 与生命周期": [
+      "5-可见性-owner-与生命周期"
+    ],
+    "docs/USER_GUIDE.md#6. 让 Agent 使用 MCP": [
+      "6-让-agent-使用-mcp"
+    ],
+    "docs/USER_GUIDE.md#7. 常见问题": [
+      "7-常见问题"
+    ],
+    "docs/USER_GUIDE.md#AskQu（问渠）用户手册": [
+      "askqu-问渠-用户手册"
+    ],
+    "docs/askqu-design.md#0. 结论摘要": [
+      "0-结论摘要",
+      "0-结论摘要-2",
+      "0-结论摘要-3"
+    ],
+    "docs/askqu-design.md#1.1 背景": [
+      "1-1-背景"
+    ],
+    "docs/askqu-design.md#1.2 术语": [
+      "1-2-术语"
+    ],
+    "docs/askqu-design.md#1.3 明确不在本期范围": [
+      "1-3-明确不在本期范围"
+    ],
+    "docs/askqu-design.md#10.1 信息架构": [
+      "10-1-信息架构"
+    ],
+    "docs/askqu-design.md#10.2 页面与功能": [
+      "10-2-页面与功能"
+    ],
+    "docs/askqu-design.md#10.3 可见性编辑器的关键要求": [
+      "10-3-可见性编辑器的关键要求"
+    ],
+    "docs/askqu-design.md#10.4 关键 UX 约束": [
+      "10-4-关键-ux-约束"
+    ],
+    "docs/askqu-design.md#10.5 MVP 与后续": [
+      "10-5-mvp-与后续"
+    ],
+    "docs/askqu-design.md#11.1 定义“检索成功”": [
+      "11-1-定义-检索成功"
+    ],
+    "docs/askqu-design.md#11.2 评测集规范": [
+      "11-2-评测集规范"
+    ],
+    "docs/askqu-design.md#11.3 必须做的消融实验": [
+      "11-3-必须做的消融实验"
+    ],
+    "docs/askqu-design.md#11.4 建议的 v1 验收门槛（待 pilot 校准）": [
+      "11-4-建议的-v1-验收门槛-待-pilot-校准"
+    ],
+    "docs/askqu-design.md#11.5 在线质量闭环": [
+      "11-5-在线质量闭环"
+    ],
+    "docs/askqu-design.md#11.6 平台侧检测：冲突、重复与错放": [
+      "11-6-平台侧检测-冲突-重复与错放",
+      "11-6-平台侧检测-冲突-重复与错放-2"
+    ],
+    "docs/askqu-design.md#12.1 已选技术栈（2026-12-28）": [
+      "12-1-已选技术栈-2026-12-28",
+      "12-1-已选技术栈-2026-12-28-2",
+      "12-1-已选技术栈-2026-12-28-3"
+    ],
+    "docs/askqu-design.md#12.2 什么时候切换 Qdrant / OpenSearch": [
+      "12-2-什么时候切换-qdrant-opensearch"
+    ],
+    "docs/askqu-design.md#12.3 模型提供方式与选择：本地托管或外部 API": [
+      "12-3-模型提供方式与选择-本地托管或外部-api",
+      "12-3-模型提供方式与选择-本地托管或外部-api-2",
+      "12-3-模型提供方式与选择-本地托管或外部-api-3"
+    ],
+    "docs/askqu-design.md#13. 分阶段落地计划": [
+      "13-分阶段落地计划"
+    ],
+    "docs/askqu-design.md#14.1 主要风险": [
+      "14-1-主要风险"
+    ],
+    "docs/askqu-design.md#14.2 实现前需要的资料（已无阻塞设计问题）": [
+      "14-2-实现前需要的资料-已无阻塞设计问题"
+    ],
+    "docs/askqu-design.md#15. 评审决策记录（2026-12-28 起）": [
+      "15-评审决策记录-2026-12-28-起"
+    ],
+    "docs/askqu-design.md#15.1 第一轮评审决策": [
+      "15-1-第一轮评审决策"
+    ],
+    "docs/askqu-design.md#15.2 第一轮产生的明确约束": [
+      "15-2-第一轮产生的明确约束"
+    ],
+    "docs/askqu-design.md#15.3 第二轮评审补充": [
+      "15-3-第二轮评审补充"
+    ],
+    "docs/askqu-design.md#15.4 第三轮评审补充": [
+      "15-4-第三轮评审补充"
+    ],
+    "docs/askqu-design.md#15.5 第四轮补充：摘要与两层索引（2026-12-29）": [
+      "15-5-第四轮补充-摘要与两层索引-2026-12-29"
+    ],
+    "docs/askqu-design.md#2. 设计原则": [
+      "2-设计原则"
+    ],
+    "docs/askqu-design.md#3.1 功能需求": [
+      "3-1-功能需求"
+    ],
+    "docs/askqu-design.md#3.2 非功能需求": [
+      "3-2-非功能需求"
+    ],
+    "docs/askqu-design.md#3.3 已确认前提与仍需验证的假设": [
+      "3-3-已确认前提与仍需验证的假设",
+      "3-3-已确认前提与仍需验证的假设-2",
+      "3-3-已确认前提与仍需验证的假设-3",
+      "3-3-已确认前提与仍需验证的假设-4"
+    ],
+    "docs/askqu-design.md#4.1 逻辑架构": [
+      "4-1-逻辑架构"
+    ],
+    "docs/askqu-design.md#4.2 控制面与数据面": [
+      "4-2-控制面与数据面"
+    ],
+    "docs/askqu-design.md#4.3 核心运行时流程": [
+      "4-3-核心运行时流程"
+    ],
+    "docs/askqu-design.md#5.1 核心实体": [
+      "5-1-核心实体"
+    ],
+    "docs/askqu-design.md#5.2 文档身份与版本": [
+      "5-2-文档身份与版本"
+    ],
+    "docs/askqu-design.md#5.3 生命周期": [
+      "5-3-生命周期"
+    ],
+    "docs/askqu-design.md#5.4 元数据与口径": [
+      "5-4-元数据与口径"
+    ],
+    "docs/askqu-design.md#5.5 多视角与关系": [
+      "5-5-多视角与关系"
+    ],
+    "docs/askqu-design.md#5.6 迁移/审计边界": [
+      "5-6-迁移-审计边界"
+    ],
+    "docs/askqu-design.md#5.7 新鲜度与“过期”：默认不设过期日期": [
+      "5-7-新鲜度与-过期-默认不设过期日期"
+    ],
+    "docs/askqu-design.md#5.8 Summary 的存在性、来源与新鲜度": [
+      "5-8-summary-的存在性-来源与新鲜度"
+    ],
+    "docs/askqu-design.md#6.1 两层权限与求值公式": [
+      "6-1-两层权限与求值公式"
+    ],
+    "docs/askqu-design.md#6.2 默认开放与例外": [
+      "6-2-默认开放与例外"
+    ],
+    "docs/askqu-design.md#6.4 Owner 与 Admin": [
+      "6-4-owner-与-admin"
+    ],
+    "docs/askqu-design.md#6.5 写入生效、缓存与最终校验": [
+      "6-5-写入生效-缓存与最终校验"
+    ],
+    "docs/askqu-design.md#6.6 高风险动作": [
+      "6-6-高风险动作"
+    ],
+    "docs/askqu-design.md#7.1 Connector 契约": [
+      "7-1-connector-契约"
+    ],
+    "docs/askqu-design.md#7.2 GitHub connector": [
+      "7-2-github-connector"
+    ],
+    "docs/askqu-design.md#7.3 Confluence connector": [
+      "7-3-confluence-connector"
+    ],
+    "docs/askqu-design.md#7.4 未来 connector": [
+      "7-4-未来-connector"
+    ],
+    "docs/askqu-design.md#7.5 规范化与切块": [
+      "7-5-规范化与切块"
+    ],
+    "docs/askqu-design.md#7.6 Embedding 与索引": [
+      "7-6-embedding-与索引"
+    ],
+    "docs/askqu-design.md#7.7 索引一致性": [
+      "7-7-索引一致性"
+    ],
+    "docs/askqu-design.md#7.8 KB 原生文档（Native source，写入 A）": [
+      "7-8-kb-原生文档-native-source-写入-a"
+    ],
+    "docs/askqu-design.md#8.1 目标与非目标": [
+      "8-1-目标与非目标"
+    ],
+    "docs/askqu-design.md#8.2 查询主流程": [
+      "8-2-查询主流程"
+    ],
+    "docs/askqu-design.md#8.3 精确通道": [
+      "8-3-精确通道"
+    ],
+    "docs/askqu-design.md#8.4 语义通道": [
+      "8-4-语义通道"
+    ],
+    "docs/askqu-design.md#8.5 融合、rerank 与结果聚合": [
+      "8-5-融合-rerank-与结果聚合"
+    ],
+    "docs/askqu-design.md#8.6 让结果“最合适”：语境、视角与冲突": [
+      "8-6-让结果-最合适-语境-视角与冲突",
+      "8-6-让结果-最合适-语境-视角与冲突-2"
+    ],
+    "docs/askqu-design.md#8.7 无答案与证据不足": [
+      "8-7-无答案与证据不足"
+    ],
+    "docs/askqu-design.md#8.8 结果结构（示意）": [
+      "8-8-结果结构-示意"
+    ],
+    "docs/askqu-design.md#9.1 传输与身份": [
+      "9-1-传输与身份"
+    ],
+    "docs/askqu-design.md#9.2 工具": [
+      "9-2-工具"
+    ],
+    "docs/askqu-design.md#9.3 使用约定": [
+      "9-3-使用约定"
+    ],
+    "docs/askqu-design.md#9.4 客户端兼容性": [
+      "9-4-客户端兼容性"
+    ],
+    "docs/askqu-design.md#9.5 安全": [
+      "9-5-安全"
+    ],
+    "docs/askqu-design.md#AskQu（问渠）详细设计": [
+      "askqu-问渠-详细设计"
+    ],
+    "docs/askqu-design.md#Confluence": [
+      "confluence"
+    ],
+    "docs/askqu-design.md#GitHub": [
+      "github"
+    ],
+    "docs/askqu-design.md#L0 摘要检索与融合": [
+      "l0-摘要检索与融合"
+    ],
+    "docs/askqu-design.md#Phase 0 — 范围与评测基线（1–2 周）": [
+      "phase-0-范围与评测基线-1-2-周"
+    ],
+    "docs/askqu-design.md#Phase 1 — MVP v1：GitHub + 写入 + MCP + 控制面 UI（周期按写入范围确认）": [
+      "phase-1-mvp-v1-github-写入-mcp-控制面-ui-周期按写入范围确认"
+    ],
+    "docs/askqu-design.md#Phase 2 — Confluence 与治理闭环（3–4 周）": [
+      "phase-2-confluence-与治理闭环-3-4-周"
+    ],
+    "docs/askqu-design.md#Phase 3 — 扩展与规模化（4–6 周，条件触发）": [
+      "phase-3-扩展与规模化-4-6-周-条件触发"
+    ],
+    "docs/askqu-design.md#Phase 4 — 之后的“团队大脑”（不在本期承诺）": [
+      "phase-4-之后的-团队大脑-不在本期承诺"
+    ],
+    "docs/askqu-design.md#Prompt 输入与输出约束": [
+      "prompt-输入与输出约束"
+    ],
+    "docs/askqu-design.md#写回、来源与手动保护": [
+      "写回-来源与手动保护"
+    ],
+    "docs/askqu-design.md#最终状态（North Star）": [
+      "最终状态-north-star"
+    ],
+    "docs/askqu-design.md#未来的 Google Docs / 飞书 / 企业微信文档": [
+      "未来的-google-docs-飞书-企业微信文档"
+    ],
+    "docs/askqu-design.md#模型与托管": [
+      "模型与托管"
+    ],
+    "docs/askqu-design.md#触发与任务生命周期": [
+      "触发与任务生命周期"
+    ],
+    "docs/askqu-design.md#阶段里程碑一览": [
+      "阶段里程碑一览"
+    ],
+    "docs/askqu-design.md#附录 A：最小数据模型（示意 DDL）": [
+      "附录-a-最小数据模型-示意-ddl",
+      "附录-a-最小数据模型-示意-ddl-2"
+    ],
+    "docs/askqu-design.md#附录 B：文档 Frontmatter 示例（seed，不是权限来源）": [
+      "附录-b-文档-frontmatter-示例-seed-不是权限来源"
+    ],
+    "docs/askqu-design.md#附录 C：评测样例（示意）": [
+      "附录-c-评测样例-示意"
+    ],
+    "docs/askqu-design.md#附录 D：控制面 API 草图": [
+      "附录-d-控制面-api-草图"
+    ],
+    "docs/eval-research.md#0. 结论": [
+      "0-结论"
+    ],
+    "docs/eval-research.md#1. 当前 51-case baseline 能说明什么": [
+      "1-当前-51-case-baseline-能说明什么"
+    ],
+    "docs/eval-research.md#2. OpenViking 的测试到底是什么": [
+      "2-openviking-的测试到底是什么"
+    ],
+    "docs/eval-research.md#2.1 RAG 分数的组成": [
+      "2-1-rag-分数的组成"
+    ],
+    "docs/eval-research.md#2.2 三个会直接影响结论的适配细节": [
+      "2-2-三个会直接影响结论的适配细节"
+    ],
+    "docs/eval-research.md#2.3 许可": [
+      "2-3-许可"
+    ],
+    "docs/eval-research.md#3. 值得选的公开测试集": [
+      "3-值得选的公开测试集",
+      "3-值得选的公开测试集-2",
+      "3-值得选的公开测试集-3"
+    ],
+    "docs/eval-research.md#4. 推荐评测体系（3+1 层）": [
+      "4-推荐评测体系-3-1-层"
+    ],
+    "docs/eval-research.md#5.1 先冻结语料，再写题": [
+      "5-1-先冻结语料-再写题"
+    ],
+    "docs/eval-research.md#5.2 Query 来源与标注": [
+      "5-2-query-来源与标注"
+    ],
+    "docs/eval-research.md#5.3 建议配额（首个正式版本）": [
+      "5-3-建议配额-首个正式版本"
+    ],
+    "docs/eval-research.md#5.4 拆分与盲测": [
+      "5-4-拆分与盲测"
+    ],
+    "docs/eval-research.md#5.5 用“变异测试”验证测试集有效": [
+      "5-5-用-变异测试-验证测试集有效"
+    ],
+    "docs/eval-research.md#5.6 样本量与统计": [
+      "5-6-样本量与统计"
+    ],
+    "docs/eval-research.md#7. 不建议现在做的事": [
+      "7-不建议现在做的事"
+    ],
+    "docs/eval-research.md#8. 来源（2026-12-30 访问）": [
+      "8-来源-2026-12-30-访问"
+    ],
+    "docs/eval-research.md#Step 1（先做，1–2 天）": [
+      "step-1-先做-1-2-天"
+    ],
+    "docs/eval-research.md#Step 2（主验收，1–2 周）": [
+      "step-2-主验收-1-2-周"
+    ],
+    "docs/eval-research.md#Step 3（稳定后）": [
+      "step-3-稳定后"
+    ],
+    "docs/eval-research.md#检索评测调研与建议": [
+      "检索评测调研与建议"
+    ],
+    "docs/mvp-acceptance.md#AskQu（问渠）MVP 验收报告": [
+      "askqu-问渠-mvp-验收报告"
+    ],
+    "docs/mvp-acceptance.md#MVP 签收条件": [
+      "mvp-签收条件"
+    ],
+    "docs/mvp-acceptance.md#容量结论": [
+      "容量结论"
+    ],
+    "docs/mvp-acceptance.md#已验证的能力": [
+      "已验证的能力",
+      "已验证的能力-2"
+    ],
+    "docs/mvp-acceptance.md#未关闭 / 未验证": [
+      "未关闭-未验证"
+    ],
+    "docs/mvp-acceptance.md#验证命令": [
+      "验证命令"
+    ],
+    "docs/summary-design.md#1. 功能范围与触发": [
+      "1-功能范围与触发"
+    ],
+    "docs/summary-design.md#2. “已有 summary”的判定": [
+      "2-已有-summary-的判定"
+    ],
+    "docs/summary-design.md#3. 摘要模型与部署": [
+      "3-摘要模型与部署"
+    ],
+    "docs/summary-design.md#4. 机器与模型服务": [
+      "4-机器与模型服务"
+    ],
+    "docs/summary-design.md#5. 索引：v1 定为两层": [
+      "5-索引-v1-定为两层"
+    ],
+    "docs/summary-design.md#6. 队列（PostgreSQL，无额外组件）": [
+      "6-队列-postgresql-无额外组件"
+    ],
+    "docs/summary-design.md#7. 实现顺序": [
+      "7-实现顺序"
+    ],
+    "docs/summary-design.md#实现后的校准记录": [
+      "实现后的校准记录"
+    ],
+    "docs/summary-design.md#批量生成 summary 与两层摘要索引": [
+      "批量生成-summary-与两层摘要索引"
+    ],
+    "docs/summary-design.md#本地 Compose 双模型托管": [
+      "本地-compose-双模型托管"
+    ],
+    "docs/summary-design.md#背景": [
+      "背景"
+    ],
+    "docs/summary-design.md#资料依据（2026-12-29 查询）": [
+      "资料依据-2026-12-29-查询"
+    ],
+    "eval/BASELINE.md#1.0 retrieval baseline (2026-12-29)": [
+      "1-0-retrieval-baseline-2026-12-29"
+    ],
+    "eval/BASELINE.md#Coverage (51 cases)": [
+      "coverage-51-cases"
+    ],
+    "eval/BASELINE.md#Dense-score floor": [
+      "dense-score-floor"
+    ],
+    "eval/BASELINE.md#Files": [
+      "files"
+    ],
+    "eval/BASELINE.md#Lexical-only ablation (KB_EMBEDDING_MODE=off)": [
+      "lexical-only-ablation-kb-embedding-mode-off"
+    ],
+    "eval/BASELINE.md#Not covered here": [
+      "not-covered-here"
+    ],
+    "eval/BASELINE.md#Reproduction": [
+      "reproduction"
+    ],
+    "eval/BASELINE.md#Result — hybrid (default)": [
+      "result-hybrid-default"
+    ],
+    "eval/BASELINE.md#Stability": [
+      "stability"
+    ],
+    "eval/BASELINE.pilot.md#Reranker 消融：bge-reranker-v2-m3 值不值得上（2026-12-29，v1.1 32 例 k=10）": [
+      "reranker-消融-bge-reranker-v2-m3-值不值得上-2026-12-29-v1-1-32-例-k-10"
+    ],
+    "eval/BASELINE.pilot.md#pilot_compute_notes 真实语料 baseline（2026-12-29）": [
+      "pilot-compute-notes-真实语料-baseline-2026-12-29"
+    ],
+    "eval/BASELINE.pilot.md#开源系统实测对比（2026-12-29 晚，v1.1 32 例 k=10，同语料同金标同评分器）": [
+      "开源系统实测对比-2026-12-29-晚-v1-1-32-例-k-10-同语料同金标同评分器",
+      "开源系统实测对比-2026-12-29-晚-v1-1-32-例-k-10-同语料同金标同评分器-2"
+    ],
+    "eval/BASELINE.pilot.md#结果（k=10）": [
+      "结果-k-10"
+    ],
+    "eval/BASELINE.pilot.md#结论与后续": [
+      "结论与后续"
+    ],
+    "eval/BASELINE.pilot.md#语料与配置": [
+      "语料与配置"
+    ],
+    "eval/BASELINE.pilot.md#语料漂移事件与金标 v1.1（2026-12-29 下午）": [
+      "语料漂移事件与金标-v1-1-2026-12-29-下午"
+    ],
+    "eval/BASELINE.pilot.md#轮次 1：校准相关性下限（2026-12-29，keep）": [
+      "轮次-1-校准相关性下限-2026-12-29-keep"
+    ],
+    "eval/BASELINE.pilot.md#轮次 2：词法 loose query 丢弃单字符词（2026-12-29，keep）": [
+      "轮次-2-词法-loose-query-丢弃单字符词-2026-12-29-keep"
+    ],
+    "eval/BASELINE.pilot.md#运行": [
+      "运行"
+    ],
+    "eval/BASELINE.pilot.md#通道消融（2026-12-29，pilot 37 例 k=10）": [
+      "通道消融-2026-12-29-pilot-37-例-k-10"
+    ],
+    "eval/README.md#分层评测（2026-12-30）": [
+      "分层评测-2026-12-30"
+    ],
+    "eval/README.md#字段": [
+      "字段"
+    ],
+    "eval/README.md#指标": [
+      "指标"
+    ],
+    "eval/README.md#最低建议": [
+      "最低建议"
+    ],
+    "eval/README.md#检索评测集": [
+      "检索评测集"
+    ],
+    "eval/README.md#模板": [
+      "模板"
+    ],
+    "eval/README.md#运行": [
+      "运行"
+    ],
+    "loadtest/README.md#Conclusion": [
+      "conclusion"
+    ],
+    "loadtest/README.md#Load test — 2026-12-28": [
+      "load-test-2026-12-28"
+    ]
+  },
+  "titles": {
+    "README.md#AskQu · 问渠": "AskQu · 问渠",
+    "README.md#Overview": "AskQu · 问渠",
+    "README.md#关键入口": "AskQu · 问渠 — 关键入口",
+    "README.md#开发与验证": "AskQu · 问渠 — 开发与验证",
+    "README.md#快速开始": "AskQu · 问渠 — 快速开始",
+    "README.md#文档导航": "AskQu · 问渠 — 文档导航",
+    "README.md#架构": "AskQu · 问渠 — 架构",
+    "README.md#核心亮点": "AskQu · 问渠 — 核心亮点",
+    "README.md#模型选择：本地托管或外部 API": "AskQu · 问渠 — 模型选择：本地托管或外部 API",
+    "README.md#部署": "AskQu · 问渠 — 部署",
+    "README.md#配置速查": "AskQu · 问渠 — 配置速查",
+    "deploy/k8s/README.md#1. build \u0026 push images": "Kubernetes 部署（MVP，单副本） — 1. build \u0026 push images",
+    "deploy/k8s/README.md#2. secrets（不要 apply secret.example.yaml 到共享环境）": "Kubernetes 部署（MVP，单副本） — 2. secrets（不要 apply secret.example.yaml 到共享环境）",
+    "deploy/k8s/README.md#3. 部署": "Kubernetes 部署（MVP，单副本） — 3. 部署",
+    "deploy/k8s/README.md#4. 第一个管理员 + 首次个人 Token（raw token 只在输出中出现一次）": "Kubernetes 部署（MVP，单副本） — 4. 第一个管理员 + 首次个人 Token（raw token 只在输出中出现一次）",
+    "deploy/k8s/README.md#Kubernetes 部署（MVP，单副本）": "Kubernetes 部署（MVP，单副本）",
+    "deploy/k8s/README.md#冒烟": "Kubernetes 部署（MVP，单副本） — 3. 部署 / 冒烟",
+    "deploy/k8s/README.md#摘要模型调整": "Kubernetes 部署（MVP，单副本） — 3. 部署 / 摘要模型调整",
+    "deploy/k8s/baked/README.md#1. 构建并推送镜像": "烘焙镜像部署（AskQu + TEI/BGE-M3 + Qwen3.5-4B，单副本 MVP） — 1. 构建并推送镜像",
+    "deploy/k8s/baked/README.md#2. Secrets": "烘焙镜像部署（AskQu + TEI/BGE-M3 + Qwen3.5-4B，单副本 MVP） — 2. Secrets",
+    "deploy/k8s/baked/README.md#3. 部署": "烘焙镜像部署（AskQu + TEI/BGE-M3 + Qwen3.5-4B，单副本 MVP） — 3. 部署",
+    "deploy/k8s/baked/README.md#4. Bootstrap（组 → 管理员 → 首次同步）": "烘焙镜像部署（AskQu + TEI/BGE-M3 + Qwen3.5-4B，单副本 MVP） — 4. Bootstrap（组 → 管理员 → 首次同步）",
+    "deploy/k8s/baked/README.md#5. 冒烟": "烘焙镜像部署（AskQu + TEI/BGE-M3 + Qwen3.5-4B，单副本 MVP） — 5. 冒烟",
+    "deploy/k8s/baked/README.md#备注": "烘焙镜像部署（AskQu + TEI/BGE-M3 + Qwen3.5-4B，单副本 MVP） — 备注",
+    "deploy/k8s/baked/README.md#烘焙镜像部署（AskQu + TEI/BGE-M3 + Qwen3.5-4B，单副本 MVP）": "烘焙镜像部署（AskQu + TEI/BGE-M3 + Qwen3.5-4B，单副本 MVP）",
+    "docs/ADMIN_GUIDE.md#1. 快速启动（Docker Compose）": "AskQu（问渠）管理员手册 — 1. 快速启动（Docker Compose）",
+    "docs/ADMIN_GUIDE.md#2. 第一位管理员与用户": "AskQu（问渠）管理员手册 — 2. 第一位管理员与用户",
+    "docs/ADMIN_GUIDE.md#5. 批量生成摘要": "AskQu（问渠）管理员手册 — 5. 批量生成摘要",
+    "docs/ADMIN_GUIDE.md#6. 运行与维护": "AskQu（问渠）管理员手册 — 6. 运行与维护",
+    "docs/ADMIN_GUIDE.md#AskQu（问渠）管理员手册": "AskQu（问渠）管理员手册",
+    "docs/ADMIN_GUIDE.md#元数据默认值（当前实现）": "AskQu（问渠）管理员手册 — 3. GitHub 导入 / 元数据默认值（当前实现）",
+    "docs/ADMIN_GUIDE.md#切换模型后重建索引": "AskQu（问渠）管理员手册 — 4. Embedding：本地或外接 API / 切换模型后重建索引",
+    "docs/ADMIN_GUIDE.md#在控制台配置来源（推荐）": "AskQu（问渠）管理员手册 — 3. GitHub 导入 / 在控制台配置来源（推荐）",
+    "docs/ADMIN_GUIDE.md#外接 OpenAI-compatible API": "AskQu（问渠）管理员手册 — 4. Embedding：本地或外接 API / 外接 OpenAI-compatible API",
+    "docs/ADMIN_GUIDE.md#外部 OpenAI-compatible summary API": "AskQu（问渠）管理员手册 — 5. 批量生成摘要 / 外部 OpenAI-compatible summary API",
+    "docs/ADMIN_GUIDE.md#本地 BGE-M3（Compose 默认）": "AskQu（问渠）管理员手册 — 4. Embedding：本地或外接 API / 本地 BGE-M3（Compose 默认）",
+    "docs/ADMIN_GUIDE.md#标签（tags）": "AskQu（问渠）管理员手册 — 3. GitHub 导入 / 标签（tags）",
+    "docs/USER_GUIDE.md#1. 入口与登录": "AskQu（问渠）用户手册 — 1. 入口与登录",
+    "docs/USER_GUIDE.md#2. 搜索与阅读": "AskQu（问渠）用户手册 — 2. 搜索与阅读",
+    "docs/USER_GUIDE.md#3. 新建与编辑 KB 原生文档": "AskQu（问渠）用户手册 — 3. 新建与编辑 KB 原生文档",
+    "docs/USER_GUIDE.md#4. 元数据与标签": "AskQu（问渠）用户手册 — 4. 元数据与标签",
+    "docs/USER_GUIDE.md#5. 可见性、Owner 与生命周期": "AskQu（问渠）用户手册 — 5. 可见性、Owner 与生命周期",
+    "docs/USER_GUIDE.md#6. 让 Agent 使用 MCP": "AskQu（问渠）用户手册 — 6. 让 Agent 使用 MCP",
+    "docs/USER_GUIDE.md#7. 常见问题": "AskQu（问渠）用户手册 — 7. 常见问题",
+    "docs/USER_GUIDE.md#AskQu（问渠）用户手册": "AskQu（问渠）用户手册",
+    "docs/askqu-design.md#0. 结论摘要": "AskQu（问渠）详细设计 — 0. 结论摘要",
+    "docs/askqu-design.md#1.1 背景": "AskQu（问渠）详细设计 — 1. 背景、范围与术语 / 1.1 背景",
+    "docs/askqu-design.md#1.2 术语": "AskQu（问渠）详细设计 — 1. 背景、范围与术语 / 1.2 术语",
+    "docs/askqu-design.md#1.3 明确不在本期范围": "AskQu（问渠）详细设计 — 1. 背景、范围与术语 / 1.3 明确不在本期范围",
+    "docs/askqu-design.md#10.1 信息架构": "AskQu（问渠）详细设计 — 10. UI 详细设计 / 10.1 信息架构",
+    "docs/askqu-design.md#10.2 页面与功能": "AskQu（问渠）详细设计 — 10. UI 详细设计 / 10.2 页面与功能",
+    "docs/askqu-design.md#10.3 可见性编辑器的关键要求": "AskQu（问渠）详细设计 — 10. UI 详细设计 / 10.3 可见性编辑器的关键要求",
+    "docs/askqu-design.md#10.4 关键 UX 约束": "AskQu（问渠）详细设计 — 10. UI 详细设计 / 10.4 关键 UX 约束",
+    "docs/askqu-design.md#10.5 MVP 与后续": "AskQu（问渠）详细设计 — 10. UI 详细设计 / 10.5 MVP 与后续",
+    "docs/askqu-design.md#11.1 定义“检索成功”": "AskQu（问渠）详细设计 — 11. 评测与质量体系 / 11.1 定义“检索成功”",
+    "docs/askqu-design.md#11.2 评测集规范": "AskQu（问渠）详细设计 — 11. 评测与质量体系 / 11.2 评测集规范",
+    "docs/askqu-design.md#11.3 必须做的消融实验": "AskQu（问渠）详细设计 — 11. 评测与质量体系 / 11.3 必须做的消融实验",
+    "docs/askqu-design.md#11.4 建议的 v1 验收门槛（待 pilot 校准）": "AskQu（问渠）详细设计 — 11. 评测与质量体系 / 11.4 建议的 v1 验收门槛（待 pilot 校准）",
+    "docs/askqu-design.md#11.5 在线质量闭环": "AskQu（问渠）详细设计 — 11. 评测与质量体系 / 11.5 在线质量闭环",
+    "docs/askqu-design.md#11.6 平台侧检测：冲突、重复与错放": "AskQu（问渠）详细设计 — 11. 评测与质量体系 / 11.6 平台侧检测：冲突、重复与错放",
+    "docs/askqu-design.md#12.1 已选技术栈（2026-12-28）": "AskQu（问渠）详细设计 — 12. 技术选型与演进路线 / 12.1 已选技术栈（2026-12-28）",
+    "docs/askqu-design.md#12.2 什么时候切换 Qdrant / OpenSearch": "AskQu（问渠）详细设计 — 12. 技术选型与演进路线 / 12.2 什么时候切换 Qdrant / OpenSearch",
+    "docs/askqu-design.md#12.3 模型提供方式与选择：本地托管或外部 API": "AskQu（问渠）详细设计 — 12. 技术选型与演进路线 / 12.3 模型提供方式与选择：本地托管或外部 API",
+    "docs/askqu-design.md#13. 分阶段落地计划": "AskQu（问渠）详细设计 — 13. 分阶段落地计划",
+    "docs/askqu-design.md#14.1 主要风险": "AskQu（问渠）详细设计 — 14. 风险与未决问题 / 14.1 主要风险",
+    "docs/askqu-design.md#14.2 实现前需要的资料（已无阻塞设计问题）": "AskQu（问渠）详细设计 — 14. 风险与未决问题 / 14.2 实现前需要的资料（已无阻塞设计问题）",
+    "docs/askqu-design.md#15. 评审决策记录（2026-12-28 起）": "AskQu（问渠）详细设计 — 15. 评审决策记录（2026-12-28 起）",
+    "docs/askqu-design.md#15.1 第一轮评审决策": "AskQu（问渠）详细设计 — 15. 评审决策记录（2026-12-28 起） / 15.1 第一轮评审决策",
+    "docs/askqu-design.md#15.2 第一轮产生的明确约束": "AskQu（问渠）详细设计 — 15. 评审决策记录（2026-12-28 起） / 15.2 第一轮产生的明确约束",
+    "docs/askqu-design.md#15.3 第二轮评审补充": "AskQu（问渠）详细设计 — 15. 评审决策记录（2026-12-28 起） / 15.3 第二轮评审补充",
+    "docs/askqu-design.md#15.4 第三轮评审补充": "AskQu（问渠）详细设计 — 15. 评审决策记录（2026-12-28 起） / 15.4 第三轮评审补充",
+    "docs/askqu-design.md#15.5 第四轮补充：摘要与两层索引（2026-12-29）": "AskQu（问渠）详细设计 — 15. 评审决策记录（2026-12-28 起） / 15.5 第四轮补充：摘要与两层索引（2026-12-29）",
+    "docs/askqu-design.md#2. 设计原则": "AskQu（问渠）详细设计 — 2. 设计原则",
+    "docs/askqu-design.md#3.1 功能需求": "AskQu（问渠）详细设计 — 3. 需求与假设 / 3.1 功能需求",
+    "docs/askqu-design.md#3.2 非功能需求": "AskQu（问渠）详细设计 — 3. 需求与假设 / 3.2 非功能需求",
+    "docs/askqu-design.md#3.3 已确认前提与仍需验证的假设": "AskQu（问渠）详细设计 — 3. 需求与假设 / 3.3 已确认前提与仍需验证的假设",
+    "docs/askqu-design.md#4.1 逻辑架构": "AskQu（问渠）详细设计 — 4. 总体架构 / 4.1 逻辑架构",
+    "docs/askqu-design.md#4.2 控制面与数据面": "AskQu（问渠）详细设计 — 4. 总体架构 / 4.2 控制面与数据面",
+    "docs/askqu-design.md#4.3 核心运行时流程": "AskQu（问渠）详细设计 — 4. 总体架构 / 4.3 核心运行时流程",
+    "docs/askqu-design.md#5.1 核心实体": "AskQu（问渠）详细设计 — 5. 数据模型与语义 / 5.1 核心实体",
+    "docs/askqu-design.md#5.2 文档身份与版本": "AskQu（问渠）详细设计 — 5. 数据模型与语义 / 5.2 文档身份与版本",
+    "docs/askqu-design.md#5.3 生命周期": "AskQu（问渠）详细设计 — 5. 数据模型与语义 / 5.3 生命周期",
+    "docs/askqu-design.md#5.4 元数据与口径": "AskQu（问渠）详细设计 — 5. 数据模型与语义 / 5.4 元数据与口径",
+    "docs/askqu-design.md#5.5 多视角与关系": "AskQu（问渠）详细设计 — 5. 数据模型与语义 / 5.5 多视角与关系",
+    "docs/askqu-design.md#5.6 迁移/审计边界": "AskQu（问渠）详细设计 — 5. 数据模型与语义 / 5.6 迁移/审计边界",
+    "docs/askqu-design.md#5.7 新鲜度与“过期”：默认不设过期日期": "AskQu（问渠）详细设计 — 5. 数据模型与语义 / 5.7 新鲜度与“过期”：默认不设过期日期",
+    "docs/askqu-design.md#5.8 Summary 的存在性、来源与新鲜度": "AskQu（问渠）详细设计 — 5. 数据模型与语义 / 5.8 Summary 的存在性、来源与新鲜度",
+    "docs/askqu-design.md#6.1 两层权限与求值公式": "AskQu（问渠）详细设计 — 6. 权限模型 / 6.1 两层权限与求值公式",
+    "docs/askqu-design.md#6.2 默认开放与例外": "AskQu（问渠）详细设计 — 6. 权限模型 / 6.2 默认开放与例外",
+    "docs/askqu-design.md#6.4 Owner 与 Admin": "AskQu（问渠）详细设计 — 6. 权限模型 / 6.4 Owner 与 Admin",
+    "docs/askqu-design.md#6.5 写入生效、缓存与最终校验": "AskQu（问渠）详细设计 — 6. 权限模型 / 6.5 写入生效、缓存与最终校验",
+    "docs/askqu-design.md#6.6 高风险动作": "AskQu（问渠）详细设计 — 6. 权限模型 / 6.6 高风险动作",
+    "docs/askqu-design.md#7.1 Connector 契约": "AskQu（问渠）详细设计 — 7. 数据采集、规范化与索引 / 7.1 Connector 契约",
+    "docs/askqu-design.md#7.2 GitHub connector": "AskQu（问渠）详细设计 — 7. 数据采集、规范化与索引 / 7.2 GitHub connector",
+    "docs/askqu-design.md#7.3 Confluence connector": "AskQu（问渠）详细设计 — 7. 数据采集、规范化与索引 / 7.3 Confluence connector",
+    "docs/askqu-design.md#7.4 未来 connector": "AskQu（问渠）详细设计 — 7. 数据采集、规范化与索引 / 7.4 未来 connector",
+    "docs/askqu-design.md#7.5 规范化与切块": "AskQu（问渠）详细设计 — 7. 数据采集、规范化与索引 / 7.5 规范化与切块",
+    "docs/askqu-design.md#7.6 Embedding 与索引": "AskQu（问渠）详细设计 — 7. 数据采集、规范化与索引 / 7.6 Embedding 与索引",
+    "docs/askqu-design.md#7.7 索引一致性": "AskQu（问渠）详细设计 — 7. 数据采集、规范化与索引 / 7.7 索引一致性",
+    "docs/askqu-design.md#7.8 KB 原生文档（Native source，写入 A）": "AskQu（问渠）详细设计 — 7. 数据采集、规范化与索引 / 7.8 KB 原生文档（Native source，写入 A）",
+    "docs/askqu-design.md#8.1 目标与非目标": "AskQu（问渠）详细设计 — 8. 检索设计 / 8.1 目标与非目标",
+    "docs/askqu-design.md#8.2 查询主流程": "AskQu（问渠）详细设计 — 8. 检索设计 / 8.2 查询主流程",
+    "docs/askqu-design.md#8.3 精确通道": "AskQu（问渠）详细设计 — 8. 检索设计 / 8.3 精确通道",
+    "docs/askqu-design.md#8.4 语义通道": "AskQu（问渠）详细设计 — 8. 检索设计 / 8.4 语义通道",
+    "docs/askqu-design.md#8.5 融合、rerank 与结果聚合": "AskQu（问渠）详细设计 — 8. 检索设计 / 8.5 融合、rerank 与结果聚合",
+    "docs/askqu-design.md#8.6 让结果“最合适”：语境、视角与冲突": "AskQu（问渠）详细设计 — 8. 检索设计 / 8.6 让结果“最合适”：语境、视角与冲突",
+    "docs/askqu-design.md#8.7 无答案与证据不足": "AskQu（问渠）详细设计 — 8. 检索设计 / 8.7 无答案与证据不足",
+    "docs/askqu-design.md#8.8 结果结构（示意）": "AskQu（问渠）详细设计 — 8. 检索设计 / 8.8 结果结构（示意）",
+    "docs/askqu-design.md#9.1 传输与身份": "AskQu（问渠）详细设计 — 9. Agent 接入：MCP 契约 / 9.1 传输与身份",
+    "docs/askqu-design.md#9.2 工具": "AskQu（问渠）详细设计 — 9. Agent 接入：MCP 契约 / 9.2 工具",
+    "docs/askqu-design.md#9.3 使用约定": "AskQu（问渠）详细设计 — 9. Agent 接入：MCP 契约 / 9.3 使用约定",
+    "docs/askqu-design.md#9.4 客户端兼容性": "AskQu（问渠）详细设计 — 9. Agent 接入：MCP 契约 / 9.4 客户端兼容性",
+    "docs/askqu-design.md#9.5 安全": "AskQu（问渠）详细设计 — 9. Agent 接入：MCP 契约 / 9.5 安全",
+    "docs/askqu-design.md#AskQu（问渠）详细设计": "AskQu（问渠）详细设计",
+    "docs/askqu-design.md#Confluence": "AskQu（问渠）详细设计 — 6. 权限模型 / 6.3 源适配 / Confluence",
+    "docs/askqu-design.md#GitHub": "AskQu（问渠）详细设计 — 6. 权限模型 / 6.3 源适配 / GitHub",
+    "docs/askqu-design.md#L0 摘要检索与融合": "AskQu（问渠）详细设计 — 7. 数据采集、规范化与索引 / 7.9 Summary 生成与 L0 摘要索引（v1 已实现） / L0 摘要检索与融合",
+    "docs/askqu-design.md#Phase 0 — 范围与评测基线（1–2 周）": "AskQu（问渠）详细设计 — 13. 分阶段落地计划 / Phase 0 — 范围与评测基线（1–2 周）",
+    "docs/askqu-design.md#Phase 1 — MVP v1：GitHub + 写入 + MCP + 控制面 UI（周期按写入范围确认）": "AskQu（问渠）详细设计 — 13. 分阶段落地计划 / Phase 1 — MVP v1：GitHub + 写入 + MCP + 控制面 UI（周期按写入范围确认）",
+    "docs/askqu-design.md#Phase 2 — Confluence 与治理闭环（3–4 周）": "AskQu（问渠）详细设计 — 13. 分阶段落地计划 / Phase 2 — Confluence 与治理闭环（3–4 周）",
+    "docs/askqu-design.md#Phase 3 — 扩展与规模化（4–6 周，条件触发）": "AskQu（问渠）详细设计 — 13. 分阶段落地计划 / Phase 3 — 扩展与规模化（4–6 周，条件触发）",
+    "docs/askqu-design.md#Phase 4 — 之后的“团队大脑”（不在本期承诺）": "AskQu（问渠）详细设计 — 13. 分阶段落地计划 / Phase 4 — 之后的“团队大脑”（不在本期承诺）",
+    "docs/askqu-design.md#Prompt 输入与输出约束": "AskQu（问渠）详细设计 — 7. 数据采集、规范化与索引 / 7.9 Summary 生成与 L0 摘要索引（v1 已实现） / Prompt 输入与输出约束",
+    "docs/askqu-design.md#写回、来源与手动保护": "AskQu（问渠）详细设计 — 7. 数据采集、规范化与索引 / 7.9 Summary 生成与 L0 摘要索引（v1 已实现） / 写回、来源与手动保护",
+    "docs/askqu-design.md#最终状态（North Star）": "AskQu（问渠）详细设计 — 0. 结论摘要 / 最终状态（North Star）",
+    "docs/askqu-design.md#未来的 Google Docs / 飞书 / 企业微信文档": "AskQu（问渠）详细设计 — 6. 权限模型 / 6.3 源适配 / 未来的 Google Docs / 飞书 / 企业微信文档",
+    "docs/askqu-design.md#模型与托管": "AskQu（问渠）详细设计 — 7. 数据采集、规范化与索引 / 7.9 Summary 生成与 L0 摘要索引（v1 已实现） / 模型与托管",
+    "docs/askqu-design.md#触发与任务生命周期": "AskQu（问渠）详细设计 — 7. 数据采集、规范化与索引 / 7.9 Summary 生成与 L0 摘要索引（v1 已实现） / 触发与任务生命周期",
+    "docs/askqu-design.md#阶段里程碑一览": "AskQu（问渠）详细设计 — 13. 分阶段落地计划 / 阶段里程碑一览",
+    "docs/askqu-design.md#附录 A：最小数据模型（示意 DDL）": "AskQu（问渠）详细设计 — 附录 A：最小数据模型（示意 DDL）",
+    "docs/askqu-design.md#附录 B：文档 Frontmatter 示例（seed，不是权限来源）": "AskQu（问渠）详细设计 — 附录 B：文档 Frontmatter 示例（seed，不是权限来源）",
+    "docs/askqu-design.md#附录 C：评测样例（示意）": "AskQu（问渠）详细设计 — 附录 C：评测样例（示意）",
+    "docs/askqu-design.md#附录 D：控制面 API 草图": "AskQu（问渠）详细设计 — 附录 D：控制面 API 草图",
+    "docs/eval-research.md#0. 结论": "检索评测调研与建议 — 0. 结论",
+    "docs/eval-research.md#1. 当前 51-case baseline 能说明什么": "检索评测调研与建议 — 1. 当前 51-case baseline 能说明什么",
+    "docs/eval-research.md#2. OpenViking 的测试到底是什么": "检索评测调研与建议 — 2. OpenViking 的测试到底是什么",
+    "docs/eval-research.md#2.1 RAG 分数的组成": "检索评测调研与建议 — 2. OpenViking 的测试到底是什么 / 2.1 RAG 分数的组成",
+    "docs/eval-research.md#2.2 三个会直接影响结论的适配细节": "检索评测调研与建议 — 2. OpenViking 的测试到底是什么 / 2.2 三个会直接影响结论的适配细节",
+    "docs/eval-research.md#2.3 许可": "检索评测调研与建议 — 2. OpenViking 的测试到底是什么 / 2.3 许可",
+    "docs/eval-research.md#3. 值得选的公开测试集": "检索评测调研与建议 — 3. 值得选的公开测试集",
+    "docs/eval-research.md#4. 推荐评测体系（3+1 层）": "检索评测调研与建议 — 4. 推荐评测体系（3+1 层）",
+    "docs/eval-research.md#5.1 先冻结语料，再写题": "检索评测调研与建议 — 5. 内部 holdout 怎么造，才不是自嗨 / 5.1 先冻结语料，再写题",
+    "docs/eval-research.md#5.2 Query 来源与标注": "检索评测调研与建议 — 5. 内部 holdout 怎么造，才不是自嗨 / 5.2 Query 来源与标注",
+    "docs/eval-research.md#5.3 建议配额（首个正式版本）": "检索评测调研与建议 — 5. 内部 holdout 怎么造，才不是自嗨 / 5.3 建议配额（首个正式版本）",
+    "docs/eval-research.md#5.4 拆分与盲测": "检索评测调研与建议 — 5. 内部 holdout 怎么造，才不是自嗨 / 5.4 拆分与盲测",
+    "docs/eval-research.md#5.5 用“变异测试”验证测试集有效": "检索评测调研与建议 — 5. 内部 holdout 怎么造，才不是自嗨 / 5.5 用“变异测试”验证测试集有效",
+    "docs/eval-research.md#5.6 样本量与统计": "检索评测调研与建议 — 5. 内部 holdout 怎么造，才不是自嗨 / 5.6 样本量与统计",
+    "docs/eval-research.md#7. 不建议现在做的事": "检索评测调研与建议 — 7. 不建议现在做的事",
+    "docs/eval-research.md#8. 来源（2026-12-30 访问）": "检索评测调研与建议 — 8. 来源（2026-12-30 访问）",
+    "docs/eval-research.md#Step 1（先做，1–2 天）": "检索评测调研与建议 — 6. 建议的落地顺序 / Step 1（先做，1–2 天）",
+    "docs/eval-research.md#Step 2（主验收，1–2 周）": "检索评测调研与建议 — 6. 建议的落地顺序 / Step 2（主验收，1–2 周）",
+    "docs/eval-research.md#Step 3（稳定后）": "检索评测调研与建议 — 6. 建议的落地顺序 / Step 3（稳定后）",
+    "docs/eval-research.md#检索评测调研与建议": "检索评测调研与建议",
+    "docs/mvp-acceptance.md#AskQu（问渠）MVP 验收报告": "AskQu（问渠）MVP 验收报告",
+    "docs/mvp-acceptance.md#MVP 签收条件": "AskQu（问渠）MVP 验收报告 — MVP 签收条件",
+    "docs/mvp-acceptance.md#容量结论": "AskQu（问渠）MVP 验收报告 — 容量结论",
+    "docs/mvp-acceptance.md#已验证的能力": "AskQu（问渠）MVP 验收报告 — 已验证的能力",
+    "docs/mvp-acceptance.md#未关闭 / 未验证": "AskQu（问渠）MVP 验收报告 — 未关闭 / 未验证",
+    "docs/mvp-acceptance.md#验证命令": "AskQu（问渠）MVP 验收报告 — 验证命令",
+    "docs/summary-design.md#1. 功能范围与触发": "批量生成 summary 与两层摘要索引 — 已确认的决策 / 1. 功能范围与触发",
+    "docs/summary-design.md#2. “已有 summary”的判定": "批量生成 summary 与两层摘要索引 — 已确认的决策 / 2. “已有 summary”的判定",
+    "docs/summary-design.md#3. 摘要模型与部署": "批量生成 summary 与两层摘要索引 — 已确认的决策 / 3. 摘要模型与部署",
+    "docs/summary-design.md#4. 机器与模型服务": "批量生成 summary 与两层摘要索引 — 已确认的决策 / 4. 机器与模型服务",
+    "docs/summary-design.md#5. 索引：v1 定为两层": "批量生成 summary 与两层摘要索引 — 已确认的决策 / 5. 索引：v1 定为两层",
+    "docs/summary-design.md#6. 队列（PostgreSQL，无额外组件）": "批量生成 summary 与两层摘要索引 — 已确认的决策 / 6. 队列（PostgreSQL，无额外组件）",
+    "docs/summary-design.md#7. 实现顺序": "批量生成 summary 与两层摘要索引 — 已确认的决策 / 7. 实现顺序",
+    "docs/summary-design.md#实现后的校准记录": "批量生成 summary 与两层摘要索引 — 实现后的校准记录",
+    "docs/summary-design.md#批量生成 summary 与两层摘要索引": "批量生成 summary 与两层摘要索引",
+    "docs/summary-design.md#本地 Compose 双模型托管": "批量生成 summary 与两层摘要索引 — 本地 Compose 双模型托管",
+    "docs/summary-design.md#背景": "批量生成 summary 与两层摘要索引 — 背景",
+    "docs/summary-design.md#资料依据（2026-12-29 查询）": "批量生成 summary 与两层摘要索引 — 资料依据（2026-12-29 查询）",
+    "eval/BASELINE.md#1.0 retrieval baseline (2026-12-29)": "1.0 retrieval baseline (2026-12-29)",
+    "eval/BASELINE.md#Coverage (51 cases)": "1.0 retrieval baseline (2026-12-29) — Coverage (51 cases)",
+    "eval/BASELINE.md#Dense-score floor": "1.0 retrieval baseline (2026-12-29) — Dense-score floor",
+    "eval/BASELINE.md#Files": "1.0 retrieval baseline (2026-12-29) — Files",
+    "eval/BASELINE.md#Lexical-only ablation (KB_EMBEDDING_MODE=off)": "1.0 retrieval baseline (2026-12-29) — Lexical-only ablation (KB_EMBEDDING_MODE=off)",
+    "eval/BASELINE.md#Not covered here": "1.0 retrieval baseline (2026-12-29) — Not covered here",
+    "eval/BASELINE.md#Reproduction": "1.0 retrieval baseline (2026-12-29) — Reproduction",
+    "eval/BASELINE.md#Result — hybrid (default)": "1.0 retrieval baseline (2026-12-29) — Result — hybrid (default)",
+    "eval/BASELINE.md#Stability": "1.0 retrieval baseline (2026-12-29) — Stability",
+    "eval/BASELINE.pilot.md#Reranker 消融：bge-reranker-v2-m3 值不值得上（2026-12-29，v1.1 32 例 k=10）": "pilot_compute_notes 真实语料 baseline（2026-12-29） — Reranker 消融：bge-reranker-v2-m3 值不值得上（2026-12-29，v1.1 32 例 k=10）",
+    "eval/BASELINE.pilot.md#pilot_compute_notes 真实语料 baseline（2026-12-29）": "pilot_compute_notes 真实语料 baseline（2026-12-29）",
+    "eval/BASELINE.pilot.md#开源系统实测对比（2026-12-29 晚，v1.1 32 例 k=10，同语料同金标同评分器）": "pilot_compute_notes 真实语料 baseline（2026-12-29） — 开源系统实测对比（2026-12-29 晚，v1.1 32 例 k=10，同语料同金标同评分器）",
+    "eval/BASELINE.pilot.md#结果（k=10）": "pilot_compute_notes 真实语料 baseline（2026-12-29） — 结果（k=10）",
+    "eval/BASELINE.pilot.md#结论与后续": "pilot_compute_notes 真实语料 baseline（2026-12-29） — 结论与后续",
+    "eval/BASELINE.pilot.md#语料与配置": "pilot_compute_notes 真实语料 baseline（2026-12-29） — 语料与配置",
+    "eval/BASELINE.pilot.md#语料漂移事件与金标 v1.1（2026-12-29 下午）": "pilot_compute_notes 真实语料 baseline（2026-12-29） — 语料漂移事件与金标 v1.1（2026-12-29 下午）",
+    "eval/BASELINE.pilot.md#轮次 1：校准相关性下限（2026-12-29，keep）": "pilot_compute_notes 真实语料 baseline（2026-12-29） — 轮次 1：校准相关性下限（2026-12-29，keep）",
+    "eval/BASELINE.pilot.md#轮次 2：词法 loose query 丢弃单字符词（2026-12-29，keep）": "pilot_compute_notes 真实语料 baseline（2026-12-29） — 轮次 2：词法 loose query 丢弃单字符词（2026-12-29，keep）",
+    "eval/BASELINE.pilot.md#运行": "pilot_compute_notes 真实语料 baseline（2026-12-29） — 运行",
+    "eval/BASELINE.pilot.md#通道消融（2026-12-29，pilot 37 例 k=10）": "pilot_compute_notes 真实语料 baseline（2026-12-29） — 通道消融（2026-12-29，pilot 37 例 k=10）",
+    "eval/README.md#分层评测（2026-12-30）": "检索评测集 — 分层评测（2026-12-30）",
+    "eval/README.md#字段": "检索评测集 — 字段",
+    "eval/README.md#指标": "检索评测集 — 指标",
+    "eval/README.md#最低建议": "检索评测集 — 最低建议",
+    "eval/README.md#检索评测集": "检索评测集",
+    "eval/README.md#模板": "检索评测集 — 模板",
+    "eval/README.md#运行": "检索评测集 — 运行",
+    "loadtest/README.md#Conclusion": "Load test — 2026-12-28 — Conclusion",
+    "loadtest/README.md#Load test — 2026-12-28": "Load test — 2026-12-28"
+  }
+}

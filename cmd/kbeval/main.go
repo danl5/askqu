@@ -27,6 +27,7 @@ func main() {
 		jsonPath     = flag.String("json", "", "write full JSON report to this path")
 		minHit       = flag.Float64("min-hit", 0, "optional minimum hit rate gate (0 disables)")
 		minRecall    = flag.Float64("min-recall", 0, "optional minimum mean recall gate (0 disables)")
+		minNoAnswer  = flag.Float64("min-no-answer", 0, "optional minimum no-answer correct rate gate (0 disables)")
 		failOnLeak   = flag.Bool("fail-on-leak", true, "exit non-zero when must_not_return is violated")
 		showMisses   = flag.Bool("show-misses", true, "print missed/no-answer-failed case ids")
 		rerankURL    = flag.String("rerank-url", "", "optional cross-encoder rerank endpoint (embed_server /rerank); reorders candidates, keeps ACL/gating")
@@ -125,7 +126,7 @@ func main() {
 	}
 	failed := false
 	if *failOnLeak && report.Overall.LeakCount > 0 {
-		fmt.Fprintln(os.Stderr, "gate failed: permission leak detected")
+		fmt.Fprintln(os.Stderr, "gate failed: forbidden document leak detected (must_not_return)")
 		failed = true
 	}
 	if *minHit > 0 && report.Overall.HitRate < *minHit {
@@ -134,6 +135,10 @@ func main() {
 	}
 	if *minRecall > 0 && report.Overall.MeanRecall < *minRecall {
 		fmt.Fprintf(os.Stderr, "gate failed: mean recall %.3f < %.3f\n", report.Overall.MeanRecall, *minRecall)
+		failed = true
+	}
+	if *minNoAnswer > 0 && report.Overall.NoAnswerCorrectRate < *minNoAnswer {
+		fmt.Fprintf(os.Stderr, "gate failed: no-answer correct rate %.3f < %.3f\n", report.Overall.NoAnswerCorrectRate, *minNoAnswer)
 		failed = true
 	}
 	if failed {

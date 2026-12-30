@@ -1,0 +1,16 @@
+{
+  "source_sha256": "3c4e310878707716235e2a1b79805bfbb3d1b9b5f184e2b2a3eaac62477d1474",
+  "papers": 281,
+  "documents": 4352,
+  "queries": 895,
+  "unanswerable": 60,
+  "excluded_multi_gold": 32,
+  "counts": {
+    "documents": 4352,
+    "evidence_spans_matched": 2085,
+    "questions_gate": 895,
+    "questions_excluded_multi_gold": 32,
+    "questions_unanswerable": 60,
+    "questions_no_evidence": 18
+  }
+}

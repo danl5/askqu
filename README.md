@@ -104,6 +104,9 @@ bash tools/smoke_models.sh    # 验证 BGE-M3 /embed 与 Qwen /v1/chat/completio
 | 验收结论与已知边界 | [docs/mvp-acceptance.md](docs/mvp-acceptance.md) |
 | 质量基线 | [eval/BASELINE.md](eval/BASELINE.md)（另见 `eval/BASELINE.pilot.md`） |
 | 检索评测调研与自建测试集方案 | [docs/eval-research.md](docs/eval-research.md) |
+| 检索测试集构建与执行计划 | [docs/eval-plan.md](docs/eval-plan.md) |
+| Qasper 公共证据检索锚点 | [eval/qasper-public/REPORT.md](eval/qasper-public/REPORT.md) |
+| 内部盲测 holdout v0.1 | [eval/internal/REPORT.md](eval/internal/REPORT.md) |
 | 负载测试 | [loadtest/README.md](loadtest/README.md) |
 
 ## 开发与验证
