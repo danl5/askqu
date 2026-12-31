@@ -60,8 +60,8 @@ Open <http://127.0.0.1:8080> in a browser; the default admin is **`admin` / `adm
 
 - First start downloads BGE-M3 (~2.3GB) and the Qwen3.5-4B Q4_K_M GGUF (~2.74GB, sha256-verified) into named volumes; `kb` starts only after postgres, embedding, and summary-model are all healthy, which can take several minutes.
 - Compose local defaults are tuned for a 10 vCPU / 8GB Docker VM: summary ctx 8192, 1 slot, 6 threads, worker concurrency 1; embedding 4 CPU/4 threads, max batch 32. For production, start at 16 vCPU / 32GiB RAM — **do not take the local 8GB parameters as a capacity commitment**.
-- Logs: `docker compose logs -f kb`; stop: `docker compose down` (keeps data volumes); wipe data and model caches: `docker compose down -v`.
-- Rebuild the API after code changes: `docker compose up -d --build kb`; after frontend changes run `cd web && npm run build` first — `web/dist` is embedded into the Go binary.
+- Logs: `docker compose logs -f api`; stop: `docker compose down` (keeps data volumes); wipe data and model caches: `docker compose down -v`.
+- Rebuild the API after code changes: `docker compose up -d --build api`; after frontend changes run `cd web && npm run build` first — `web/dist` is embedded into the Go binary.
 
 ## Key entry points
 
@@ -87,7 +87,7 @@ Full variable list and defaults in [.env.example](.env.example); operational pro
 | `KB_DENSE_MIN_SCORE` / `KB_LEXICAL_MIN_SCORE` | dense default `0.50`; hybrid is the default (lexical always on, unfloored) — identifier-dense corpora need it; set `KB_LEXICAL_MIN_SCORE>0` to filter lexical by score, `=999999` for dense-only |
 | `KB_GITHUB_TOKEN` / `KB_GLEAN_*` | Optional; credentials live only in env/Secret — never in the database or a ConfigMap |
 
-- Changing the embedding model/dimension requires a full rebuild: `go run ./cmd/kbreindex` (or `docker compose exec kb /kbreindex`), then rerun the baseline and recalibrate thresholds.
+- Changing the embedding model/dimension requires a full rebuild: `go run ./cmd/kbreindex` (or `docker compose exec api /kbreindex`), then rerun the baseline and recalibrate thresholds.
 - Existing summaries are marked `existing` on migration; human edits are marked `human`; LLM-generated ones are marked `llm` with model / generated_at / input_hash / prompt_version recorded. **stale is not missing — default jobs do not automatically update stale summaries**.
 
 ## Deployment

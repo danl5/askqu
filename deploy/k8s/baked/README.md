@@ -2,16 +2,16 @@
 
 # Baked-image deployment (AskQu + TEI/BGE-M3 + Qwen3.5-4B, single-replica MVP)
 
-Topology: `kb-api` (Go, 1 replica) → `kb-tei` (TEI serving BGE-M3, CPU) +
-`kb-summary` (llama.cpp serving Qwen3.5-4B Q4_K_M, CPU) + PostgreSQL
+Topology: `askqu-api` (Go, 1 replica) → `askqu-tei` (TEI serving BGE-M3, CPU) +
+`askqu-summary` (llama.cpp serving Qwen3.5-4B Q4_K_M, CPU) + PostgreSQL
 (pgvector ≥ 0.8). The BGE-M3 weights are baked into the TEI image and the
 Qwen GGUF is baked into the summary image, so no model download and no model
 PVC are needed at runtime; the images can be pulled from Docker Hub, or
 mirrored to your private registry first.
 
-Recommended node: **16 vCPU / 32GiB RAM / 40GB+ disk**. `kb-summary` requests
-`8 CPU / 8Gi` with limits `12 CPU / 16Gi`; `kb-tei` requests `4 CPU / 4Gi`
-with limits `8 CPU / 8Gi`. Both model Pods are single-replica; `kb-summary`
+Recommended node: **16 vCPU / 32GiB RAM / 40GB+ disk**. `askqu-summary` requests
+`8 CPU / 8Gi` with limits `12 CPU / 16Gi`; `askqu-tei` requests `4 CPU / 4Gi`
+with limits `8 CPU / 8Gi`. Both model Pods are single-replica; `askqu-summary`
 uses `Recreate` (model loading takes about 3GB of memory, so a rolling update
 cannot run two copies at once).
 
@@ -47,7 +47,7 @@ does not.
 
 ```bash
 kubectl create ns askqu
-kubectl -n askqu create secret generic kb-secrets \
+kubectl -n askqu create secret generic askqu-secrets \
   --from-literal=KB_DATABASE_URL='postgres://user:pass@YOUR_PG_HOST:5432/askqu?sslmode=require' \
   --from-literal=KB_GITHUB_TOKEN='<github-pat>'
 ```
@@ -60,31 +60,31 @@ vector;` (requires pgvector ≥ 0.8).
 ```bash
 kubectl apply -f deploy/k8s/baked/tei.yaml
 kubectl apply -f deploy/k8s/baked/summary.yaml
-kubectl -n askqu rollout status deployment/kb-tei   # 首次加载模型约 1 分钟
-kubectl -n askqu rollout status deployment/kb-summary
+kubectl -n askqu rollout status deployment/askqu-tei   # 首次加载模型约 1 分钟
+kubectl -n askqu rollout status deployment/askqu-summary
 kubectl apply -f deploy/k8s/baked/api.yaml
-kubectl -n askqu rollout status deployment/kb-api
+kubectl -n askqu rollout status deployment/askqu-api
 ```
 
-The `kb-config` in `api.yaml` already sets
-`KB_SUMMARY_LLM_BASE_URL=http://kb-summary:8080/v1`,
+The `askqu-config` in `api.yaml` already sets
+`KB_SUMMARY_LLM_BASE_URL=http://askqu-summary:8080/v1`,
 `KB_SUMMARY_LLM_MODEL=Qwen3.5-4B-Q4_K_M`, `KB_SUMMARY_CONCURRENCY=1`, and
-`KB_SUMMARY_TIMEOUT=300s`. The `kb-summary-tuning` ConfigMap in `summary.yaml`
+`KB_SUMMARY_TIMEOUT=300s`. The `askqu-summary-tuning` ConfigMap in `summary.yaml`
 controls llama.cpp: `ctx-size=8192`, `parallel=1`, `threads=8`,
 `threads-batch=8`, `batch-size=1024`, `ubatch-size=256`, `cache-ram=256MiB`,
 `ctx-checkpoints=0`, `--reasoning off`, `--no-webui`. After changing the
-ConfigMap, `kubectl -n askqu rollout restart deployment/kb-summary` is
+ConfigMap, `kubectl -n askqu rollout restart deployment/askqu-summary` is
 required.
 
 If you change to `parallel=2`, the total `ctx-size` must be doubled
-accordingly (e.g. 16384), and `KB_SUMMARY_CONCURRENCY` in kb-config must be
+accordingly (e.g. 16384), and `KB_SUMMARY_CONCURRENCY` in askqu-config must be
 set to 2; do not set a 262K context.
 
 Self-check the embedding path (TEI's protocol differs from the local
 embed_server):
 
 ```bash
-kubectl -n askqu port-forward svc/kb-tei 18090:80 &
+kubectl -n askqu port-forward svc/askqu-tei 18090:80 &
 curl -s http://localhost:18090/v1/embeddings -H 'Content-Type: application/json' \
   -d '{"model":"BAAI/bge-m3","input":["example query"]}' | python3 -c \
   "import json,sys; d=json.load(sys.stdin); print('dim =', len(d['data'][0]['embedding']))"
@@ -94,7 +94,7 @@ curl -s http://localhost:18090/v1/embeddings -H 'Content-Type: application/json'
 Self-check the summary model and non-thinking mode:
 
 ```bash
-kubectl -n askqu port-forward svc/kb-summary 18081:8080 &
+kubectl -n askqu port-forward svc/askqu-summary 18081:8080 &
 curl -fsS http://localhost:18081/health
 curl -s http://localhost:18081/v1/chat/completions \
   -H 'Content-Type: application/json' \
@@ -109,10 +109,10 @@ By default only empty summaries are backfilled; after generation it writes
 ## 4. Bootstrap (groups → admin → first sync)
 
 ```bash
-kubectl -n askqu port-forward svc/kb-api 18080:8080 &
+kubectl -n askqu port-forward svc/askqu-api 18080:8080 &
 
 # 管理员 + bootstrap token（raw token 只显示一次）
-kubectl -n askqu exec -it deploy/kb-api -- /kbadmin \
+kubectl -n askqu exec -it deploy/askqu-api -- /kbadmin \
   -user admin -email admin@example.com -admin -groups compute,all-employees \
   -token-name bootstrap -token-days 30
 
@@ -121,7 +121,7 @@ curl -X POST http://localhost:18080/api/admin/groups \
   -H "Authorization: Bearer kb_…" -H 'Content-Type: application/json' \
   -d '{"name":"compute","description":"Optional group"}'
 
-# 触发首次同步（来源配置可写在 kb-config 的 KB_GITHUB_REPOS_JSON）
+# 触发首次同步（来源配置可写在 askqu-config 的 KB_GITHUB_REPOS_JSON）
 curl -X POST http://localhost:18080/api/admin/sync -H "Authorization: Bearer kb_…"
 ```
 
@@ -137,10 +137,10 @@ curl -X POST http://localhost:18080/api/search -H "Authorization: Bearer kb_…"
 
 - Do not set `KB_DEV_AUTH` in production; users authenticate with personal
   access tokens (Okta OIDC is a later work item).
-- The `kb-api` / `kb-tei` / `kb-summary` Services are ClusterIP; external
+- The `askqu-api` / `askqu-tei` / `askqu-summary` Services are ClusterIP; external
   access goes through the corporate Ingress/VPN + TLS.
-- The summary worker runs inside the `kb-api` process and uses a PostgreSQL
-  queue (`SKIP LOCKED`, leases, retries). It is safe for multiple `kb-api`
+- The summary worker runs inside the `askqu-api` process and uses a PostgreSQL
+  queue (`SKIP LOCKED`, leases, retries). It is safe for multiple `askqu-api`
   replicas to share the queue, but MCP stateful sessions still require 1
   replica.
 - A single TEI replica on CPU can roughly sustain pilot-level QPS; to scale

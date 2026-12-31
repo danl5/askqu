@@ -179,7 +179,7 @@ All previously open design questions have been answered. Before implementation, 
                                      Embedding service (local/self-hosted)
 ```
 
-In the v1 implementation, model inference is two independent endpoints, not merged into the API process: `embedding` (BGE-M3, 1024 dimensions, HTTP) and `summary-model` (Qwen3.5-4B Q4_K_M, llama.cpp's OpenAI-compatible `/v1`, CPU, thinking disabled). Both are locally hosted by default, and each can also be replaced with an admin-approved OpenAI-compatible external API (§12.3). The summary worker runs inside `kb-api`; pending summary jobs live in PostgreSQL `summary_jobs` / `summary_job_items` — no Redis is introduced. Compose hosts both models by default; the default Kubernetes images are on Docker Hub `docker.io/askqu/...`, see §12 and `deploy/k8s/README.md`.
+In the v1 implementation, model inference is two independent endpoints, not merged into the API process: `embedding` (BGE-M3, 1024 dimensions, HTTP) and `summary-model` (Qwen3.5-4B Q4_K_M, llama.cpp's OpenAI-compatible `/v1`, CPU, thinking disabled). Both are locally hosted by default, and each can also be replaced with an admin-approved OpenAI-compatible external API (§12.3). The summary worker runs inside `askqu-api`; pending summary jobs live in PostgreSQL `summary_jobs` / `summary_job_items` — no Redis is introduced. Compose hosts both models by default; the default Kubernetes images are on Docker Hub `docker.io/askqu/...`, see §12 and `deploy/k8s/README.md`.
 
 ### 4.2 Control plane and data plane
 

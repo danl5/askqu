@@ -1,21 +1,21 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: kb-config
+  name: askqu-config
   namespace: askqu
 data:
   KB_ADDR: ":8080"
   # Embedding: TEI's OpenAI-compatible endpoint. BGE-M3 is natively 1024-dimensional.
   KB_EMBEDDING_MODE: "openai"
-  KB_EMBEDDING_URL: "http://kb-tei/v1"
+  KB_EMBEDDING_URL: "http://askqu-tei/v1"
   KB_EMBEDDING_MODEL: "BAAI/bge-m3"
   KB_EMBEDDING_DIM: "1024"
   KB_EMBEDDING_SEND_DIMENSIONS: "0"
   # After importing your corpus, calibrate these with tools/tune_thresholds.py.
   # KB_DENSE_MIN_SCORE: "0.58"
   # KB_LEXICAL_MIN_SCORE: "0.65"
-  # Manual batch summaries via kb-summary (llama.cpp + Qwen3.5-4B Q4_K_M).
-  KB_SUMMARY_LLM_BASE_URL: "http://kb-summary:8080/v1"
+  # Manual batch summaries via askqu-summary (llama.cpp + Qwen3.5-4B Q4_K_M).
+  KB_SUMMARY_LLM_BASE_URL: "http://askqu-summary:8080/v1"
   KB_SUMMARY_LLM_MODEL: "Qwen3.5-4B-Q4_K_M"
   KB_SUMMARY_CONCURRENCY: "1"
   KB_SUMMARY_TIMEOUT: "300s"
@@ -30,24 +30,24 @@ data:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: kb-api
+  name: askqu-api
   namespace: askqu
   labels:
-    app: kb-api
+    app: askqu-api
 spec:
   # MCP uses stateful Streamable HTTP sessions; keep one replica unless
   # sticky sessions / shared session storage are configured.
   replicas: 1
   selector:
     matchLabels:
-      app: kb-api
+      app: askqu-api
   template:
     metadata:
       labels:
-        app: kb-api
+        app: askqu-api
     spec:
       containers:
-        - name: kb
+        - name: api
           image: docker.io/askqu/askqu:0.1.0
           imagePullPolicy: IfNotPresent
           ports:
@@ -55,9 +55,9 @@ spec:
               containerPort: 8080
           envFrom:
             - configMapRef:
-                name: kb-config
+                name: askqu-config
             - secretRef:
-                name: kb-secrets
+                name: askqu-secrets
           resources:
             requests:
               cpu: 100m
@@ -85,11 +85,11 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: kb-api
+  name: askqu-api
   namespace: askqu
 spec:
   selector:
-    app: kb-api
+    app: askqu-api
   ports:
     - name: http
       port: 8080

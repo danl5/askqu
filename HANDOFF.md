@@ -1,6 +1,6 @@
 # HANDOFF — AskQu current state
 
-Last updated: 2026-12-31 (**pilot 缺陷修复 + 检索默认翻转为 hybrid**: 修复 pilot 暴露的 3 个产品缺陷（sync 绑定请求生命周期 P1、取消的 summary job 孤儿条目阻断重入队 P3、summary 并发与 llama.cpp --parallel 解耦）；代码默认从 dense-only 翻转为 hybrid（真实 repo pilot 证据），`KB_LEXICAL_MIN_SCORE=999999` 复现冻结 dense-only；E2E 双操作点与冻结报告逐 case 全精度一致）  
+Last updated: 2026-12-31 (**deploy 层命名统一 askqu-***: k8s Service/Deployment/ConfigMap/Secret（kb-api→askqu-api、kb-embedding→askqu-embedding、kb-summary→askqu-summary、kb-config/secrets/tei 同理）+ compose 服务 `kb`→`api`，21 文件纯改名；二进制与 `KB_*` 环境变量不动。用户部署目标：腾讯云 TKE + TencentDB for PostgreSQL（手动控制台，先不写 Terraform）——TKE 适配要点见下）  
 Branch: `main`  
 Remote: `https://github.com/danl5/askqu.git`  
 Worktree: clean; always run `git log -5 --oneline` and `git status`.
@@ -370,6 +370,22 @@ Worktree: clean; always run `git log -5 --oneline` and `git status`.
   `eval/README.md`(+zh)。Blob: `blob/2026-12-31-two-corpus-evaluation.md`
   (+zh) 结尾段落改写，如实记录默认设定当天翻转 + tripwire 被一次判断提前
   触发。
+- **Done this session (deploy 层改名 + TKE 部署决策, user decisions
+  2026-12-31):** (a) **改名**: deploy 层全部 `kb-*` → `askqu-*`（k8s
+  Deployment/Service/ConfigMap/Secret 名与 label、compose 服务 `kb`→`api`、
+  容器名 `kb`→`api`），覆盖 `deploy/k8s/`(含 baked)、compose.yaml、
+  README/ADMIN_GUIDE/askqu-design/summary-design 双语共 21 文件 176 行纯
+  替换。二进制名（`cmd/kb` 等）、Go module `teamkb`、`KB_*` 环境变量
+  **故意不动**（全量改名要迁移每个现有部署的 env，不值得）。验证：
+  `docker compose config -q` 通过、全部 yaml parse 通过、repo 级残留
+  grep 为零（eval/ 冻结 fixture 不动）。(b) **TKE 部署决策（用户）**:
+  目标平台腾讯云 TKE；PG 用 **TencentDB for PostgreSQL**（前提：确认
+  所选地域/规格的 `vector` 扩展 ≥0.8，硬依赖；达不到就退回集群内
+  pgvector/pgvector:pg16 + CBS PVC）；先手动控制台跑通，**不写
+  Terraform**（以后需要再补）；镜像推 TCR 个人版（VPC 内拉取），入口
+  Service type=LoadBalancer 自动开 CLB + 免费 DV 证书终止 TLS；
+  `KB_DEV_AUTH=0`。TKE 控制台部署手册已在 chat 中给用户（未入仓库，
+  需要时再整理成 deploy/ 文档）。
 - **Done this session (rerank ablation, NEGATIVE RESULT):** user approved
   the rerank plan; implemented eval-side tooling (`kbeval -rerank-min-score`
   abstention gate, per-result `RerankScore` + per-case

@@ -9,7 +9,7 @@ This guide is for people who deploy, configure, import into, and maintain AskQu.
 ```bash
 cp .env.example .env       # .env 已被 git 忽略
 docker compose up -d --build
-docker compose ps           # postgres / embedding healthy，kb running
+docker compose ps           # postgres / embedding healthy，api running
 curl http://127.0.0.1:8080/healthz
 ```
 
@@ -32,7 +32,7 @@ On the first start with a fresh database, a default administrator `admin` is cre
 In local dev mode (`KB_DEV_AUTH=1`) you can still log in directly with any dev identity, but do not expose it to shared/public networks. If you need an additional administrator or a recovery token, you can still use `/kbadmin` inside the image:
 
 ```bash
-docker compose exec kb /kbadmin \
+docker compose exec api /kbadmin \
   -user admin -email admin@example.com -admin -groups compute,storage \
   -token-name bootstrap -token-days 30
 ```
@@ -146,16 +146,16 @@ Compose limits embedding to 4 CPU / 4 threads and `--max-batch 32` by default, l
 
 Set `KB_EMBEDDING_MODE=openai`, `KB_EMBEDDING_URL` (base URL or full endpoint), `KB_EMBEDDING_MODEL`, `KB_EMBEDDING_API_KEY`, `KB_EMBEDDING_DIM=1024`. Requests look like the standard `/embeddings` `model/input/dimensions`; set `KB_EMBEDDING_SEND_DIMENSIONS=0` to omit dimensions. The `vector` column is currently fixed at 1024 dimensions, and model output must match.
 
-To switch to an external API under Compose: `docker compose stop embedding`, make sure `.env` is updated, then `docker compose up -d postgres && docker compose up -d --no-deps --build kb`. Do not run the full `docker compose up -d`, which would start the local embedding service again.
+To switch to an external API under Compose: `docker compose stop embedding`, make sure `.env` is updated, then `docker compose up -d postgres && docker compose up -d --no-deps --build api`. Do not run the full `docker compose up -d`, which would start the local embedding service again.
 
 ### Rebuild the index after switching models
 
 Different embedding models cannot share a vector space. After switching provider/model, stop writes and run:
 
 ```bash
-docker compose exec kb /kbreindex
+docker compose exec api /kbreindex
 # 或单篇
-docker compose exec kb /kbreindex -doc <uuid>
+docker compose exec api /kbreindex -doc <uuid>
 ```
 
 The command re-chunks and replaces chunks/embeddings (preserving document versions and ACLs). During the switchover, old vectors may temporarily fail to match the new model — run this in a maintenance window and verify retrieval.
@@ -222,10 +222,10 @@ POST /api/admin/summaries/jobs/{id}/retry-failed
 
 ## 6. Operations and maintenance
 
-- Logs: `docker compose logs -f kb`; health check: `GET /healthz`.
+- Logs: `docker compose logs -f api`; health check: `GET /healthz`.
 - `docker compose down` keeps `pgdata` / `hf_cache` / `summary_models`; `down -v` wipes the database and both model caches (re-downloading Qwen is ~2.74GB).
-- Backup: `docker compose exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' > kb-backup.sql` (stop kb before restoring; import with `psql`).
-- After changing Go code: `docker compose up -d --build kb`; after changing the frontend, run `cd web && npm run build` first.
+- Backup: `docker compose exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' > api-backup.sql` (stop api before restoring; import with `psql`).
+- After changing Go code: `docker compose up -d --build api`; after changing the frontend, run `cd web && npm run build` first.
 - Document deletion: the owner / owner group / admin of a **KB-native document** can click "Delete" on the body page, permanently deleting the document, versions, chunks, and embeddings; there is no recycle bin. GitHub-imported documents cannot be hard-deleted from KB (a source sync would re-import them) — mark them `deprecated`/`superseded` or delete them in the source repository. The admin page has "Rebuild all indexes"; for a single document use the CLI `/kbreindex -doc <id>`; `POST /api/admin/reindex` and "Sync now" under `/admin` are both available.
 - The Chinese lexical channel uses PostgreSQL's `simple` configuration, so tokenization is basic; Chinese query quality currently relies mainly on the dense channel.
 - Okta OIDC, Confluence, webhooks, 100 QPS on arbitrary queries, and HA/K8s cluster acceptance are currently unsupported; they are outside the personal-project trial scope of the first 1.0 release.

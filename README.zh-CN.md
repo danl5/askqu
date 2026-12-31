@@ -60,8 +60,8 @@ bash tools/smoke_models.sh    # 验证 BGE-M3 /embed 与 Qwen /v1/chat/completio
 
 - 首次启动会下载 BGE-M3（约 2.3GB）和 Qwen3.5-4B Q4_K_M GGUF（约 2.74GB，sha256 校验）到具名卷；`kb` 等 postgres、embedding、summary-model 都健康后才启动，可能需要数分钟。
 - Compose 本地默认参数按 10 vCPU / 8GB Docker VM 调过：summary ctx 8192、1 slot、6 线程、worker 并发 1；embedding 4 CPU/4 线程、max batch 32。生产建议 16 vCPU / 32GiB RAM 起，**不要把本地 8GB 参数直接当容量承诺**。
-- 查看日志 `docker compose logs -f kb`；停止 `docker compose down`（保留数据卷）；清空数据与模型缓存 `docker compose down -v`。
-- 改代码后重建 API：`docker compose up -d --build kb`；改前端先 `cd web && npm run build`，`web/dist` 会嵌入 Go 二进制。
+- 查看日志 `docker compose logs -f api`；停止 `docker compose down`（保留数据卷）；清空数据与模型缓存 `docker compose down -v`。
+- 改代码后重建 API：`docker compose up -d --build api`；改前端先 `cd web && npm run build`，`web/dist` 会嵌入 Go 二进制。
 
 ## 关键入口
 
@@ -87,7 +87,7 @@ bash tools/smoke_models.sh    # 验证 BGE-M3 /embed 与 Qwen /v1/chat/completio
 | `KB_DENSE_MIN_SCORE` / `KB_LEXICAL_MIN_SCORE` | dense 默认 `0.50`；默认为 hybrid（词法常开、无 floor）——标识符密集的语料需要它；设 `KB_LEXICAL_MIN_SCORE>0` 按分数过滤词法，`=999999` 为 dense-only |
 | `KB_GITHUB_TOKEN` / `KB_GLEAN_*` | 可选；凭据只放 env/Secret，不入库、不进 ConfigMap |
 
-- 换 embedding 模型/维度必须全量重建：`go run ./cmd/kbreindex`（或 `docker compose exec kb /kbreindex`），然后重跑 baseline、重新校准阈值。
+- 换 embedding 模型/维度必须全量重建：`go run ./cmd/kbreindex`（或 `docker compose exec api /kbreindex`），然后重跑 baseline、重新校准阈值。
 - 已有 summary 迁移时标 `existing`；人工编辑标 `human`；LLM 生成标 `llm`，并记录 model / generated_at / input_hash / prompt_version。**stale 不等于 missing，默认任务不会自动更新 stale 摘要**。
 
 ## 部署

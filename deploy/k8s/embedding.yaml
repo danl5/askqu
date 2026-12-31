@@ -1,7 +1,7 @@
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: kb-embedding-models
+  name: askqu-embedding-models
 spec:
   accessModes: ["ReadWriteOnce"]
   resources:
@@ -11,18 +11,18 @@ spec:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: kb-embedding
+  name: askqu-embedding
   labels:
-    app: kb-embedding
+    app: askqu-embedding
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app: kb-embedding
+      app: askqu-embedding
   template:
     metadata:
       labels:
-        app: kb-embedding
+        app: askqu-embedding
     spec:
       containers:
         - name: embedding
@@ -34,7 +34,7 @@ spec:
           env:
             - name: HF_HOME
               value: /models/huggingface
-            # Leave CPU/memory headroom for kb-summary on the same node.
+            # Leave CPU/memory headroom for askqu-summary on the same node.
             - name: OMP_NUM_THREADS
               value: "4"
             - name: MKL_NUM_THREADS
@@ -59,15 +59,15 @@ spec:
       volumes:
         - name: models
           persistentVolumeClaim:
-            claimName: kb-embedding-models
+            claimName: askqu-embedding-models
 ---
 apiVersion: v1
 kind: Service
 metadata:
-  name: kb-embedding
+  name: askqu-embedding
 spec:
   selector:
-    app: kb-embedding
+    app: askqu-embedding
   ports:
     - name: http
       port: 8090

@@ -9,7 +9,7 @@
 ```bash
 cp .env.example .env       # .env 已被 git 忽略
 docker compose up -d --build
-docker compose ps           # postgres / embedding healthy，kb running
+docker compose ps           # postgres / embedding healthy，api running
 curl http://127.0.0.1:8080/healthz
 ```
 
@@ -32,7 +32,7 @@ Compose 内的连接：
 本地开发模式（`KB_DEV_AUTH=1`）仍可直接用任意开发身份登录，但不要暴露到共享/公网环境。若需额外管理员或恢复用 Token，仍可使用镜像里的 `/kbadmin`：
 
 ```bash
-docker compose exec kb /kbadmin \
+docker compose exec api /kbadmin \
   -user admin -email admin@example.com -admin -groups compute,storage \
   -token-name bootstrap -token-days 30
 ```
@@ -146,16 +146,16 @@ Compose 默认把 embedding 限到 4 CPU / 4 线程、`--max-batch 32`，给同�
 
 设置 `KB_EMBEDDING_MODE=openai`、`KB_EMBEDDING_URL`（base URL 或完整 endpoint）、`KB_EMBEDDING_MODEL`、`KB_EMBEDDING_API_KEY`、`KB_EMBEDDING_DIM=1024`。请求形如标准 `/embeddings` 的 `model/input/dimensions`；`KB_EMBEDDING_SEND_DIMENSIONS=0` 可不传 dimensions。当前 `vector` 列固定为 1024 维，模型输出必须匹配。
 
-Compose 下改用外接时：`docker compose stop embedding`，确保 `.env` 已改好，然后 `docker compose up -d postgres && docker compose up -d --no-deps --build kb`。不要再跑会拉起本地 embedding 的完整 `docker compose up -d`。
+Compose 下改用外接时：`docker compose stop embedding`，确保 `.env` 已改好，然后 `docker compose up -d postgres && docker compose up -d --no-deps --build api`。不要再跑会拉起本地 embedding 的完整 `docker compose up -d`。
 
 ### 切换模型后重建索引
 
 不同 embedding 模型不能共用向量空间。切换 provider/model 后停止写入并执行：
 
 ```bash
-docker compose exec kb /kbreindex
+docker compose exec api /kbreindex
 # 或单篇
-docker compose exec kb /kbreindex -doc <uuid>
+docker compose exec api /kbreindex -doc <uuid>
 ```
 
 命令会重新切块并替换 chunks/embeddings（保留文档版本和 ACL）。切换期间旧向量可能暂时无法命中新模型，请在维护窗口执行并验证检索。
@@ -222,10 +222,10 @@ POST /api/admin/summaries/jobs/{id}/retry-failed
 
 ## 6. 运行与维护
 
-- 日志：`docker compose logs -f kb`；健康检查：`GET /healthz`。
+- 日志：`docker compose logs -f api`；健康检查：`GET /healthz`。
 - `docker compose down` 保留 `pgdata` / `hf_cache` / `summary_models`；`down -v` 会清空数据库和两个模型的缓存（重新下载 Qwen 约 2.74GB）。
-- 备份：`docker compose exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' > kb-backup.sql`（恢复前停止 kb，用 `psql` 导入）。
-- 修改 Go 代码后：`docker compose up -d --build kb`；改前端后先 `cd web && npm run build`。
+- 备份：`docker compose exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' > api-backup.sql`（恢复前停止 api，用 `psql` 导入）。
+- 修改 Go 代码后：`docker compose up -d --build api`；改前端后先 `cd web && npm run build`。
 - 文档删除：**KB 原生文档**的 owner / owner group / admin 可在正文页点“删除”，永久删除文档、版本、chunks 和 embedding；没有回收站。GitHub 导入文档不能从 KB 硬删除（源同步会再导入），请把状态标为 `deprecated`/`superseded` 或在源仓库删除。管理员页有“重建全部索引”；单篇可用 CLI `/kbreindex -doc <id>`；`POST /api/admin/reindex` 和 `/admin` 的“立即同步”均可使用。
 - 中文词法通道使用 PostgreSQL `simple` 配置，分词较基础；中文查询质量目前主要依赖语义通道。
 - 当前不支持 Okta OIDC、Confluence、Webhook、100 QPS 任意查询、HA/K8s 集群验收；这些不属于第一版 1.0 的个人项目试用范围。

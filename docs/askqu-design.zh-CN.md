@@ -179,7 +179,7 @@
                                      Embedding service (local/self-hosted)
 ```
 
-v1 实现中模型推理是两个独立端点，不合并进 API 进程：`embedding`（BGE-M3，1024 维，HTTP）和 `summary-model`（Qwen3.5-4B Q4_K_M，llama.cpp 的 OpenAI-compatible `/v1`，CPU，关闭 thinking）。这两者默认本地托管，也可以各自替换为管理员批准的 OpenAI-compatible 外部 API（§12.3）。`kb-api` 里运行摘要 worker；待处理摘要任务落在 PostgreSQL 的 `summary_jobs` / `summary_job_items`，不引入 Redis。Compose 默认同时托管两个模型；Kubernetes 的默认镜像在 Docker Hub `docker.io/askqu/...`，见 §12 与 `deploy/k8s/README.md`。
+v1 实现中模型推理是两个独立端点，不合并进 API 进程：`embedding`（BGE-M3，1024 维，HTTP）和 `summary-model`（Qwen3.5-4B Q4_K_M，llama.cpp 的 OpenAI-compatible `/v1`，CPU，关闭 thinking）。这两者默认本地托管，也可以各自替换为管理员批准的 OpenAI-compatible 外部 API（§12.3）。`askqu-api` 里运行摘要 worker；待处理摘要任务落在 PostgreSQL 的 `summary_jobs` / `summary_job_items`，不引入 Redis。Compose 默认同时托管两个模型；Kubernetes 的默认镜像在 Docker Hub `docker.io/askqu/...`，见 §12 与 `deploy/k8s/README.md`。
 
 ### 4.2 控制面与数据面
 

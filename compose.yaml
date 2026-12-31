@@ -141,7 +141,7 @@ services:
     networks:
       - kbnet
 
-  kb:
+  api:
     build:
       context: .
       dockerfile: Dockerfile

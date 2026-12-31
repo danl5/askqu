@@ -1,11 +1,11 @@
 # Qwen3.5-4B summary model (CPU-only, llama.cpp OpenAI-compatible /v1).
 # The GGUF is baked into the image by Dockerfile.summary, so runtime needs no
 # external network and no model PVC. Sizing assumes a >=16 vCPU / 32GiB node
-# shared with kb-tei: summary requests 8 CPU / 8GiB, limit 12 CPU / 16GiB.
+# shared with askqu-tei: summary requests 8 CPU / 8GiB, limit 12 CPU / 16GiB.
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: kb-summary-tuning
+  name: askqu-summary-tuning
   namespace: askqu
 data:
   SUMMARY_MODEL_PATH: "/models/Qwen3.5-4B-Q4_K_M.gguf"
@@ -21,21 +21,21 @@ data:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: kb-summary
+  name: askqu-summary
   namespace: askqu
   labels:
-    app: kb-summary
+    app: askqu-summary
 spec:
   replicas: 1
   strategy:
     type: Recreate
   selector:
     matchLabels:
-      app: kb-summary
+      app: askqu-summary
   template:
     metadata:
       labels:
-        app: kb-summary
+        app: askqu-summary
     spec:
       securityContext:
         fsGroup: 10001
@@ -76,7 +76,7 @@ spec:
             - --no-webui
           envFrom:
             - configMapRef:
-                name: kb-summary-tuning
+                name: askqu-summary-tuning
           env:
             - name: HOME
               value: /tmp
@@ -125,11 +125,11 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: kb-summary
+  name: askqu-summary
   namespace: askqu
 spec:
   selector:
-    app: kb-summary
+    app: askqu-summary
   ports:
     - name: http
       port: 8080

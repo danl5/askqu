@@ -130,7 +130,7 @@ POST /api/admin/summaries/jobs/{id}/retry-failed
 - 本地默认按 10 vCPU / 8GB Docker VM 调参：`ctx-size=8192`、`parallel=1`、`threads=6`、`threads-batch=6`、`batch-size=1024`、`ubatch-size=256`、`cache-ram=256MiB`、`ctx-checkpoints=0`、summary CPU=6；embedding 4 CPU/4 线程、max batch 32；worker 本地并发 1。`--reasoning off --no-webui` 同时关闭 thinking 和 Web UI。
 - 这只是本地测试默认值。生产容量仍按前面的 16 vCPU / 32GB 参考；实测结果与调参见 `docs/ADMIN_GUIDE.md`。
 
-Kubernetes 默认套件使用 Docker Hub 的 `docker.io/askqu/askqu-summary:0.1.0`（根目录 `Dockerfile.summary` 把 Qwen GGUF 烘进镜像，运行时不需要外网或模型 PVC）。`deploy/k8s/summary.yaml` 定义 `kb-summary` Service（`http://kb-summary:8080/v1`），`kb-config` 已接好摘要 worker 配置；默认按 16 vCPU / 32GiB 节点、summary 8 threads / 1 slot / 8192 ctx 配置。`deploy/k8s/baked/` 还提供一个 embedding 也用 TEI 烘焙镜像的变体，运行时无外网依赖。
+Kubernetes 默认套件使用 Docker Hub 的 `docker.io/askqu/askqu-summary:0.1.0`（根目录 `Dockerfile.summary` 把 Qwen GGUF 烘进镜像，运行时不需要外网或模型 PVC）。`deploy/k8s/summary.yaml` 定义 `askqu-summary` Service（`http://askqu-summary:8080/v1`），`askqu-config` 已接好摘要 worker 配置；默认按 16 vCPU / 32GiB 节点、summary 8 threads / 1 slot / 8192 ctx 配置。`deploy/k8s/baked/` 还提供一个 embedding 也用 TEI 烘焙镜像的变体，运行时无外网依赖。
 
 ## 资料依据（2026-12-29 查询）
 

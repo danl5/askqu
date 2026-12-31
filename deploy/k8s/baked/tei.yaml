@@ -2,21 +2,21 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: kb-tei
+  name: askqu-tei
   namespace: askqu
   labels:
-    app: kb-tei
+    app: askqu-tei
 spec:
   replicas: 1
   strategy:
     type: Recreate # 模型加载要几十秒，滚动会双份内存
   selector:
     matchLabels:
-      app: kb-tei
+      app: askqu-tei
   template:
     metadata:
       labels:
-        app: kb-tei
+        app: askqu-tei
     spec:
       containers:
         - name: tei
@@ -53,11 +53,11 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: kb-tei
+  name: askqu-tei
   namespace: askqu
 spec:
   selector:
-    app: kb-tei
+    app: askqu-tei
   ports:
     - name: http
       port: 80
