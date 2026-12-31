@@ -74,9 +74,11 @@ Worktree: clean; always run `git log -5 --oneline` and `git status`.
   an aphorism closing every paragraph, repeated slogans ("信号，不是
   判决" appeared twice in one essay), strained coinages ("低置信雾",
   "都能忍"). Structure (essay-meta/lede/subheads/scoreline), facts and
-  numbers unchanged. New house rule added to `blob/CONTRIBUTING.md`
+  numbers unchanged.   New house rule added to `blob/CONTRIBUTING.md`
   (+zh): "Prose for humans, not slogans" naming these tics so future
-  entries avoid them.
+  entries avoid them. Root README (+zh) now links
+  https://danl5.github.io/askqu/ right after the intro paragraph
+  (commit 03bb4c9).
   Push credentials (2026-12-31): danl5 fine-grained PAT stored at
   `~/.config/askqu/git-credentials` (mode 600) + osxkeychain; remote URL
   carries `x-access-token@` so identity resolution is repo-scoped (the
