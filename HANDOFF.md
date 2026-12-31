@@ -23,6 +23,12 @@ Worktree: clean; always run `git log -5 --oneline` and `git status`.
   tuning, relevance hint). Each entry carries a "revisit when" trigger.
   AGENTS.md project map updated (both languages). Conventions in
   `blob/README.md` — follow them for future entries.
+  Push credentials (2026-12-31): danl5 fine-grained PAT stored at
+  `~/.config/askqu/git-credentials` (mode 600) + osxkeychain; remote URL
+  carries `x-access-token@` so identity resolution is repo-scoped (the
+  machine's default github.com git identity is a different account
+  without write access — do not "fix" that global entry). If pushes
+  401/403 again, ask the user for a fresh danl5 PAT.
 - **Status:** Phases 0–4 done (2026-12-30); **v1 dataset + operating point
   FROZEN**; **v1.1 summary-rich variant done (2026-12-30)** — operating point
   re-validated at full summary coverage. Dataset: 420 cases (holdout 250 +
