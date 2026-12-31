@@ -10,6 +10,8 @@
 
 它把 GitHub 文档和 KB 原生文档汇集到一处，提供搜索 UI、管理控制台和 MCP 工具（`kb_search` / `kb_outline` / `kb_read` / `kb_list`）；由 owner 治理，所有访问在服务端按当前身份求值。
 
+**为什么这么设计：阅读 [AskQu 决策日志](https://danl5.github.io/askqu/)——关于检索、评测与拒答决策的、带数据的散文。**
+
 ## 核心亮点
 
 - **权限先于召回**：`source ACL ∩ KB policy`；`restricted` 覆盖默认可见组；每次请求都做最终授权校验，fail-closed。

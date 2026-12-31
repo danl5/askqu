@@ -10,6 +10,8 @@
 
 It brings GitHub documents and KB-native documents together in one place, with a search UI, an admin console, and MCP tools (`kb_search` / `kb_outline` / `kb_read` / `kb_list`); it is governed by owners, and all access is evaluated server-side against the caller's current identity.
 
+**Why it's built this way: the [AskQu decision journal](https://danl5.github.io/askqu/) — measured essays on the retrieval, evaluation, and abstention decisions behind the design.**
+
 ## Highlights
 
 - **Authorization before recall**: `source ACL ∩ KB policy`; `restricted` overrides the default visible groups; every request gets a final authorization check, fail-closed.
