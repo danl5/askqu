@@ -1,62 +1,47 @@
 **English** | [中文](2026-12-31-evidence-grades-for-technical-decisions.zh-CN.md)
 
-# Grading the evidence: hybrid (proven), tuning (refuted), summary (unproven), rerank (no data)
+# What round 2 actually settled — and what it didn't
 
-Date: 2026-12-31 · Status: decided (decision-making policy)
+2026-12-31
 
-## Context
+After the second pilot round we listed the technical decisions we
+thought were still open, and the honest answer turned out to be: fewer
+than we assumed — in both directions.
 
-After pilot round 2 we asked a meta-question: which pending technical
-decisions now have *conclusive* evidence, and which are still guesses?
-The candidates: enable hybrid retrieval, tune thresholds for no-answer
-queries, build the L0 summary index into the default path, add a reranker.
+**Hybrid retrieval is settled.** Not "we prefer it" settled — proven
+settled. Pre-registered gates, dev and holdout both at Hit@10 1.000,
+leaks zero, and the dense-only failure mode it fixes is structural
+(OOV identifiers produce zero candidates), not something a better
+tuned dense path would have caught. Reproduced on two independent
+stacks. This is the strongest result the project has.
 
-## Decision
+**Threshold tuning for no-answer is dead.** Also proven, in the
+negative: a grid search over score floors on the dev split, under a
+hard rule that no answerable query may lose its correct result, found
+the optimum is exactly where the defaults already sit. The score bands
+of near-domain negatives and weak-but-answerable queries overlap
+completely, so no threshold separates them. The full story is in
+[mechanism over threshold tuning](2026-12-30-mechanism-over-threshold-tuning.md).
+Anyone who feels the urge to retune should read that first.
 
-Grade every decision by evidence strength and act only on the top grade:
+**The summary index is unproven — which is not the same as refuted.**
+Our A/B showed zero retrieval gain at 54 documents, but that experiment
+says nothing about larger corpora, and nothing at all about the
+summary's second job (progressive disclosure for token economy), which
+no experiment has touched. Details in
+[the summary's two jobs](2026-12-31-summary-two-roles.md).
 
-| decision | grade | basis |
-|---|---|---|
-| **hybrid ON** (`KB_LEXICAL_MIN_SCORE=0`) | **conclusive** | pre-registered gates; dev+holdout both 1.000; dense-only failure is structural (OOV zero-channel), not tunable; reproduced on two independent stacks |
-| **threshold tuning for no-answer** | **conclusively rejected** | zero-casualty grid search on dev: ceiling = what defaults already achieve; score bands overlap completely (see [mechanism over tuning](2026-12-30-mechanism-over-threshold-tuning.md)) |
-| **summary / L0 index on by default** | **justified to defer; not refuted** | paired A/B showed zero retrieval gain at 54 docs — but only the retrieval role was measured, at one small scale (see [the summary's two jobs](2026-12-31-summary-two-roles.md)) |
-| **rerank** | **no data at all** | never designed, never built, never measured |
+**Rerank is not even wrong.** We have no data — it was never designed,
+built, or measured. The only thing we can say is that its headroom is
+capped from above: Hit@10 is already 1.000 on both corpora, so a
+reranker could only polish rank quality (MRR sits at 0.88), and that
+only becomes user-visible when a generation layer consumes top-k
+results. Until then, building one would be motion without evidence.
+When a generator does arrive, the experiment is small: MRR@3 uplift on
+the frozen query sets.
 
-## Evidence and reasoning
-
-Rerank deserves an honest paragraph, because "no data" cuts both ways: we
-cannot argue for it, and we cannot argue against it. What we *can* say is
-that its headroom is capped: Hit@10 is already 1.000 on both corpora, so a
-reranker could only improve rank quality (MRR ≈ 0.88) — which matters only
-when a downstream generator consumes top-k results. Until answer
-generation is the bottleneck, rerank is YAGNI; when it becomes one, the
-experiment is small (measure MRR@3 uplift on the frozen query sets).
-
-Equally important is what the grades forbid: shipping hybrid-off for an
-identifier-dense deployment (ignoring conclusive evidence) or building a
-reranker now (acting on zero evidence). Both are the same error in
-opposite directions.
-
-## Trade-offs
-
-- Acting without evidence wastes effort on saturated metrics; refusing to
-  act despite evidence ships known failure modes. The grading table makes
-  both errors visible before they happen.
-- "No data" entries risk becoming permanent procrastination — hence the
-  revisit triggers below.
-
-## Philosophy
-
-"No data" is a valid terminal state for a decision, as long as it is
-recorded and carries a reopen trigger. A journal entry is cheaper than a
-premature feature — and far cheaper than rediscovering a refuted idea
-(looking at you, threshold tuning) every six months.
-
-## Revisit when
-
-- **rerank**: a generation layer consumes top-k results and MRR@3 becomes
-  the user-visible bottleneck.
-- **summary**: corpus ≥ ~1k docs, or consumers report context pressure
-  (see the summary entry).
-- **threshold tuning**: only if the scoring model itself changes — the
-  overlap proof must then be redone from scratch.
+The meta-lesson we took from making this list: "no data" is a
+legitimate terminal state for a decision, as long as it is written down
+with the trigger that would reopen it. A paragraph in a journal is
+cheaper than a premature feature, and much cheaper than rediscovering a
+refuted idea every six months.

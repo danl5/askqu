@@ -2,27 +2,29 @@
 
 # blob/ — the AskQu decision journal
 
-Blog-style decision records ("blobs"): one file per decision, written while
-the context is still hot. Looser than an ADR — narrative is welcome, and
-entries may be amended later with "what we got wrong" follow-ups. A wrong
-turn that is written down is worth more than a right turn that is not.
+Essays, not forms. Each file here starts from a real question or a real
+surprise, walks through what we actually did, and lands on what we now
+believe and why. Some are short, some meander; the shape follows the
+story, not a template. What they share: every claim has data or a
+reproducible path behind it, and the wrong turns are kept, not edited
+out.
 
-## Conventions
+Rules of the house:
 
-- One decision per file, date-prefixed: `YYYY-MM-DD-slug.md`.
-- Bilingual: English canonical `X.md`, Chinese `X.zh-CN.md`, linked at top.
-- Suggested sections (not mandatory): Context / Decision / Evidence /
-  Trade-offs / Outcome / Philosophy / Revisit when.
-- Sanitized: this is a public repo. Private pilot data is cited as
+- Concluded things only. Findings, insights, decisions. Open questions
+  and untested experiments belong to the plan docs
+  (`docs/eval-dataset-v1-plan.md`, HANDOFF next steps).
+- No fixed sections. If a piece needs a table it has one; if it needs
+  three paragraphs and nothing else, that's what it gets.
+- Every "not now" or "rejected" says what would change our mind —
+  woven into the text, not stapled on as a form field.
+- Sanitized: this is a public repo. Private pilot data appears as
   "private pilot corpus" with numbers only — never name repos, tickets,
   clusters, companies, or internal domains.
-- Concluded things only: a blob records findings, insights, and
-  decisions. Open questions, untested hypotheses, and planned
-  experiments belong to the plan/roadmap docs
-  (`docs/eval-dataset-v1-plan.md`, HANDOFF next steps), not here.
-- A record is a pause button, not a tombstone: every "rejected" or
-  "not now" entry names the trigger that would reopen it. A "revisit
-  when" trigger is part of a decision, not an open end.
+- Bilingual: English canonical `X.md`, Chinese `X.zh-CN.md`. Both are
+  written by a person; small divergences of idiom are fine.
+- File names: `YYYY-MM-DD-slug.md`, the date being when the conclusion
+  formed.
 
 ## Entries
 
@@ -31,12 +33,10 @@ turn that is written down is worth more than a right turn that is not.
 - [Two corpora, two answers](2026-12-31-two-corpus-evaluation.md) — the
   public suite and the real repo disagreed about dense-only; both were
   right, about different corpora.
-- [Grading the evidence](2026-12-31-evidence-grades-for-technical-decisions.md)
-  — hybrid: conclusive; threshold tuning: conclusively rejected; summary:
-  unproven; rerank: no data at all.
+- [What round 2 actually settled](2026-12-31-evidence-grades-for-technical-decisions.md)
+  — one decision proven, one refuted, one unproven, one not even wrong.
 - [The summary's two jobs](2026-12-31-summary-two-roles.md) — we measured
-  the retrieval role (zero gain at 54 docs); the token-economy role is
-  still an untested hypothesis.
+  one of them. The number was zero, and the zero needs careful reading.
 - [Direct-read agent vs a retrieval service](2026-12-31-direct-read-vs-retrieval-service.md)
   — the null hypothesis of the whole product, tested: 29/31 vs 31/31.
 

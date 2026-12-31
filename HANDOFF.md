@@ -23,12 +23,15 @@ Worktree: clean; always run `git log -5 --oneline` and `git status`.
   tuning, relevance hint). Each entry carries a "revisit when" trigger.
   AGENTS.md project map updated (both languages). Conventions in
   `blob/README.md` — follow them for future entries.
-  Convention refinement (user, 2026-12-31): blob records CONCLUDED
+  Convention refinements (user, 2026-12-31): (1) blob records CONCLUDED
   things only (findings/insights/decisions); open questions and untested
-  experiments belong to plan/roadmap docs. Applied: README rule added
-  (bilingual); summary-two-roles reframed from "watching" to "decided",
-  its open token-economy experiment moved to
-  `docs/eval-dataset-v1-plan.md` §9 item 7 (bilingual).
+  experiments belong to plan/roadmap docs — summary entry's open
+  token-economy experiment moved to `docs/eval-dataset-v1-plan.md` §9
+  item 7. (2) blob essays, not forms: NO fixed section template — each
+  entry picks its own shape from the actual verification story; start
+  from the question/surprise, keep the data, weave the revisit trigger
+  into the text; "去 AI 感". All 9 entries + README rewritten in essay
+  form (bilingual, 20 files).
   Push credentials (2026-12-31): danl5 fine-grained PAT stored at
   `~/.config/askqu/git-credentials` (mode 600) + osxkeychain; remote URL
   carries `x-access-token@` so identity resolution is repo-scoped (the

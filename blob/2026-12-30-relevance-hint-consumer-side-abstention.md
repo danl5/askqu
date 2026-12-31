@@ -2,55 +2,44 @@
 
 # Relevance hint: abstention is the consumer's job
 
-Date: 2026-12-30 (backfilled 2026-12-31) · Status: decided (mechanism shipped, validated)
+2026-12-30 (backfilled 2026-12-31)
 
-## Context
+[The threshold-tuning proof](2026-12-30-mechanism-over-threshold-tuning.md)
+left us with an uncomfortable shape: the service cannot, by any score
+threshold, tell "weak but real" from "plausible but wrong". If the
+service cannot decide to abstain, where does abstention live? Our
+answer: with the consumer. The service's job is to ship honest signal.
 
-[Mechanism over tuning](2026-12-30-mechanism-over-threshold-tuning.md)
-proved no score threshold can separate near-domain negatives from
-low-scoring answerable queries. If the service cannot decide "don't
-answer", where does abstention live?
+The mechanism is small. Every search result carries a relevance hint —
+high, medium, low, or none — derived from where its score sits against
+the per-channel floors. The API returns it alongside the results, and
+the consumer — an MCP client, the UI, a future generator — decides
+whether to answer, hedge, or refuse. Signal, not verdicts.
 
-## Decision
+What makes this more than a shrug is how it held up under attack. On
+the real corpus we collected 12 confusable returns: results that looked
+plausible but were not the gold answer — exactly the cases that defeat
+thresholds. Zero of the twelve were labeled high. Meanwhile high covers
+42% of true hits, so a consumer with the simple policy "refuse anything
+below high" would have rejected every trap and kept a large share of
+real answers. Zero false confidence is the property no threshold could
+ever buy, because the hint is not trying to separate the unseparable —
+it is just reporting, honestly, where each result sits.
 
-The retrieval API attaches a per-result **relevance hint**
-(high / medium / low / none, derived from score distributions against
-per-channel floors) and returns it alongside results. The *consumer* —
-MCP client, UI, a future generator — decides whether to answer, hedge,
-or refuse. The service provides signal, not verdicts.
+The trade-offs are real and we accepted them with eyes open. A lazy
+consumer can ignore the hint and get the old behavior — plausible wrong
+answers — and there is nothing the service can do about that, because
+the service does not know each consumer's risk tolerance. And the hint
+bands are calibrated per embedder backend: CPU and MPS embedders assign
+slightly different numbers to identical text, so a deployment that
+switches backends must recalibrate. Thresholds follow the embedder, not
+the repository.
 
-## Evidence
-
-Validated on the real pilot corpus: 12 confusable returns (results that
-looked plausible but were not the gold answer) — **zero** were labeled
-`high`, while `high` covered 42% of true hits. The trap set broke down
-as low 8, medium 3, none 1. A consumer with the policy "refuse anything
-below high" would have rejected all 12 traps and kept a large share of
-true answers. Zero false confidence is the property thresholds could
-never buy.
-
-## Trade-offs
-
-- Responsibility is pushed to every consumer. A lazy consumer ignores
-  the hint and gets the old behavior (plausible wrong answers). This is
-  accepted deliberately: the service does not know each consumer's risk
-  tolerance.
-- Hint thresholds are calibrated per embedder backend — CPU and MPS
-  embedders produce slightly different numbers for identical text, so a
-  deployment that switches backends must recalibrate. Thresholds follow
-  the embedder, not the repo.
-
-## Philosophy
-
-Separation of concerns: retrieval knows scores; products know risk. A
-service that abstains *for* you also answers *for* you — and a wrong
-abstention at the service layer is unrecoverable for the consumer,
-while a wrong consumer policy is one consumer's problem. Ship signal
-first; let policies be competitive and replaceable.
-
-## Revisit when
-
-- Evidence that mainstream consumers ignore the hint → consider an
-  opt-in server-side abstain mode (never the default).
-- Score calibration stabilizes across embedder backends → simplify the
-  hint bands.
+The principle underneath is separation of concerns. Retrieval knows
+scores; products know risk. A service that abstains *for* you also
+answers *for* you — and a wrong abstention at the service layer is
+unrecoverable for every consumer, while a wrong consumer policy is one
+consumer's problem. If mainstream consumers turn out to ignore the hint
+in practice, we will consider an opt-in server-side abstain mode —
+opt-in, never default. And if score calibration ever stabilizes across
+backends, the bands can get simpler. Until then: signal, not verdicts.

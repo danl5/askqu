@@ -1,57 +1,46 @@
 **English** | [中文](2026-12-30-two-channels-rrf-no-llm-router.zh-CN.md)
 
-# Two channels, RRF, no LLM router
+# Two channels, RRF, and the router we refused to build
 
-Date: 2026-12-30 (backfilled 2026-12-31) · Status: decided (design, v1)
+2026-12-30 (backfilled 2026-12-31)
 
-## Context
+AskQu needs two kinds of matching that pull in opposite directions:
+exact (identifiers, error codes, paths) and semantic (paraphrase,
+translation, vague remembering). The fashionable architecture at design
+time was to let an LLM look at the query and route it to the right
+channel. We run both channels on every query instead, and fuse the
+results with Reciprocal Rank Fusion. This is why.
 
-AskQu needs both exact matching (identifiers, error codes, paths) and
-semantic matching (paraphrase, cross-language). Two architectures were
-on the table: run both channels always and fuse, or let an LLM classify
-the query and route it to one channel.
+The two channels fail in complementary ways. Lexical search cannot
+paraphrase; dense embedding cannot represent tokens it has never seen.
+The pilot later made this painfully concrete — dense-only returned
+literally zero candidates on out-of-vocabulary identifier queries, and
+the lexical channel caught every one of them. A router has to predict,
+before seeing any results, which failure mode the query is about to
+hit. That is a bet placed before evidence is gathered. Fusion is a bet
+placed after.
 
-## Decision
+RRF specifically (rather than score-weighted fusion) because it asks
+for nothing we cannot provide. Lexical and dense scores live on
+incommensurable scales, and their relationship shifts with the corpus
+and even with the embedder backend — we watched CPU and MPS embedders
+assign different numbers to identical text. RRF consumes ranks, not
+scores, so none of that calibration debt exists. The price is that it
+ignores magnitudes — a runaway top score gets no extra credit — which
+we cover with per-channel floors, the same floors that feed the
+relevance hint.
 
-Run the lexical (full-text/BM25-style) and dense vector channels on every
-query and fuse with Reciprocal Rank Fusion (k=60). Never let an LLM
-router pick one channel. Both channels share the same ACL filtering, and
-fusion happens after.
+And the LLM router would import the exact failure mode documented in
+[direct-read vs retrieval service](2026-12-31-direct-read-vs-retrieval-service.md):
+a confident narrator making an irreversible early decision with no
+scores attached. If the router is wrong, the right channel never runs,
+and nothing downstream can see what was missed. Fusion is dumber and
+strictly safer: the worst case is a wasted millisecond-scale second
+search.
 
-## Evidence
-
-- The channels' failure modes are complementary: lexical misses
-  paraphrases; dense misses out-of-vocabulary identifiers. Pilot OP1 vs
-  OP2 made this concrete — dense-only returned *empty* on OOV queries
-  (below floor, zero channels), and the lexical channel recovered every
-  one of them.
-- RRF needs no score calibration between channels (rank-based), which
-  matters because lexical and dense scores live on incommensurable
-  scales whose relationship shifts per corpus and per embedder backend.
-- LLM routing would import the exact failure mode documented in
-  [direct-read vs retrieval service](2026-12-31-direct-read-vs-retrieval-service.md):
-  a confident narrator making an irreversible early decision with no
-  scores attached.
-
-## Trade-offs
-
-- ~2× retrieval work per query. At current scale this is milliseconds;
-  noted as the cost of determinism.
-- RRF ignores score magnitudes — a runaway top score gets no extra
-  weight. Mitigated by per-channel score floors, which also feed the
-  relevance hint.
-- Fusion can shuffle ranks when channels disagree (observed: 3/70 cases
-  moved when a third channel joined; net noise).
-
-## Philosophy
-
-Deterministic redundancy beats learned routing when failure modes are
-complementary and the marginal cost is small. Routing is a bet placed
-before evidence is gathered; fusion is a bet placed after. Use models to
-route only when the channels themselves are expensive — ours are not.
-
-## Revisit when
-
-- Per-query retrieval cost becomes material (much larger indexes), or
-- a third channel's addition shows RRF rank-fusion pathologies that
-  floors cannot fix.
+The rule we extracted: when failure modes are complementary and the
+marginal cost is small, deterministic redundancy beats learned routing.
+Route with models when the channels themselves are expensive. Ours are
+not. If indexes grow to the point where two retrievals per query
+actually hurt, or a third channel exposes fusion pathologies the floors
+cannot fix, this entry gets a sequel.

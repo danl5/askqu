@@ -2,54 +2,38 @@
 
 # Code defaults are not deployment recommendations
 
-Date: 2026-12-30 (backfilled 2026-12-31) · Status: decided
+2026-12-30 (backfilled 2026-12-31)
 
-## Context
-
-Pilot round 2 proved hybrid retrieval (`KB_LEXICAL_MIN_SCORE=0`)
-necessary on a real, identifier-dense corpus, while the frozen public-suite
-baseline runs dense-only. Obvious follow-up: should the code default
-flip to hybrid?
-
-## Decision
-
-No. The code default stays dense-only; hybrid is a deployment-level
-environment flag. The default encodes the safest reproducible baseline —
-the one the public suite freezes and CI regresses against. Enabling the
-lexical channel changes score distributions and threshold semantics in
-corpus-dependent ways; that is a deployment calibration act, not a code
-act.
-
-## Evidence
-
-- Public suite (prose): dense-only passes frozen gates (holdout Hit@10
-  0.924); hybrid adds nothing required.
-- Private pilot corpus (identifier-dense): dense-only structurally fails
-  OOV queries; hybrid is mandatory (see
-  [two corpora, two answers](2026-12-31-two-corpus-evaluation.md)).
-- Both are true simultaneously — which is exactly why the choice belongs
-  to the deployer.
-
-## Trade-offs
-
-- Risk: a user deploys defaults on an identifier-dense corpus and hits
-  empty results on exact-identifier queries. Mitigations: the failure
-  mode is loud (empty, not wrong), and the flag is one env var.
-- This is a bet about the *median* deployment. If most real corpora turn
-  out identifier-dense, the default is wrong for most users and should
-  flip — the revisit trigger below operationalizes that.
-
-## Philosophy
+Right after the pilot proved hybrid retrieval necessary on a real
+corpus, the obvious next step was to flip the code default from
+dense-only to hybrid. We almost did it on the spot. We didn't, and the
+reasoning is worth recording because it will look tempting again.
 
 A default is a statement about the median deployment, not the best one.
-Changing a default is a one-way door (every existing deployment silently
-changes behavior on upgrade); adding an env flag is a two-way door. When
-evidence supports different settings for different corpora, keep the
-knob obvious and the failure mode visible — and write down what would
-change your mind.
+Our median *reproducible* evidence is the public suite — prose-heavy,
+frozen at dense-only, passing its gates at 0.924. The pilot that proved
+hybrid necessary is one private corpus: 54 documents, one team's
+domain, unpublishable. Changing a code default is also a one-way door:
+every existing deployment silently changes behavior on the next
+upgrade. Adding an environment flag is a two-way door — the deployer
+walks through it deliberately, after looking at their own corpus.
 
-## Revisit when
+There is a deeper reason underneath: enabling the lexical channel
+changes score distributions and threshold semantics in corpus-dependent
+ways. Floors, relevance hints, and no-answer behavior all sit on top of
+those distributions. Deciding to shift them is a calibration act, and
+calibration belongs to the deployment, not the codebase.
 
-Two or more additional real-corpus pilots reproduce the dense-only
-structural failure → flip the code default to hybrid and keep the flag
-for opting out.
+We are not hiding from the risk this carries. A user who deploys
+defaults onto an identifier-dense corpus will get empty results on
+exact-identifier queries, and might reasonably conclude the product is
+broken. Our mitigations are that the failure is loud (empty, not
+wrong), the fix is one env var (`KB_LEXICAL_MIN_SCORE=0`), and the
+failure mode is now documented. But honesty requires calling this what
+it is: a bet that the median deployment looks more like the public
+suite than like our pilot.
+
+Bets get tripwires. Ours: if two more real-corpus pilots reproduce the
+dense-only structural failure, the default flips to hybrid and the flag
+becomes an opt-out. Until then, the code says dense-only and the docs
+say why.
