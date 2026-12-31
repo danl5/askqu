@@ -37,13 +37,13 @@ defaults onto an identifier-dense corpus will get empty results on
 exact-identifier queries, and might reasonably conclude the product is
 broken. Our mitigations: the failure is loud (empty, not wrong), the
 fix is one env var (`KB_LEXICAL_MIN_SCORE=0`), and the failure mode is
-documented. But honesty requires calling this what it is — a bet that
+documented. But honesty requires spelling out what this is: a bet that
 the median deployment looks more like the public suite than like our
 pilot.
 
 ## The tripwire
 
-Bets get tripwires. Ours: if two more real-corpus pilots reproduce the
-dense-only structural failure, the default flips to hybrid and the
-flag becomes an opt-out. Until then, the code says dense-only and the
-docs say why.
+A bet like this needs a tripwire. Ours: if two more real-corpus pilots
+reproduce the dense-only structural failure, the default flips to
+hybrid and the flag becomes an opt-out. Until then, the code says
+dense-only and the docs say why.

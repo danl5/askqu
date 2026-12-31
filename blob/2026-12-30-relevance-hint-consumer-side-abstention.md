@@ -18,7 +18,7 @@ The mechanism is small. Every search result carries a relevance hint —
 high, medium, low, or none — derived from where its score sits against
 the per-channel floors. The API returns it alongside the results, and
 the consumer — an MCP client, the UI, a future generator — decides
-whether to answer, hedge, or refuse. Signal, not verdicts.
+whether to answer, hedge, or refuse.
 
 ## Under attack
 

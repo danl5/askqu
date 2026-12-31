@@ -29,6 +29,13 @@ Rules of the house:
   (the question + the verdict in one or two sentences), short
   paragraphs, and a `.scoreline` block when a number is the point
   (see any 2026-12-31 entry for the markup).
+- **Prose for humans, not slogans.** Write connected sentences and let
+  paragraphs end on substance. The mechanical tics to avoid (user
+  feedback 2026-12-31): mirrored negation ("not X but Y" / "不是X，是Y")
+  more than once per essay, sentence-fragment stacking, an aphorism at
+  the end of every paragraph, repeated slogans, strained metaphors and
+  coined words ("低置信雾"). One good aphorism per essay is seasoning;
+  three is a tic.
 - **Every "not now" or "rejected" says what would change our mind** —
   woven into the text, not stapled on as a form field.
 - **Sanitized.** Public repo. Private pilot data appears as "private

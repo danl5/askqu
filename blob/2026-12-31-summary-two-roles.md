@@ -27,17 +27,18 @@ embedding them into the L0 index. The result:
 | no-answer correct | 0.40 | 0.40 |
 | leaks | 0 | 0 |
 
-Three of seventy cases changed rank at all — two up, one down. Noise.
+Three of seventy cases changed rank at all — two up, one down. That is
+noise.
 
 ## Two wrong readings of zero
 
 "The summary index is useless, delete it" overclaims: at 54 documents
-the chunk channels already saturate Hit@10, so no third channel had any
-headroom to show anything; the experiment is silent about corpora a
-hundred times larger, where document-level routing is supposed to earn
-its keep. And "the summary helps retrieval" is equally unsupported —
-the number is the number. What the experiment actually covers is one job
-at one scale.
+the chunk channels already saturate Hit@10, so a third channel had no
+headroom in which to show anything, and the experiment is silent about
+corpora a hundred times larger, where document-level routing is supposed
+to earn its keep. "The summary helps retrieval" is equally unsupported
+by this data. What the experiment actually covers is one job at one
+scale.
 
 Job two was never touched: no harness exists yet for measuring tokens
 per answered question, so that hypothesis lives where open experiments
@@ -50,7 +51,7 @@ infrastructure — a 4B LLM service, a job queue, freshness tracking —
 and what makes that bet reversible is the write discipline we kept from
 the start: summaries never overwrite human or stale entries, and they
 never leak into the chunk text. If job two turns out worthless too,
-removal is a cleanup, not a surgery.
+removal is a cleanup rather than a surgery.
 
 One more thing this round taught us, and it generalizes: a "no gain"
 result is only ever about what was actually measured. Write down which

@@ -32,22 +32,22 @@ hybrid retrieval.
 
 ## Anatomy of the two misses
 
-The interesting part is not the score but what failed. Both misses
+What matters more than the score is what failed. Both misses
 were out-of-vocabulary identifier queries — the same class that
-defeats dense-only retrieval. In each, grep did its job and returned
-the identifier in several documents; what failed was the judgment
-after. One agent picked a runbook whose framing says "read this before
-you operate" over the incident's actual home document, because the
-runbook *sounded* more authoritative.
+defeats dense-only retrieval. In each case grep did its job and
+returned the identifier in several documents; what failed was the
+judgment after that. One agent picked a runbook whose framing says
+"read this before you operate" over the incident's actual home
+document, because the runbook *sounded* more authoritative.
 
-And note: the agents answered 8 out of 8 questions with zero
-abstentions — including the two they got wrong. Confidently wrong is
-the failure mode we keep meeting in every system that has no scores
-attached.
+Also worth noting: the agents answered 8 out of 8 questions with zero
+abstentions — including the two they got wrong. This kind of confident
+error is the failure mode we keep meeting in every system that has no
+scores attached.
 
 ## The structural list
 
-The rest of the weakness list is structural rather than statistical.
+The remaining weaknesses are structural.
 Direct-read has no abstention signal of any kind. Its 2.9 hops per
 question were only possible because this particular repo maintains a
 hand-curated navigation index that names candidate docs per topic —
@@ -56,7 +56,7 @@ question costs about three LLM round-trips instead of one
 millisecond-scale API call, and at thousands of documents
 grep-everything stops fitting in a context window. There is no ACL at
 all: repo access means seeing everything, which across team boundaries
-is not a shortcoming but a disqualifier. And there is no telemetry —
+disqualifies the approach outright. And there is no telemetry —
 nothing to audit, measure, or improve against.
 
 ## Where direct-read wins

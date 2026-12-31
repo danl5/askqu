@@ -67,6 +67,16 @@ Worktree: clean; always run `git log -5 --oneline` and `git status`.
   served, CONTRIBUTING(.zh-CN).html both 404 (excluded), <title>
   correct on EN+ZH essays, index teasers render. Redesign commits:
   4faa810 (redesign) + 0a475ed (title fix), both pushed.
+  **Prose de-mechanicalization (2026-12-31, user feedback: 表述机械、
+  不像给人读的):** rewrote all 9 essays ×2 languages into connected
+  prose — killed the tics from the previous pass: mirrored negation
+  ("不是X，是Y" / "not X but Y", now ≤1 per essay), fragment stacking,
+  an aphorism closing every paragraph, repeated slogans ("信号，不是
+  判决" appeared twice in one essay), strained coinages ("低置信雾",
+  "都能忍"). Structure (essay-meta/lede/subheads/scoreline), facts and
+  numbers unchanged. New house rule added to `blob/CONTRIBUTING.md`
+  (+zh): "Prose for humans, not slogans" naming these tics so future
+  entries avoid them.
   Push credentials (2026-12-31): danl5 fine-grained PAT stored at
   `~/.config/askqu/git-credentials` (mode 600) + osxkeychain; remote URL
   carries `x-access-token@` so identity resolution is repo-scoped (the

@@ -29,7 +29,7 @@ RRF asks for nothing we cannot provide. Lexical and dense scores live
 on incommensurable scales, and their relationship shifts with the
 corpus and even with the embedder backend — we watched CPU and MPS
 embedders assign different numbers to identical text. RRF consumes
-ranks, not scores, so none of that calibration debt exists.
+ranks rather than scores, so none of that calibration debt exists.
 
 The price is that it ignores magnitudes — a runaway top score gets no
 extra credit — which we cover with per-channel floors, the same floors
