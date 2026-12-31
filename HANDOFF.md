@@ -32,13 +32,13 @@ Worktree: clean; always run `git log -5 --oneline` and `git status`.
   from the question/surprise, keep the data, weave the revisit trigger
   into the text; "去 AI 感". All 9 entries + README rewritten in essay
   form (bilingual, 20 files).
-  GitHub Pages for blob/ (2026-12-31, blocked on one manual step):
-  `blob/_config.yml` (Jekyll, whitelisted plugins, front-matter-free) +
-  `.github/workflows/pages.yml` (source=blob) committed. PAT lacks Pages
-  admin permission, so user must flip Settings → Pages → Source =
-  "GitHub Actions" once; then workflow publishes to
-  https://danl5.github.io/askqu/. Verify after: index = blob/README,
-  post links render .md→.html, zh/EN cross-links work.
+  GitHub Pages for blob/ (2026-12-31, LIVE): https://danl5.github.io/askqu/
+  — Jekyll via `blob/_config.yml` (whitelisted plugins, essays stay
+  front-matter-free) + `.github/workflows/pages.yml` (source=blob,
+  triggers on blob/** changes). User flipped Pages source to "GitHub
+  Actions" in repo settings (PAT never got pages=write; keep that in
+  mind for future Pages API calls). Verified: index=README, 9 essays
+  render, .md→.html links + zh/EN cross-links work, theme chrome OK.
   Push credentials (2026-12-31): danl5 fine-grained PAT stored at
   `~/.config/askqu/git-credentials` (mode 600) + osxkeychain; remote URL
   carries `x-access-token@` so identity resolution is repo-scoped (the
