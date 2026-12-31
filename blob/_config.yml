@@ -1,13 +1,21 @@
 # Jekyll config for the blob/ decision journal, published via GitHub Pages
 # (build: .github/workflows/pages.yml, source = this directory).
-# Whitelisted plugins only; posts stay front-matter-free.
+# Custom layout + CSS (no theme); whitelisted plugins only;
+# essays stay front-matter-free.
 title: AskQu blob
 description: The AskQu decision journal — findings, insights, decisions
 baseurl: "/askqu"
-theme: minima
 plugins:
-  - jekyll-default-layout
   - jekyll-optional-front-matter
   - jekyll-titles-from-headings
   - jekyll-readme-index
   - jekyll-relative-links
+defaults:
+  - scope:
+      path: ""
+    values:
+      layout: "default"
+# Writer-facing docs live in the repo but are not published.
+exclude:
+  - CONTRIBUTING.md
+  - CONTRIBUTING.zh-CN.md

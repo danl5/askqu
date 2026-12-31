@@ -34,7 +34,9 @@ Read this file before changing AskQu. Then read:
 - Go API/MCP: `cmd/`, `internal/`
 - Web UI: `web/`
 - Evaluation harness and public datasets: `eval/`
-- Decision journal (blog-style, one file per decision): `blob/`
+- Decision journal (blog-style, one file per decision): `blob/`;
+  writing conventions (audience, style, sanitization) live in
+  `blob/CONTRIBUTING.md` — read it before adding or editing entries
 - Current evaluation method/plan: `docs/eval-dataset-v1-plan.md`
 - Background/status: `PROGRESS.md`, `docs/mvp-acceptance.md`
 - Deployment: `compose.yaml`, `deploy/`

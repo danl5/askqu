@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="{{ page.lang | default: 'en' }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% if page.url == '/' or page.url == '/index.html' %}{{ site.title }} — {{ site.description }}{% else %}{{ page.title }} · {{ site.title }}{% endif %}</title>
+<link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}">
+</head>
+<body>
+<header class="masthead">
+  <a class="brand" href="{{ '/' | relative_url }}">AskQu <span class="brand-dot">·</span> blob</a>
+  <a class="gh" href="https://github.com/danl5/askqu/tree/main/blob">GitHub</a>
+</header>
+<main>
+{{ content }}
+</main>
+<footer class="colophon">
+  <span>AskQu decision journal · essays from the team building AskQu</span>
+  <a href="https://github.com/danl5/askqu">danl5/askqu</a>
+</footer>
+</body>
+</html>

@@ -1,6 +1,6 @@
 # HANDOFF — AskQu current state
 
-Last updated: 2026-12-31 (**blob/ 决策日志建立**: 博客式决策记录目录，双语 20 文件——4 篇 pilot 后续（双测试集方法论/论据分级/摘要两职能/direct-read 定位）+ 5 篇历史回填（默认值哲学/RRF/no_answer 口径/阈值否决/relevance hint），Glean 相关按用户要求不公开)  
+Last updated: 2026-12-31 (**blob/ 站点重设计**: 弃 minima 主题改自绘 layout+CSS（衬线长文排版、问渠青 #0F766E、booktabs 表格、.scoreline 大数字组件）；写作规范从 README 移到 blob/CONTRIBUTING.md（不发布）；9 篇散文全部加 essay-meta/斜体导语/有机小节/scoreline 重排）  
 Branch: `main`  
 Remote: `https://github.com/danl5/askqu.git`  
 Worktree: clean; always run `git log -5 --oneline` and `git status`.
@@ -22,7 +22,8 @@ Worktree: clean; always run `git log -5 --oneline` and `git status`.
   (defaults philosophy, RRF/no-router, no_answer=empty, mechanism over
   tuning, relevance hint). Each entry carries a "revisit when" trigger.
   AGENTS.md project map updated (both languages). Conventions in
-  `blob/README.md` — follow them for future entries.
+  `blob/CONTRIBUTING.md` (moved out of README in the redesign below) —
+  follow them for future entries.
   Convention refinements (user, 2026-12-31): (1) blob records CONCLUDED
   things only (findings/insights/decisions); open questions and untested
   experiments belong to plan/roadmap docs — summary entry's open
@@ -39,6 +40,26 @@ Worktree: clean; always run `git log -5 --oneline` and `git status`.
   Actions" in repo settings (PAT never got pages=write; keep that in
   mind for future Pages API calls). Verified: index=README, 9 essays
   render, .md→.html links + zh/EN cross-links work, theme chrome OK.
+  **Site redesign (2026-12-31, user feedback: 样式太丑 / 内部原则不该公开 /
+  散文无排版):** (1) dropped the minima theme — custom
+  `blob/_layouts/default.html` + `blob/assets/css/style.css`: serif
+  long-form (Iowan/Palatino + Songti SC/Noto Serif CJK, 17px/1.85,
+  max-width 44rem), canal-teal accent #0F766E (问渠=canal), booktabs
+  tables, `.scoreline` component (big tabular nums + tiny uppercase
+  labels) as the single loud element, `.essay-meta` dateline, italic
+  lede, `.index-date` eyebrows + `.teaser` on the index; `_config.yml`
+  uses core `defaults:` scope for the layout (no extra plugin).
+  (2) Audience split: writing conventions moved OUT of the public
+  README into `blob/CONTRIBUTING.md` + `.zh-CN.md` (writer/agent-facing,
+  incl. new "audience first" + "typography is part of the job" rules),
+  both added to `_config.yml` `exclude:` so they stay in the repo but
+  off the site; README rewritten reader-facing (what the journal is,
+  per-entry teasers). (3) All 9 essays × 2 languages restructured:
+  essay-meta line, italic lede, organic ## subheads, `.scoreline` where
+  data is the hero (31/31 vs 29/31; 0.40 vs 1.000; 4/10; 0/12 + 42%);
+  scrubbed "the user picked" → "we chose" in no-answer entries for the
+  public audience. AGENTS.md + .zh-CN.md project map now points at
+  `blob/CONTRIBUTING.md` for writing conventions.
   Push credentials (2026-12-31): danl5 fine-grained PAT stored at
   `~/.config/askqu/git-credentials` (mode 600) + osxkeychain; remote URL
   carries `x-access-token@` so identity resolution is repo-scoped (the

@@ -2,7 +2,10 @@
 
 # The summary's two jobs, and a zero that needs careful reading
 
-2026-12-31 · decided (feature kept; retrieval claims scoped to pilot scale)
+<p class="essay-meta">2026-12-31 · decided — feature kept, claims scoped</p>
+
+*We measured one of the summary index's two jobs. The number was zero —
+and both tempting readings of that zero are wrong.*
 
 The design gives the one-to-two-sentence document summary two different
 jobs. Job one is retrieval: an L0 document-level channel, indexing
@@ -11,9 +14,11 @@ the chunk channels by RRF. Job two is consumption: a caller reads the
 summary first to judge relevance and only fetches the full document when
 it looks worthwhile — the progressive-disclosure, token-economy path.
 
+## Job one, measured
+
 After the pilot we finally had both halves of an A/B: the same database,
 the same 70 queries, before and after generating all 54 summaries and
-embedding them into the L0 index. The result for job one:
+embedding them into the L0 index. The result:
 
 | metric | summary-free | summary-rich |
 |---|---|---|
@@ -24,23 +29,28 @@ embedding them into the L0 index. The result for job one:
 
 Three of seventy cases changed rank at all — two up, one down. Noise.
 
-The tempting readings of this zero are both wrong. "The summary index is
-useless, delete it" overclaims: at 54 documents the chunk channels
-already saturate Hit@10, so no third channel had any headroom to show
-anything; the experiment is silent about corpora a hundred times larger,
-where document-level routing is supposed to earn its keep. And "the
-summary helps retrieval" is equally unsupported — the number is the
-number. What the experiment actually covers is one job at one scale.
-Job two was never touched: no harness exists yet for measuring tokens
-per answered question, so that hypothesis now lives where open
-experiments belong, in `docs/eval-dataset-v1-plan.md` §9.
+## Two wrong readings of zero
 
-The decision we landed on: keep the feature, scope the claims. The
-pipeline costs real infrastructure — a 4B LLM service, a job queue,
-freshness tracking — and what makes that bet reversible is the write
-discipline we kept from the start: summaries never overwrite human or
-stale entries, and they never leak into the chunk text. If job two turns
-out worthless too, removal is a cleanup, not a surgery.
+"The summary index is useless, delete it" overclaims: at 54 documents
+the chunk channels already saturate Hit@10, so no third channel had any
+headroom to show anything; the experiment is silent about corpora a
+hundred times larger, where document-level routing is supposed to earn
+its keep. And "the summary helps retrieval" is equally unsupported —
+the number is the number. What the experiment actually covers is one job
+at one scale.
+
+Job two was never touched: no harness exists yet for measuring tokens
+per answered question, so that hypothesis lives where open experiments
+belong — in the evaluation plan, not in this journal.
+
+## What we decided
+
+Keep the feature, scope the claims. The pipeline costs real
+infrastructure — a 4B LLM service, a job queue, freshness tracking —
+and what makes that bet reversible is the write discipline we kept from
+the start: summaries never overwrite human or stale entries, and they
+never leak into the chunk text. If job two turns out worthless too,
+removal is a cleanup, not a surgery.
 
 One more thing this round taught us, and it generalizes: a "no gain"
 result is only ever about what was actually measured. Write down which
