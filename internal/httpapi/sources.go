@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 
@@ -210,9 +211,31 @@ func (s *Server) ensureConfigGroups(ctx context.Context, ownerGroup, defaultGrou
 	return nil
 }
 
+// checkSourceQuota enforces MaxSourcesPerUser on source creation. Admins are
+// exempt: the quota exists so one user cannot saturate the pipeline.
+func (s *Server) checkSourceQuota(w http.ResponseWriter, r *http.Request, p domain.Principal) bool {
+	if p.IsAdmin || s.MaxSourcesPerUser <= 0 {
+		return true
+	}
+	n, err := s.Store.CountSourcesByOwner(r.Context(), string(p.ID))
+	if err != nil {
+		s.serverError(w, "count user sources", err)
+		return false
+	}
+	if n >= s.MaxSourcesPerUser {
+		writeError(w, http.StatusTooManyRequests, "quota_exceeded",
+			fmt.Sprintf("source quota reached (%d); delete a source or ask an admin to raise KB_MAX_SOURCES_PER_USER", s.MaxSourcesPerUser))
+		return false
+	}
+	return true
+}
+
 func (s *Server) handleCreateGitHubSource(w http.ResponseWriter, r *http.Request, p domain.Principal) {
 	var req gitHubSourceWriteRequest
 	if !decodeJSON(w, r, &req) {
+		return
+	}
+	if !s.checkSourceQuota(w, r, p) {
 		return
 	}
 	cfg, err := s.buildSourceConfig(r.Context(), p, &req, true)
@@ -350,6 +373,31 @@ func (s *Server) handleDeleteSource(w http.ResponseWriter, r *http.Request, p do
 	writeJSON(w, http.StatusOK, map[string]any{"deleted": src.ID})
 }
 
+// handleSetSourceStatus pauses or resumes a source. Pausing stops syncing
+// (the loaders skip paused sources) and push ingestion; retrieval of the
+// already-imported documents keeps working.
+func (s *Server) handleSetSourceStatus(w http.ResponseWriter, r *http.Request, p domain.Principal) {
+	src := s.loadManageableSource(w, r, p)
+	if src == nil {
+		return
+	}
+	var req struct {
+		Status string `json:"status"`
+	}
+	if !decodeJSON(w, r, &req) {
+		return
+	}
+	if req.Status != "active" && req.Status != "paused" {
+		writeError(w, http.StatusBadRequest, "bad_status", "status must be active or paused")
+		return
+	}
+	if err := s.Store.SetSourceStatus(r.Context(), src.ID, req.Status); err != nil {
+		s.serverError(w, "set source status", err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"source_id": src.ID, "status": req.Status})
+}
+
 func (s *Server) storeSourceSecret(ctx context.Context, sourceID, kind, value string) error {
 	if s.Secrets == nil {
 		return errors.New("per-source credentials are disabled: set KB_SECRET_KEY on the server")
@@ -398,6 +446,10 @@ func (s *Server) handleDeleteSourceSecret(w http.ResponseWriter, r *http.Request
 func (s *Server) handleSyncSource(w http.ResponseWriter, r *http.Request, p domain.Principal) {
 	src := s.loadManageableSource(w, r, p)
 	if src == nil {
+		return
+	}
+	if src.Status == "paused" {
+		writeError(w, http.StatusConflict, "source_paused", "source is paused; resume it before syncing")
 		return
 	}
 	// Sync outlives the request connection (pilot lesson: a disconnected

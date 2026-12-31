@@ -36,6 +36,9 @@ type Syncer struct {
 	Store   *store.Store
 	Indexer *indexing.Indexer
 	Logger  *slog.Logger
+	// MaxDocsPerSource caps live documents per source (0 = unlimited); new
+	// pages over the cap become per-page errors, updates still apply.
+	MaxDocsPerSource int
 
 	mu sync.Mutex // one sync at a time per process
 }
@@ -140,9 +143,20 @@ func (s *Syncer) syncSpace(ctx context.Context, cfg SpaceConfig, client *Client)
 		return stat, err
 	}
 	stat.Pages = len(pages)
+	// Document quota: one count per run, then a shared countdown; creations
+	// over the cap fail per page while updates to existing docs proceed.
+	var quota *int
+	if s.MaxDocsPerSource > 0 {
+		if n, qerr := s.Store.CountDocumentsBySource(ctx, connID); qerr != nil {
+			return stat, qerr
+		} else {
+			remaining := s.MaxDocsPerSource - n
+			quota = &remaining
+		}
+	}
 	maxModified := since
 	for _, p := range pages {
-		created, updated, err := s.upsertPage(ctx, cfg, connID, spaceID, ownerGroupID, readerGroupID, p)
+		created, updated, err := s.upsertPage(ctx, cfg, connID, spaceID, ownerGroupID, readerGroupID, p, quota)
 		if err != nil {
 			stat.Errors = append(stat.Errors, fmt.Sprintf("page %s: %v", p.ID, err))
 			continue
@@ -233,9 +247,10 @@ func (s *Syncer) ensureSource(ctx context.Context, cfg SpaceConfig) (
 	return
 }
 
-// upsertPage returns (created, updated, error).
+// upsertPage returns (created, updated, error). quota is a shared countdown
+// of remaining document slots (nil = unlimited).
 func (s *Syncer) upsertPage(ctx context.Context, cfg SpaceConfig, connID, spaceID, ownerGroupID,
-	readerGroupID string, p Page,
+	readerGroupID string, p Page, quota *int,
 ) (created, updated bool, err error) {
 	markdown := StorageToMarkdown(p.Storage)
 	sum := sha256.Sum256([]byte(markdown))
@@ -256,6 +271,12 @@ func (s *Syncer) upsertPage(ctx context.Context, cfg SpaceConfig, connID, spaceI
 		return false, false, err
 	}
 	if err != nil { // new page
+		if quota != nil {
+			if *quota <= 0 {
+				return false, false, fmt.Errorf("document quota exceeded (%d) for this source", s.MaxDocsPerSource)
+			}
+			*quota--
+		}
 		tx, txerr := s.Store.Pool.Begin(ctx)
 		if txerr != nil {
 			return false, false, txerr

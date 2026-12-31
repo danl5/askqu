@@ -25,6 +25,9 @@ type Syncer struct {
 	Indexer *indexing.Indexer
 	Client  *Client
 	Logger  *slog.Logger
+	// MaxDocsPerSource caps live documents per source (0 = unlimited); new
+	// files over the cap become per-file errors, updates still apply.
+	MaxDocsPerSource int
 
 	mu sync.Mutex
 }
@@ -160,6 +163,17 @@ func (s *Syncer) SyncRepoWith(ctx context.Context, cfg RepoConfig, client *Clien
 	}
 	sort.Slice(files, func(i, j int) bool { return files[i].Path < files[j].Path })
 	stat.Files = len(files)
+	// Document quota: one count per run, then a shared countdown; creations
+	// over the cap fail per file while updates to existing docs proceed.
+	var quota *int
+	if s.MaxDocsPerSource > 0 {
+		if n, qerr := s.Store.CountDocumentsBySource(ctx, connID); qerr != nil {
+			return stat, qerr
+		} else {
+			remaining := s.MaxDocsPerSource - n
+			quota = &remaining
+		}
+	}
 	current := make(map[string]struct{}, len(files))
 	for _, f := range files {
 		if !cfg.includePath(f.Path) || isIgnoredPath(f.Path) {
@@ -167,7 +181,7 @@ func (s *Syncer) SyncRepoWith(ctx context.Context, cfg RepoConfig, client *Clien
 		}
 		current[f.Path] = struct{}{}
 		created, updated, err := s.upsertFile(ctx, cfg, connID, spaceID, ownerGroupID,
-			defaultGroupID, readerGroupID, commit, f)
+			defaultGroupID, readerGroupID, commit, f, quota)
 		if err != nil {
 			stat.Errors = append(stat.Errors, fmt.Sprintf("%s: %v", f.Path, err))
 			continue
@@ -274,9 +288,10 @@ func fileHash(data []byte) string {
 }
 
 // upsertFile returns (created, updated, error). updated also means "reindexed
-// because an earlier indexing attempt did not complete".
+// because an earlier indexing attempt did not complete". quota is a shared
+// countdown of remaining document slots (nil = unlimited).
 func (s *Syncer) upsertFile(ctx context.Context, cfg RepoConfig, connID, spaceID, ownerGroupID,
-	defaultGroupID, readerGroupID string, commit CommitInfo, f File) (created, updated bool, err error,
+	defaultGroupID, readerGroupID string, commit CommitInfo, f File, quota *int) (created, updated bool, err error,
 ) {
 	seed := deriveMetadata(f.Path, f.Data, cfg)
 	hash := fileHash(f.Data)
@@ -292,6 +307,12 @@ func (s *Syncer) upsertFile(ctx context.Context, cfg RepoConfig, connID, spaceID
 		return false, false, err
 	}
 	if err != nil { // new document
+		if quota != nil {
+			if *quota <= 0 {
+				return false, false, fmt.Errorf("document quota exceeded (%d) for this source", s.MaxDocsPerSource)
+			}
+			*quota--
+		}
 		tx, txerr := s.Store.Pool.Begin(ctx)
 		if txerr != nil {
 			return false, false, txerr

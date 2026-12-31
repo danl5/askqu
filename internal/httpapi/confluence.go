@@ -64,6 +64,9 @@ func (s *Server) handleCreateConfluenceSource(w http.ResponseWriter, r *http.Req
 		writeError(w, http.StatusBadRequest, "bad_source", "confluence credential needs both email and api_token")
 		return
 	}
+	if !s.checkSourceQuota(w, r, p) {
+		return
+	}
 	cfg, err := s.buildConfluenceConfig(r.Context(), p, &req, true)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, "bad_source", err.Error())

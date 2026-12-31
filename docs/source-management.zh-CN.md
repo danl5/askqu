@@ -113,9 +113,14 @@ create table source_sync_runs (
 
 1. **删除语义**：删源默认软删文档（`source_deleted`，检索立即停止），
    可选异步 purge（清 chunks/embeddings/summaries，回收存储）。
-2. **配额**：每用户最大源数、每源最大文档数，admin 可配。防止一个
-   用户挂 50 个 monorepo 把 embedding/摘要流水线打爆。
-3. **暂停/恢复**：现有 `paused` 状态暴露到 UI——停止同步，保留检索。
+2. **配额**（**已实现 2026-12-31**）：每用户最大源数
+   （`KB_MAX_SOURCES_PER_USER`，默认 20，非 admin 建源时校验）与每源
+   最大文档数（`KB_MAX_DOCUMENTS_PER_SOURCE`，默认 5000，ingest/同步时
+   校验——超限只挡新文档，已有文档照常更新）。`0` 表示不限制。
+3. **暂停/恢复**（**已实现 2026-12-31**）：`POST
+   /api/sources/{id}/status`（`{"status":"paused"|"active"}`）加 /sources
+   页面的暂停/恢复按钮。暂停后同步（loader 本就跳过 `paused`）与推送
+   ingest 停止，已导入内容照常可检索。
 4. **Webhook 同步（P2）**：GitHub push 事件触发立即增量，替代 30 分钟
    轮询；推送 API 落地后的自然延伸。
 5. **ACL reconciliation 边界**：自动把 repo 实际协作者镜像进
@@ -127,4 +132,5 @@ create table source_sync_runs (
 - **P0（已定，全量）**：所有权 + 用户源 CRUD + `source_secrets` +
   统计端点 + `source_sync_runs`。
 - **P1（已完成 2026-12-31）**：Confluence 连接器 + 推送 ingestion API。
+- **未分期加固（已完成 2026-12-31）**：配额 + 暂停/恢复（§5.2–5.3）。
 - **P2**：Google Docs OAuth + webhook 同步。

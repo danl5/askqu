@@ -259,6 +259,39 @@ func (s *Store) ListSourcesWithStats(ctx context.Context) ([]SourceWithStats, er
 	return out, rows.Err()
 }
 
+// SetSourceStatus flips a live source between 'active' and 'paused'. Paused
+// sources are skipped by the sync loaders; their documents stay searchable.
+func (s *Store) SetSourceStatus(ctx context.Context, id, status string) error {
+	tag, err := s.Pool.Exec(ctx, `
+		update source_connections set status=$2, updated_at=now()
+		where id=$1::uuid and deleted_at is null`, id, status)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return pgx.ErrNoRows
+	}
+	return nil
+}
+
+// CountSourcesByOwner counts live sources owned by a user (source quota).
+func (s *Store) CountSourcesByOwner(ctx context.Context, userID string) (int, error) {
+	var n int
+	err := s.Pool.QueryRow(ctx, `
+		select count(*)::int from source_connections
+		where owner_user_id=$1 and deleted_at is null`, userID).Scan(&n)
+	return n, err
+}
+
+// CountDocumentsBySource counts a source's live documents (document quota).
+func (s *Store) CountDocumentsBySource(ctx context.Context, sourceID string) (int, error) {
+	var n int
+	err := s.Pool.QueryRow(ctx, `
+		select count(*)::int from documents
+		where source_connection_id=$1::uuid and status <> 'source_deleted'`, sourceID).Scan(&n)
+	return n, err
+}
+
 // SetSourceSecret upserts the encrypted credential for a source. The value
 // must already be encrypted; plaintext must never reach the store layer.
 func (s *Store) SetSourceSecret(ctx context.Context, sourceID, kind string, ciphertext []byte) error {

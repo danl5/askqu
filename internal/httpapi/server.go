@@ -50,6 +50,12 @@ type Server struct {
 	GitHubTokenConfigured bool
 	// Secrets encrypts per-source credentials (KB_SECRET_KEY); nil = disabled.
 	Secrets *secrets.Cipher
+	// MaxSourcesPerUser caps how many live sources one non-admin user may
+	// own (KB_MAX_SOURCES_PER_USER); 0 = unlimited.
+	MaxSourcesPerUser int
+	// MaxDocsPerSource caps live documents per source at ingest/sync time
+	// (KB_MAX_DOCUMENTS_PER_SOURCE); 0 = unlimited.
+	MaxDocsPerSource int
 	// Summary generation is optional; these describe the configured model
 	// endpoint (the API key stays in the environment, never in the server).
 	SummaryConfigured    bool
@@ -105,6 +111,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("PUT /api/sources/{id}/secret", s.withAuth(s.handleSetSourceSecret))
 	mux.HandleFunc("DELETE /api/sources/{id}/secret", s.withAuth(s.handleDeleteSourceSecret))
 	mux.HandleFunc("POST /api/sources/{id}/sync", s.withAuth(s.handleSyncSource))
+	mux.HandleFunc("POST /api/sources/{id}/status", s.withAuth(s.handleSetSourceStatus))
 	mux.HandleFunc("GET /api/sources/{id}/runs", s.withAuth(s.handleSourceRuns))
 	mux.HandleFunc("GET /api/admin/summaries", s.withAuth(s.handleAdminSummaries))
 	mux.HandleFunc("POST /api/admin/summaries/jobs", s.withAuth(s.handleAdminStartSummaryJob))

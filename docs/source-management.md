@@ -130,11 +130,16 @@ no stats — to users without read access.
    (`source_deleted`; retrieval stops immediately) by default, with an
    optional async purge that removes chunks/embeddings/summaries to reclaim
    storage.
-2. **Quotas**: max sources per user and max documents per source, both
-   admin-configurable, so one user cannot attach 50 monorepos and saturate
-   the embedding/summary pipeline.
-3. **Pause/resume**: the existing `paused` status is exposed in the UI —
-   syncing stops, retrieval keeps working.
+2. **Quotas** (**implemented 2026-12-31**): max sources per user
+   (`KB_MAX_SOURCES_PER_USER`, default 20, enforced on create for non-admins)
+   and max documents per source (`KB_MAX_DOCUMENTS_PER_SOURCE`, default 5000,
+   enforced at ingest/sync — new documents over the cap fail, updates still
+   apply). `0` disables either limit.
+3. **Pause/resume** (**implemented 2026-12-31**): `POST
+   /api/sources/{id}/status` with `{"status":"paused"|"active"}` plus a
+   pause/resume button on the /sources page. Pausing stops syncing (the
+   loaders already skip `paused`) and push ingestion; retrieval keeps
+   working.
 4. **Webhook sync (P2)**: GitHub push events trigger immediate incremental
    sync instead of the 30-minute poll; a natural extension once the push
    API exists.
@@ -148,4 +153,5 @@ no stats — to users without read access.
 - **P0 (decided, full scope):** ownership + user source CRUD +
   `source_secrets` + stats endpoint + `source_sync_runs`.
 - **P1 (done 2026-12-31):** Confluence connector + push ingestion API.
+- **Unphased hardening (done 2026-12-31):** quotas + pause/resume (§5.2–5.3).
 - **P2:** Google Docs OAuth + webhook sync.

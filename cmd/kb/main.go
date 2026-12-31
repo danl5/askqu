@@ -42,6 +42,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -68,6 +69,18 @@ func envBool(name string) bool {
 	default:
 		return false
 	}
+}
+
+// envInt reads a non-negative integer knob; 0 disables the limit.
+func envInt(name string, def int) int {
+	raw := strings.TrimSpace(os.Getenv(name))
+	if raw == "" {
+		return def
+	}
+	if n, err := strconv.Atoi(raw); err == nil && n >= 0 {
+		return n
+	}
+	return def
 }
 
 func main() {
@@ -194,7 +207,12 @@ func main() {
 		os.Exit(2)
 	}
 	api.Secrets = secretCipher
-	syncer := &githubsource.Syncer{Store: st, Indexer: api.Indexer, Client: gh, Logger: logger}
+	// Source quotas (docs/source-management.md): one user cannot attach 50
+	// monorepos and saturate the embedding/summary pipeline. 0 = unlimited.
+	api.MaxSourcesPerUser = envInt("KB_MAX_SOURCES_PER_USER", 20)
+	api.MaxDocsPerSource = envInt("KB_MAX_DOCUMENTS_PER_SOURCE", 5000)
+	syncer := &githubsource.Syncer{Store: st, Indexer: api.Indexer, Client: gh, Logger: logger,
+		MaxDocsPerSource: api.MaxDocsPerSource}
 	// clientForSource resolves the per-source credential (source_secrets),
 	// falling back to the shared server-level client.
 	clientForSource := func(ctx context.Context, sourceID string) (*githubsource.Client, error) {
@@ -246,7 +264,8 @@ func main() {
 
 	// Confluence connector: per-source basic-auth credential (email:token in
 	// source_secrets), global env fallback, instance URL always per source.
-	cSyncer := &confluencesource.Syncer{Store: st, Indexer: api.Indexer, Logger: logger}
+	cSyncer := &confluencesource.Syncer{Store: st, Indexer: api.Indexer, Logger: logger,
+		MaxDocsPerSource: api.MaxDocsPerSource}
 	confClientForSource := func(ctx context.Context, sourceID string) (*confluencesource.Client, error) {
 		if secretCipher != nil {
 			_, blob, err := st.GetSourceSecret(ctx, sourceID)

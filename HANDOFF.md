@@ -1,6 +1,6 @@
 # HANDOFF — AskQu current state
 
-Last updated: 2026-12-31 (**P1 全部完成**: 推送 ingestion API（0007，kind `push`）+ Confluence 连接器（`internal/confluencesource`：CQL lastmodified 增量、storage-format→markdown、basic-auth 凭证、删除扫描）；全部测试绿。P2 = Google Docs OAuth + webhook 同步，设计见 `docs/source-management.md`)  
+Last updated: 2026-12-31 (**源治理加固完成**: 配额（`KB_MAX_SOURCES_PER_USER`=20 / `KB_MAX_DOCUMENTS_PER_SOURCE`=5000，0=不限）+ 暂停/恢复（`POST /api/sources/{id}/status` + /sources 按钮）；全部测试绿。剩余 P2 = webhook 同步（进行中）与 Google Docs OAuth（按需）)  
 Branch: `main`  
 Remote: `https://github.com/danl5/askqu.git`  
 Worktree: clean; always run `git log -5 --oneline` and `git status`.
@@ -13,6 +13,32 @@ Worktree: clean; always run `git log -5 --oneline` and `git status`.
 
 ## Current handoff snapshot
 
+- **Done this session (2026-12-31, 源治理：配额 + 暂停/恢复):** design
+  `docs/source-management.md` §5.2–5.3, unphased decided items now
+  implemented. Quotas: `Server.MaxSourcesPerUser`/`MaxDocsPerSource` (env
+  `KB_MAX_SOURCES_PER_USER`=20, `KB_MAX_DOCUMENTS_PER_SOURCE`=5000, 0 =
+  unlimited, `envInt` helper in main.go). Source quota enforced by
+  `checkSourceQuota` in all three create handlers (admins exempt, 429
+  `quota_exceeded`); doc quota enforced in push ingest
+  (`errDocQuotaExceeded` → 429; updates of existing docs stay allowed) and
+  in both syncers (`MaxDocsPerSource` field; one
+  `store.CountDocumentsBySource` per run seeds a shared `*int` countdown
+  passed to upsertFile/upsertPage — creations over cap become per-file
+  errors, cursor stays put for retry). Pause/resume:
+  `store.SetSourceStatus` + `POST /api/sources/{id}/status`
+  (`{"status":"paused"|"active"}`, manage-gated); paused sources get 409
+  `source_paused` from manual sync AND push ingest (periodic loaders
+  already filtered `status <> 'paused'`); /sources managed table has
+  暂停/恢复 button (sync button hidden while paused). Store additions:
+  `SetSourceStatus`, `CountSourcesByOwner`, `CountDocumentsBySource`.
+  Tests `internal/httpapi/source_governance_test.go` (source quota
+  incl. admin exemption + delete frees slot — careful: dev `!admin`
+  membership persists, use a separate admin user; doc quota; pause
+  lifecycle 403/400/409/resume) + confluence `TestSyncSpaceDocQuota`
+  (create blocked, update allowed). Verified: build/vet clean, `go test
+  ./... -p 1 -count=1` all green (14 pkgs), `npm run build` green. Docs
+  bilingual (source-management §5 + phasing, USER_GUIDE §6), env vars in
+  .env.example.
 - **Done this session (2026-12-31, P1 Confluence 连接器):** new package
   `internal/confluencesource` completes P1. `config.go`: `SpaceConfig`
   (base_url/space_key + sharing fields), dedupe identity `host/SPACEKEY`

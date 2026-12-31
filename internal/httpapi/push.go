@@ -90,6 +90,9 @@ func (s *Server) handleCreatePushSource(w http.ResponseWriter, r *http.Request, 
 		writeError(w, http.StatusBadRequest, "bad_source", "name is required and must be at most 120 bytes without line breaks")
 		return
 	}
+	if !s.checkSourceQuota(w, r, p) {
+		return
+	}
 	cfg, err := s.buildPushConfig(r.Context(), p, &req, true)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, "bad_source", err.Error())
@@ -205,6 +208,10 @@ func (s *Server) handleIngestPushDocument(w http.ResponseWriter, r *http.Request
 		writeError(w, http.StatusBadRequest, "bad_kind", "only push sources accept ingested documents")
 		return
 	}
+	if src.Status == "paused" {
+		writeError(w, http.StatusConflict, "source_paused", "source is paused; resume it before ingesting")
+		return
+	}
 	if s.Indexer == nil {
 		writeError(w, http.StatusServiceUnavailable, "indexer_unavailable", "indexing is not configured on this server")
 		return
@@ -265,12 +272,20 @@ func (s *Server) handleIngestPushDocument(w http.ResponseWriter, r *http.Request
 		return
 	}
 	status, docID, err := s.upsertPushedDocument(r.Context(), p, src, cfg, spaceID, ownerGroupID, readerGroupID, &req)
+	if errors.Is(err, errDocQuotaExceeded) {
+		writeError(w, http.StatusTooManyRequests, "quota_exceeded", err.Error())
+		return
+	}
 	if err != nil {
 		s.serverError(w, "ingest document", err)
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"doc_id": docID, "status": status})
 }
+
+// errDocQuotaExceeded rejects a new document when the source is at its
+// document quota; updates to existing documents stay allowed.
+var errDocQuotaExceeded = errors.New("document quota exceeded")
 
 // upsertPushedDocument applies one ingest request and returns
 // created/updated/unchanged/deleted. Mirrors the GitHub syncer's document
@@ -319,6 +334,16 @@ func (s *Server) upsertPushedDocument(ctx context.Context, p domain.Principal, s
 	}
 
 	if !exists {
+		if s.MaxDocsPerSource > 0 {
+			n, qerr := s.Store.CountDocumentsBySource(ctx, src.ID)
+			if qerr != nil {
+				return "", "", qerr
+			}
+			if n >= s.MaxDocsPerSource {
+				return "", "", fmt.Errorf("%w (%d) for this source; ask an admin to raise KB_MAX_DOCUMENTS_PER_SOURCE",
+					errDocQuotaExceeded, s.MaxDocsPerSource)
+			}
+		}
 		tx, txerr := s.Store.Pool.Begin(ctx)
 		if txerr != nil {
 			return "", "", txerr

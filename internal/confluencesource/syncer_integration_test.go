@@ -238,3 +238,62 @@ func TestSyncSpaceIntegration(t *testing.T) {
 		t.Fatalf("latest run counters wrong: %+v", runs[0])
 	}
 }
+
+func TestSyncSpaceDocQuota(t *testing.T) {
+	st, ctx := confluenceIntegrationStore(t)
+
+	t0 := time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
+	fake := &fakeConfluence{pages: map[string]*fakePage{
+		"201": {id: "201", title: "Page one", version: 1, modified: t0, storage: `<p>one</p>`},
+		"202": {id: "202", title: "Page two", version: 1, modified: t0, storage: `<p>two</p>`},
+	}}
+	srv := httptest.NewServer(fake.handler(t))
+	defer srv.Close()
+
+	syncer := &Syncer{
+		Store: st, Indexer: indexing.NewIndexer(st, nil),
+		Logger: slog.New(slog.NewTextHandler(io.Discard, nil)),
+		MaxDocsPerSource: 1,
+	}
+	cfg := SpaceConfig{BaseURL: srv.URL, SpaceKey: "ENG", OwnerGroup: "eng"}
+	if err := cfg.Normalize(); err != nil {
+		t.Fatal(err)
+	}
+	client := &Client{BaseURL: srv.URL, HTTP: srv.Client()}
+
+	// Only one of the two pages fits the quota; the other is a per-page
+	// error (and the cursor stays put so a later run can retry).
+	stats, err := syncer.SyncSpaceWith(ctx, cfg, client)
+	if err == nil {
+		t.Fatalf("quota sync must report an error (stats=%+v)", stats)
+	}
+	if stats.Created != 1 || len(stats.Errors) != 1 {
+		t.Fatalf("quota sync stats: %+v", stats)
+	}
+	var docCount int
+	if err := st.Pool.QueryRow(ctx, `select count(*) from documents`).Scan(&docCount); err != nil {
+		t.Fatal(err)
+	}
+	if docCount != 1 {
+		t.Fatalf("docs after quota sync = %d, want 1", docCount)
+	}
+
+	// Updates to the already-imported page still apply under a full quota.
+	var externalID string
+	if err := st.Pool.QueryRow(ctx, `select external_id from documents`).Scan(&externalID); err != nil {
+		t.Fatal(err)
+	}
+	fake.mu.Lock()
+	fake.pages[externalID].storage = `<p>revised</p>`
+	fake.pages[externalID].version = 2
+	fake.pages[externalID].modified = t0.Add(time.Hour)
+	fake.mu.Unlock()
+
+	stats, err = syncer.SyncSpaceWith(ctx, cfg, client)
+	if err == nil {
+		t.Fatalf("second quota sync must still report the blocked page (stats=%+v)", stats)
+	}
+	if stats.Updated != 1 || stats.Created != 0 {
+		t.Fatalf("second quota sync stats: %+v", stats)
+	}
+}

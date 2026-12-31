@@ -1708,6 +1708,16 @@ function SourcesPage() {
     } catch (err) { setError(errorMessage(err)); setNote('') } finally { setBusy(false) }
   }
 
+  async function togglePause(s: UserSource) {
+    const next = s.status === 'paused' ? 'active' : 'paused'
+    setBusy(true); setError(''); setNote('')
+    try {
+      await api(`/api/sources/${s.id}/status`, { method: 'POST', body: JSON.stringify({ status: next }) })
+      setNote(next === 'paused' ? `已暂停 ${s.display_name}：同步停止，已导入内容仍可检索` : `已恢复 ${s.display_name}`)
+      await load()
+    } catch (err) { setError(errorMessage(err)) } finally { setBusy(false) }
+  }
+
   async function deleteSource(s: UserSource) {
     if (!window.confirm(`删除来源 ${s.display_name}？其文档将立即不可检索（软删除，重新添加同名源可恢复）。`)) return
     setBusy(true); setError(''); setNote('')
@@ -1789,7 +1799,8 @@ function SourcesPage() {
                   : <span className="muted small">{s.kind === 'github' ? (data!.token_configured ? '全局' : '无') : '全局/无'}</span>}</td>
               <td>{runBadge(s.last_run)}</td>
               <td>
-                {s.kind !== 'push' && <button className="button ghost small" disabled={busy} onClick={() => void syncSource(s)}>同步</button>}
+                {s.kind !== 'push' && s.status !== 'paused' && <button className="button ghost small" disabled={busy} onClick={() => void syncSource(s)}>同步</button>}
+                <button className="button ghost small" disabled={busy} onClick={() => void togglePause(s)}>{s.status === 'paused' ? '恢复' : '暂停'}</button>
                 <button className="button ghost small" disabled={busy} onClick={() => editSource(s)}>编辑</button>
                 <button className="button ghost small" disabled={busy} onClick={() => void showRuns(s.id, s.display_name)}>运行</button>
                 {s.kind === 'github' && data!.secrets_enabled && <button className="button ghost small" disabled={busy} onClick={() => void setSecret(s)}>凭证</button>}
