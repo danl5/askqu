@@ -59,7 +59,14 @@ Worktree: clean; always run `git log -5 --oneline` and `git status`.
   data is the hero (31/31 vs 29/31; 0.40 vs 1.000; 4/10; 0/12 + 42%);
   scrubbed "the user picked" → "we chose" in no-answer entries for the
   public audience. AGENTS.md + .zh-CN.md project map now points at
-  `blob/CONTRIBUTING.md` for writing conventions.
+  `blob/CONTRIBUTING.md` for writing conventions. Post-deploy fix
+  (commit 0a475ed): jekyll-titles-from-headings leaves page.title empty
+  on the front-matter-free essays (lang-links line precedes the h1), so
+  the layout derives <title> from the first rendered h1 via Liquid.
+  Verified live 2026-12-31: CSS 200, scoreline/essay-meta markup
+  served, CONTRIBUTING(.zh-CN).html both 404 (excluded), <title>
+  correct on EN+ZH essays, index teasers render. Redesign commits:
+  4faa810 (redesign) + 0a475ed (title fix), both pushed.
   Push credentials (2026-12-31): danl5 fine-grained PAT stored at
   `~/.config/askqu/git-credentials` (mode 600) + osxkeychain; remote URL
   carries `x-access-token@` so identity resolution is repo-scoped (the
