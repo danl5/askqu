@@ -33,6 +33,7 @@
 - Go API/MCP：`cmd/`、`internal/`
 - Web UI：`web/`
 - 评估框架与公开数据集：`eval/`
+- 决策日志（博客式，每决策一文件）：`blob/`
 - 当前评估方法/计划：`docs/eval-dataset-v1-plan.md`
 - 背景/状态：`PROGRESS.md`、`docs/mvp-acceptance.md`
 - 部署：`compose.yaml`、`deploy/`

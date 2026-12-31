@@ -1,6 +1,6 @@
 # HANDOFF — AskQu current state
 
-Last updated: 2026-12-30 (**pilot 第二轮收尾**: L0 摘要通道配对对照（70 例，无增益）+ direct-read agent 对照（31 例，hybrid 31/31 vs 29/31，exact 桶净胜）+ 摘要 job 孤儿条目阻断再入队缺陷)  
+Last updated: 2026-12-31 (**blob/ 决策日志建立**: 博客式决策记录目录，双语 20 文件——4 篇 pilot 后续（双测试集方法论/论据分级/摘要两职能/direct-read 定位）+ 5 篇历史回填（默认值哲学/RRF/no_answer 口径/阈值否决/relevance hint），Glean 相关按用户要求不公开)  
 Branch: `main`  
 Remote: `https://github.com/danl5/askqu.git`  
 Worktree: clean; always run `git log -5 --oneline` and `git status`.
@@ -13,6 +13,16 @@ Worktree: clean; always run `git log -5 --oneline` and `git status`.
 
 ## Current handoff snapshot
 
+- **Done this session (2026-12-31):** created `blob/` decision journal
+  (user decision: blog-style loose records, one file per decision,
+  bilingual, sanitized; Glean comparison deliberately excluded as
+  internal adaptation). 20 files: README index + 4 entries from pilot
+  round 2 follow-ups (two-corpus evaluation, evidence grading,
+  summary's two roles, direct-read bakeoff) + 5 backfilled entries
+  (defaults philosophy, RRF/no-router, no_answer=empty, mechanism over
+  tuning, relevance hint). Each entry carries a "revisit when" trigger.
+  AGENTS.md project map updated (both languages). Conventions in
+  `blob/README.md` — follow them for future entries.
 - **Status:** Phases 0–4 done (2026-12-30); **v1 dataset + operating point
   FROZEN**; **v1.1 summary-rich variant done (2026-12-30)** — operating point
   re-validated at full summary coverage. Dataset: 420 cases (holdout 250 +
