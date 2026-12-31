@@ -197,3 +197,111 @@ func TestSummaryJobEndToEnd(t *testing.T) {
 		t.Fatalf("missing-only job after manual edit selected %d docs, want 0", next.Total)
 	}
 }
+
+// Pilot finding P3: an item claimed ('running') when its job is cancelled
+// used to be requeued into the dead job on lease expiry, and the orphaned
+// queued/running item then blocked the document from ever being enqueued
+// again (dedup + partial unique index). Both the orphan sweep in
+// CreateSummaryJob and the parent-aware lease requeue are covered here.
+func TestCancelledJobItemsDoNotBlockReenqueue(t *testing.T) {
+	dsn := os.Getenv("KB_TEST_DATABASE_URL")
+	if dsn == "" || os.Getenv("KB_TEST_RESET_SCHEMA") != "1" {
+		t.Skip("set KB_TEST_DATABASE_URL and KB_TEST_RESET_SCHEMA=1 for the Postgres integration test")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	st, err := store.Open(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	if _, err := st.Pool.Exec(ctx, `drop schema if exists public cascade; create schema public;`); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.Migrate(ctx, "0005_summary_generation.sql"); err != nil {
+		t.Fatal(err)
+	}
+	boot, err := st.Bootstrap(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, _, err := st.CreateNativeDocument(ctx, store.CreateNativeInput{
+		SpaceID: boot.NativeSpaceID, SourceConnectionID: boot.NativeConnectionID,
+		Title: "Orphan candidate", Summary: "", DocType: "howto",
+		ContentMarkdown: "# Orphan\n\nBody of a document whose job keeps getting cancelled.",
+		OwnerType: "group", OwnerID: boot.AllEmployeesGroupID, Creator: "alice",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := st.PublishNativeDocument(ctx, d.ID, "alice"); err != nil {
+		t.Fatal(err)
+	}
+	itemStatus := func(jobID, docID string) string {
+		var status string
+		if err := st.Pool.QueryRow(ctx, `
+			select status from summary_job_items
+			where job_id = $1::uuid and doc_id = $2::uuid`, jobID, docID).Scan(&status); err != nil {
+			t.Fatal(err)
+		}
+		return status
+	}
+
+	// Path 1: the item is claimed (live lease) when the job is cancelled.
+	// The next CreateSummaryJob must sweep the orphan and re-enqueue the doc.
+	job, err := st.CreateSummaryJob(ctx, "admin", "test-model", "summary.test", store.SummaryScope{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if job.Total != 1 {
+		t.Fatalf("first job should select the blank doc: %+v", job)
+	}
+	item, ok, err := st.ClaimNextSummaryItem(ctx, time.Minute)
+	if err != nil || !ok {
+		t.Fatalf("claim: ok=%v err=%v", ok, err)
+	}
+	if err := st.CancelSummaryJob(ctx, job.ID); err != nil {
+		t.Fatal(err)
+	}
+	if got := itemStatus(item.JobID, item.DocID); got != "running" {
+		t.Fatalf("claimed item status after cancel = %q, want running (live lease)", got)
+	}
+	next, err := st.CreateSummaryJob(ctx, "admin", "test-model", "summary.test", store.SummaryScope{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if next.Total != 1 || next.Queued != 1 {
+		t.Fatalf("doc must be re-enqueueable after the orphan sweep: %+v", next)
+	}
+	if got := itemStatus(item.JobID, item.DocID); got != "skipped" {
+		t.Fatalf("swept orphan status = %q, want skipped", got)
+	}
+
+	// Path 2: the claimed item outlives its job and its lease expires; the
+	// requeue must close it instead of requeueing into the dead job.
+	item2, ok, err := st.ClaimNextSummaryItem(ctx, time.Minute)
+	if err != nil || !ok {
+		t.Fatalf("claim 2: ok=%v err=%v", ok, err)
+	}
+	if err := st.CancelSummaryJob(ctx, next.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.Pool.Exec(ctx, `
+		update summary_job_items set lease_until = now() - interval '1 minute'
+		where job_id = $1::uuid and doc_id = $2::uuid`, item2.JobID, item2.DocID); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.RequeueExpiredSummaryItems(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if got := itemStatus(item2.JobID, item2.DocID); got != "skipped" {
+		t.Fatalf("expired orphan status = %q, want skipped (not requeued into dead job)", got)
+	}
+	third, err := st.CreateSummaryJob(ctx, "admin", "test-model", "summary.test", store.SummaryScope{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if third.Total != 1 || third.Queued != 1 {
+		t.Fatalf("doc must be re-enqueueable after lease-expiry cleanup: %+v", third)
+	}
+}

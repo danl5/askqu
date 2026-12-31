@@ -76,10 +76,10 @@ go run ./cmd/kbeval -queries eval/queries.1.0.jsonl \
 database whose URL path contains `eval`. `KB_DENSE_MIN_SCORE` defaults to 0.50; setting
 it to 0 disables the dense similarity threshold for comparison/calibration (see the
 dense-score floor in [BASELINE.md](BASELINE.md)).
-Retrieval channels match the product by default: with the BGE-M3 embedder the lexical
-channel is off by default (dense-only, the v1/v1.1 frozen operating point);
-`KB_LEXICAL_MIN_SCORE=0` reproduces legacy hybrid, and `KB_LEXICAL_MIN_SCORE=999999`
-is the old dense-only spelling (still works, but now redundant).
+Retrieval channels match the product by default: hybrid (lexical + dense) with no
+lexical floor — the real-corpus pilot operating point. `KB_LEXICAL_MIN_SCORE=999999`
+runs dense-only, which is how the frozen v1/v1.1 dense-only reports are reproduced;
+`KB_LEXICAL_MIN_SCORE=0` is the explicit spelling of the default hybrid.
 
 Available thresholds (example):
 

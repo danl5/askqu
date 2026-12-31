@@ -175,6 +175,21 @@ func (s *Store) CreateSummaryJob(ctx context.Context, createdBy, model, promptVe
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
+	// Close orphaned items left by jobs that are no longer running (a
+	// cancelled job's running items used to be requeued into the dead job on
+	// lease expiry, blocking the document from ever being enqueued again —
+	// pilot finding P3). The partial unique index on active items would also
+	// reject the re-enqueue below.
+	if _, err := tx.Exec(ctx, `
+		update summary_job_items i
+		set status='skipped', finished_at=now(), lease_until=null,
+		    error='superseded: parent job no longer running'
+		from summary_jobs j
+		where j.id=i.job_id and j.status <> 'running'
+		  and i.status in ('queued', 'running')`); err != nil {
+		return SummaryJob{}, err
+	}
+
 	var id string
 	if err := tx.QueryRow(ctx, `
 		insert into summary_jobs (created_by, status, scope, model, prompt_version)
@@ -211,14 +226,25 @@ func (s *Store) CreateSummaryJob(ctx context.Context, createdBy, model, promptVe
 
 // RequeueExpiredSummaryItems recovers items whose worker disappeared. A third
 // lease expiry is terminal for that item; the job then becomes partial/failed.
+// Items whose parent job is no longer running (e.g. cancelled while claimed)
+// are closed as skipped instead of being requeued into the dead job.
 func (s *Store) RequeueExpiredSummaryItems(ctx context.Context) error {
 	if _, err := s.Pool.Exec(ctx, `
-		update summary_job_items
-		set status = case when attempts >= 3 then 'failed' else 'queued' end,
-		    error = case when attempts >= 3 then 'lease expired after retries' else 'lease expired; requeued' end,
+		update summary_job_items i
+		set status = case
+		      when j.status <> 'running' then 'skipped'
+		      when i.attempts >= 3 then 'failed'
+		      else 'queued' end,
+		    error = case
+		      when j.status <> 'running' then 'parent job no longer running'
+		      when i.attempts >= 3 then 'lease expired after retries'
+		      else 'lease expired; requeued' end,
 		    lease_until = null,
-		    finished_at = case when attempts >= 3 then now() else null end
-		where status='running' and lease_until is not null and lease_until < now()`); err != nil {
+		    finished_at = case when j.status <> 'running' or i.attempts >= 3 then now() else null end
+		from summary_jobs j
+		where j.id = i.job_id
+		  and i.status = 'running'
+		  and i.lease_until is not null and i.lease_until < now()`); err != nil {
 		return err
 	}
 	return s.refreshSummaryJobStates(ctx)

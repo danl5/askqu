@@ -2,32 +2,24 @@ package retrieval
 
 import "testing"
 
-func TestLexicalPlan(t *testing.T) {
+func TestLexicalFloor(t *testing.T) {
 	floor := 0.30
 	zero := 0.0
+	denseOnly := 999999.0
 	cases := []struct {
-		name            string
-		svc             *Service
-		denseDown       bool
-		wantParticipate bool
-		wantFloor       float64
+		name string
+		svc  *Service
+		want float64
 	}{
-		{"hybrid default, dense healthy", &Service{}, false, true, 0},
-		{"hybrid default, dense down", &Service{}, true, true, 0},
-		{"default-off suppresses lexical when dense healthy", &Service{LexicalDefaultOff: true}, false, false, 0},
-		{"default-off restores unfloored lexical when dense down", &Service{LexicalDefaultOff: true}, true, true, 0},
-		{"explicit floor beats default-off, healthy", &Service{LexicalDefaultOff: true, LexicalMinScore: &floor}, false, true, floor},
-		{"explicit floor beats default-off, degraded", &Service{LexicalDefaultOff: true, LexicalMinScore: &floor}, true, true, floor},
-		{"explicit floor without default-off", &Service{LexicalMinScore: &floor}, false, true, floor},
-		{"zero floor means no floor", &Service{LexicalMinScore: &zero}, false, true, 0},
-		{"explicit zero cancels default-off (legacy hybrid)", &Service{LexicalDefaultOff: true, LexicalMinScore: &zero}, false, true, 0},
+		{"unset means hybrid, lexical unfloored", &Service{}, 0},
+		{"explicit floor wins", &Service{LexicalMinScore: &floor}, floor},
+		{"explicit zero is unfloored hybrid", &Service{LexicalMinScore: &zero}, 0},
+		{"very high floor is dense-only operation", &Service{LexicalMinScore: &denseOnly}, denseOnly},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			participate, gotFloor := tc.svc.lexicalPlan(tc.denseDown)
-			if participate != tc.wantParticipate || gotFloor != tc.wantFloor {
-				t.Fatalf("lexicalPlan(denseDown=%v) = (%v, %v), want (%v, %v)",
-					tc.denseDown, participate, gotFloor, tc.wantParticipate, tc.wantFloor)
+			if got := tc.svc.lexicalFloor(); got != tc.want {
+				t.Fatalf("lexicalFloor() = %v, want %v", got, tc.want)
 			}
 		})
 	}

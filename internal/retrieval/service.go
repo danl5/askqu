@@ -26,35 +26,23 @@ type Service struct {
 	Glean           *glean.Client      // nil means external fallback is not configured
 	DenseMinScore   *float64           // nil = DefaultDenseMinScore; 0 disables
 	LexicalMinScore *float64           // nil/0 = no lexical floor; see LexicalMinScoreFromEnv
-	// LexicalDefaultOff suppresses the lexical channels while dense retrieval
-	// is healthy (the calibrated BGE-M3 default; see eval/open-docs/v1.1/REPORT.md).
-	// When dense is unavailable the unfloored lexical fallback is restored so a
-	// degraded deployment still returns results. Ignored when LexicalMinScore
-	// is set: an explicit floor always wins.
-	LexicalDefaultOff bool
 
 	cacheMu    sync.Mutex
 	queryCache map[string][]float32
 	cacheOrder []string
 }
 
-// lexicalPlan decides whether the lexical channels (chunk + L0 summary)
-// participate in fusion, and with which score floor. Any explicit
-// LexicalMinScore wins — including 0, which keeps the lexical channel on
-// unfloored and cancels LexicalDefaultOff. LexicalDefaultOff suppresses the
-// lexical channels only while dense retrieval is healthy; when dense is down
-// the unfloored lexical fallback is restored.
-func (s *Service) lexicalPlan(denseDown bool) (participate bool, floor float64) {
+// lexicalFloor reports the score floor for the lexical channels (chunk + L0
+// summary). The channels always participate in fusion: hybrid is the default
+// operating point (the real-corpus pilot showed dense-only structurally
+// failing on out-of-vocabulary identifiers). An explicit LexicalMinScore > 0
+// filters the channels, and a very high floor (e.g. 999999) effectively
+// disables them for dense-only operation.
+func (s *Service) lexicalFloor() float64 {
 	if s.LexicalMinScore != nil {
-		if *s.LexicalMinScore > 0 {
-			return true, *s.LexicalMinScore
-		}
-		return true, 0
+		return *s.LexicalMinScore
 	}
-	if s.LexicalDefaultOff && !denseDown {
-		return false, 0
-	}
-	return true, 0
+	return 0
 }
 
 func filterByScore(hits []store.SearchHit, floor float64) []store.SearchHit {
@@ -178,9 +166,8 @@ func (s *Service) Search(ctx context.Context, p domain.Principal, req Request) (
 		return resp, nil
 	}
 
-	// Lexical hits are fetched now but join fusion only after dense health is
-	// known: LexicalDefaultOff suppresses them in healthy dense mode, and a
-	// dense outage must restore the unfloored lexical fallback.
+	// Lexical hits are fetched up front: they always join fusion (hybrid is
+	// the default), and they keep the search usable when dense is down.
 	lex, err := s.Store.SearchLexical(ctx, q, allowed, 40)
 	if err != nil {
 		return resp, err
@@ -201,7 +188,6 @@ func (s *Service) Search(ctx context.Context, p domain.Principal, req Request) (
 	// Best dense score per doc across channels, for the relevance hint.
 	denseScoreByDoc := map[string]float64{}
 
-	denseDown := s.Embedder == nil
 	var denseIDs []string
 	if s.Embedder != nil {
 		vec, eerr := s.embedQueryCached(ctx, q)
@@ -210,7 +196,6 @@ func (s *Service) Search(ctx context.Context, p domain.Principal, req Request) (
 			if derr != nil {
 				// Dense failures should not make the lexical result unusable.
 				resp.Degraded = true
-				denseDown = true
 			} else {
 				threshold := DefaultDenseMinScore
 				if s.DenseMinScore != nil {
@@ -251,18 +236,16 @@ func (s *Service) Search(ctx context.Context, p domain.Principal, req Request) (
 			}
 		} else if eerr != nil {
 			resp.Degraded = true
-			denseDown = true
-		} else {
-			denseDown = true // dimension mismatch: dense unusable, keep the lexical fallback live
-		}
+		} // else: dimension mismatch — dense unusable, lexical channels carry the result
 	} else {
 		resp.Degraded = true // dense disabled: lexical-only result is explicit
 	}
 
-	// Lexical channels join fusion only now that dense health is known.
+	// Lexical channels always join fusion (hybrid default); an explicit floor
+	// filters them, and a very high floor effectively disables them.
 	lists := []search.RankedList{}
-	if participate, floor := s.lexicalPlan(denseDown); participate {
-		if floor > 0 {
+	{
+		if floor := s.lexicalFloor(); floor > 0 {
 			lex = filterByScore(lex, floor)
 			kept := sumLex[:0]
 			for _, h := range sumLex {

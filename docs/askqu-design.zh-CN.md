@@ -655,7 +655,7 @@ valid(bool), computed_at, reason_if_invalid
 - 检索总会给出 top-K，必须允许“证据不足”：没有足够相关候选时返回低相关/空结果和提示，不强推一篇文档。
 - 评测集加 `no_answer` 类；度量 Agent 是否在无证据时乱答。
 - 不提供未校准的“明确置信度”；对 Agent 来说，匹配原因 + 来源 + 适用范围更有用。
-- 当前实现用 `KB_DENSE_MIN_SCORE=0.50`（BGE-M3 fixture 校准）和可选的 `KB_LEXICAL_MIN_SCORE` 作为 no-answer 门槛；summary 的词法/向量通道沿用同一组阈值。BGE-M3 部署下词法通道默认关闭（dense-only 为 v1/v1.1 公开评测冻结操作点，见 `eval/open-docs/v1.1/REPORT.md`），dense 不可用时自动恢复无 floor 词法兜底；`KB_LEXICAL_MIN_SCORE>0` 重新启用词法，`=0` 恢复 legacy hybrid。换 embedding 模型或大改语料后必须用 `cmd/kbscore` / `tools/tune_thresholds.py` 重新校准，不能把阈值当通用常量。
+- 当前实现用 `KB_DENSE_MIN_SCORE=0.50`（BGE-M3 fixture 校准）和可选的 `KB_LEXICAL_MIN_SCORE` 作为 no-answer 门槛；summary 的词法/向量通道沿用同一组阈值。hybrid 是默认操作点：词法通道始终参与融合，不设 `KB_LEXICAL_MIN_SCORE` 时无 floor——真实语料 pilot 证明 dense-only 在词表外标识符上会结构性失败（返回空而不是排错序）。把 `KB_LEXICAL_MIN_SCORE` 设为很大的值（如 999999）即 dense-only 运行，v1/v1.1 公开评测冻结的 dense-only 数字也用它复现（见 `eval/open-docs/v1.1/REPORT.md`）。换 embedding 模型或大改语料后必须用 `cmd/kbscore` / `tools/tune_thresholds.py` 重新校准，不能把阈值当通用常量。
 
 **Glean 外部兜底（基础版，已确认接入 Client API）**
 

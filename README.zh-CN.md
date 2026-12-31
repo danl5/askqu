@@ -84,7 +84,7 @@ bash tools/smoke_models.sh    # 验证 BGE-M3 /embed 与 Qwen /v1/chat/completio
 | `KB_SUMMARY_LLM_BASE_URL` / `KB_SUMMARY_LLM_MODEL` | Compose 默认 `http://summary-model:8080/v1` / `Qwen3.5-4B-Q4_K_M`；纯后端部署不设置即关闭 worker |
 | `KB_SUMMARY_CONCURRENCY` / `KB_SUMMARY_TIMEOUT` | 本地 `1` / `300s`；summary 与 embedding 分开限资源 |
 | `KB_SUMMARY_CTX_SIZE` / `KB_SUMMARY_THREADS` | 默认 `8192` / `6`；其它 `SUMMARY_*` 参数见 `.env.example` 与 `compose.yaml` |
-| `KB_DENSE_MIN_SCORE` / `KB_LEXICAL_MIN_SCORE` | dense 默认 `0.50`；BGE-M3 下词法通道默认关闭（dense-only，降级时自动恢复无 floor 词法兜底）；设 `KB_LEXICAL_MIN_SCORE>0` 重新启用词法，`=0` 为 legacy hybrid |
+| `KB_DENSE_MIN_SCORE` / `KB_LEXICAL_MIN_SCORE` | dense 默认 `0.50`；默认为 hybrid（词法常开、无 floor）——标识符密集的语料需要它；设 `KB_LEXICAL_MIN_SCORE>0` 按分数过滤词法，`=999999` 为 dense-only |
 | `KB_GITHUB_TOKEN` / `KB_GLEAN_*` | 可选；凭据只放 env/Secret，不入库、不进 ConfigMap |
 
 - 换 embedding 模型/维度必须全量重建：`go run ./cmd/kbreindex`（或 `docker compose exec kb /kbreindex`），然后重跑 baseline、重新校准阈值。

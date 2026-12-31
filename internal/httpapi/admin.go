@@ -171,7 +171,9 @@ func (s *Server) handleAdminSync(w http.ResponseWriter, r *http.Request, p domai
 		writeError(w, http.StatusBadRequest, "github_not_configured", "no GitHub repos are configured")
 		return
 	}
-	results := s.GitHubSync(r.Context())
+	// A sync must outlive the HTTP request: a client disconnect must not
+	// interrupt it halfway through a repo (pilot finding, P1).
+	results := s.GitHubSync(context.WithoutCancel(r.Context()))
 	writeJSON(w, http.StatusOK, map[string]any{"results": results})
 }
 
@@ -222,7 +224,9 @@ func (s *Server) handleAdminReindex(w http.ResponseWriter, r *http.Request, p do
 		s.serverError(w, "list documents for reindex", err)
 		return
 	}
-	s.reindexIDs(r.Context(), ids, w)
+	// Same lifecycle rule as sync: a full reindex must not die with the
+	// client connection.
+	s.reindexIDs(context.WithoutCancel(r.Context()), ids, w)
 }
 
 func (s *Server) reindexIDs(ctx context.Context, ids []string, w http.ResponseWriter) {

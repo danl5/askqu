@@ -75,9 +75,10 @@ go run ./cmd/kbeval -queries eval/queries.1.0.jsonl \
 `kbevalseed -reset` 会 `drop schema public cascade`，仅接受 URL 路径包含
 `eval` 的一次性数据库。`KB_DENSE_MIN_SCORE` 默认 0.50；设 0 可关闭 dense
 相似度阈值，用于对比/校准（见 [BASELINE.md](BASELINE.md) 的 dense-score floor）。
-检索通道默认与产品一致：BGE-M3 embedder 下词法通道默认关闭（dense-only，
-v1/v1.1 冻结操作点）；`KB_LEXICAL_MIN_SCORE=0` 复现 legacy hybrid，
-`KB_LEXICAL_MIN_SCORE=999999` 是旧的 dense-only 写法（仍有效，但已多余）。
+检索通道默认与产品一致：hybrid（词法 + dense），词法无 floor——真实语料
+pilot 的操作点。`KB_LEXICAL_MIN_SCORE=999999` 即 dense-only 运行，v1/v1.1
+冻结的 dense-only 报告用它复现；`KB_LEXICAL_MIN_SCORE=0` 是默认 hybrid 的
+显式写法。
 
 可用阈值（示例）：
 

@@ -1,6 +1,6 @@
 # HANDOFF — AskQu current state
 
-Last updated: 2026-12-31 (**blob/ 站点重设计**: 弃 minima 主题改自绘 layout+CSS（衬线长文排版、问渠青 #0F766E、booktabs 表格、.scoreline 大数字组件）；写作规范从 README 移到 blob/CONTRIBUTING.md（不发布）；9 篇散文全部加 essay-meta/斜体导语/有机小节/scoreline 重排）  
+Last updated: 2026-12-31 (**pilot 缺陷修复 + 检索默认翻转为 hybrid**: 修复 pilot 暴露的 3 个产品缺陷（sync 绑定请求生命周期 P1、取消的 summary job 孤儿条目阻断重入队 P3、summary 并发与 llama.cpp --parallel 解耦）；代码默认从 dense-only 翻转为 hybrid（真实 repo pilot 证据），`KB_LEXICAL_MIN_SCORE=999999` 复现冻结 dense-only；E2E 双操作点与冻结报告逐 case 全精度一致）  
 Branch: `main`  
 Remote: `https://github.com/danl5/askqu.git`  
 Worktree: clean; always run `git log -5 --oneline` and `git status`.
@@ -103,8 +103,10 @@ Worktree: clean; always run `git log -5 --oneline` and `git status`.
   gate leaks 0 both. Reports:
   [`eval/open-docs/v1/REPORT.md`](eval/open-docs/v1/REPORT.md),
   [`eval/open-docs/v1.1/REPORT.md`](eval/open-docs/v1.1/REPORT.md).
-  Next: F1–F3 adjudication (needs user), CI tiers, and the product decision
-  on the retrieval default (pilot round 2 evidence below feeds it).
+  Frozen eval reports are unaffected by the code-default flip (they pin
+  `KB_LEXICAL_MIN_SCORE` explicitly). Product retrieval default DECIDED
+  2026-12-31: **hybrid in code** (see the pilot-缺陷修复 entry above).
+  Next: CI tiers (PR smoke = feature gates; nightly = full 420 × v1/v1.1).
 - **Done this session (真实私有 pilot 第二轮, 2026-12-30):** same private
   notes repo as the 12-29 round (post-split state: dir renames, env/ticket
   prefix renames; 54 knowledge docs after excluding a committed
@@ -276,7 +278,12 @@ Worktree: clean; always run `git log -5 --oneline` and `git status`.
   (`$RUN`/`$PSQL` idiom needs bash). `kb_group_members.source` CHECK
   allows only 'manual'/'okta_import'. `psql -c "a; b"` prints only the
   last statement's result. `nohup … &` inside a shell-tool command gets
-  reaped — launch long jobs as proper background shell calls instead.
+  reaped — and even a proper background shell call's spawned processes get
+  reaped when that call ends (2026-12-31: embed server died between calls,
+  eval silently ran lexical-only at hit 0.58 with 415/420 degraded — always
+  check the `degraded` count). Run the embed server AND the eval inside ONE
+  foreground shell call (start, poll the `"listening"` log line, run, trap
+  kill).
   `kbevalseed` flags: `-fixtures` (not `-fixture`), and the target DB
   must already exist (`createdb` first).
 - **Done this session (Phase 4):** dev+feature-only sweep (8 floor
@@ -313,31 +320,56 @@ Worktree: clean; always run `git log -5 --oneline` and `git status`.
   0.911). Report: [`eval/open-docs/v1.1/REPORT.md`](eval/open-docs/v1.1/REPORT.md).
   Generation scripts (`.tmp/gen_summaries.py`, `.tmp/build_v11_fixture.py`)
   are local-only, not committed; summaries are frozen in the fixture.
-- **Done this session (decisions + code default):** user adjudicated all 4
-  open items one by one. **(1) F1–F3**: F1 exact-009 = errata only (recorded
-  in v1 REPORT.md Errata section, no data change); F2 multi = multi-section
-  evidence confirmed (already locked in AUTHORING.md); F3 keep both weak
-  filter cases. **(2) Private suite**: local-only directory, NOT versioned
-  (reproducibility tradeoff accepted by user). **(3) CI tiers**: PR smoke =
-  feature-split gates; nightly = full 420 × v1/v1.1 at the frozen operating
-  point (implementation pending). **(4) dense-only → code default**:
-  implemented this session — `Service.LexicalDefaultOff` +
-  `lexicalPlan(denseDown)`: lexical channels (chunk + L0 summary) are
-  fetched but join fusion only after dense health is known; BGE-M3 embedder
-  + no explicit `KB_LEXICAL_MIN_SCORE` → lexical suppressed in healthy mode,
-  restored UNFLOORED when dense is down (embedder nil / embed error / dense
-  search error / dimension mismatch). Any explicit `KB_LEXICAL_MIN_SCORE`
-  wins, incl. `=0` (legacy hybrid). Wired in `cmd/kb` (model-name check,
-  log line) and `cmd/kbeval` (same rule, so eval runs mirror the product
-  default). **Verification**: `TestLexicalPlan` 9-case matrix +
-  `TestFilterByScore` pass; full `go test ./... -p 1` green; E2E on
-  kb_v11_eval — no-env run reproduces the frozen dense-only numbers EXACTLY
-  (0.934/0.919/0.746/0.777, conf 49), `KB_LEXICAL_MIN_SCORE=0` reproduces
-  legacy hybrid EXACTLY (0.854/0.831/0.549/0.609, conf 47). Docs updated:
-  `.env.example`, `README.md`, `docs/askqu-design.md`, `eval/README.md`,
-  `cmd/kb` header. NOTE: hash/dev and non-BGE-M3 embedders keep legacy
-  hybrid (name-gated); eval runner behavior changed — old hybrid reports
-  now need `KB_LEXICAL_MIN_SCORE=0` to reproduce.
+- **Done this session (decisions + code default, SUPERSEDED same day):**
+  user adjudicated all 4 open items. **(1) F1–F3**: F1 exact-009 = errata
+  only (recorded in v1 REPORT.md Errata section, no data change); F2 multi =
+  multi-section evidence confirmed (already locked in AUTHORING.md); F3 keep
+  both weak filter cases. **(2) Private suite**: local-only directory, NOT
+  versioned (reproducibility tradeoff accepted by user). **(3) CI tiers**:
+  PR smoke = feature-split gates; nightly = full 420 × v1/v1.1 at the frozen
+  operating point (implementation pending). **(4) code default**: first
+  implemented as dense-only (`LexicalDefaultOff` name-gate), then REVERSED
+  the same day per user directive — see the "pilot 缺陷修复 + hybrid 默认"
+  entry below for the final semantics.
+- **Done this session (pilot 缺陷修复 + 代码默认翻转为 hybrid, user
+  directive 2026-12-31: "修复3中问题。4中提到的默认设定，按照真实repo最优来调"):**
+  (a) **P1 — admin sync 绑定请求生命周期**: `internal/httpapi/admin.go`
+  `GitHubSync` 和全量 `reindexIDs` 改用 `context.WithoutCancel(r.Context())`，
+  客户端断开不再中断同步/重建索引。(b) **P3 — 取消的 summary job 孤儿条目
+  阻断重入队**: 根因 = `CancelSummaryJob` 只跳过 queued 条目，running 条目
+  租约到期后被 requeue 进已死 job，既挡去重又挡部分唯一索引
+  `summary_job_items_active_doc_idx`。修复（`internal/store/summaries.go`）：
+  `CreateSummaryJob` 事务内先把父 job 非 running 的 queued/running 孤儿扫为
+  `skipped`（`superseded: parent job no longer running`）；
+  `RequeueExpiredSummaryItems` join `summary_jobs`，父 job 不在 running 的
+  过期条目关闭为 skipped 而非 requeue。回归测试
+  `TestCancelledJobItemsDoNotBlockReenqueue`（两条路径都覆盖）通过。
+  (c) **summary 并发 vs llama.cpp --parallel 错配（~2.5x cache 抖动）**:
+  `compose.yaml` `KB_SUMMARY_CONCURRENCY` 默认跟随
+  `${KB_SUMMARY_PARALLEL:-1}`（嵌套默认，`docker compose config` 验证
+  PARALLEL=4 → CONCURRENCY=4），`.env.example` 注明耦合关系。
+  (d) **代码默认 dense-only → hybrid**: 真实 repo pilot 证据（dense-only
+  在 OOV 标识符语料结构性失败 dev Hit 0.879，hybrid 1.000）推翻上午的
+  dense-only 默认。`Service.LexicalDefaultOff` + `lexicalPlan(denseDown)`
+  删除，改为 `lexicalFloor()`（显式 `LexicalMinScore` 优先，否则 0）；
+  lexical 通道恒参与融合；`cmd/kb`/`cmd/kbeval` 的 BGE-M3 名称门控删除。
+  **新语义**: env 未设 = hybrid（lexical 无 floor + dense 0.50）；
+  `KB_LEXICAL_MIN_SCORE=999999` = dense-only（逐 case 复现冻结 v1/v1.1
+  报告）；`>0` = 带 floor 的 hybrid；`=0` = 显式 hybrid。
+  **验证**: `go build ./...`、全量 `go test ./... -p 1`（13 pkgs，
+  `TestLexicalFloor` 4 例替代 `TestLexicalPlan`）、`go vet ./...` 全绿；
+  E2E on kb_v11_eval（420 例，MPS embed server 18095 同 shell 前台拉起）—
+  无 env 运行与冻结 hybrid 报告 **0 case diff 全精度一致**
+  （0.8543046357615894/0.8311/0.5486/0.6090, conf 47），
+  `KB_LEXICAL_MIN_SCORE=999999` 与冻结 dense-only 报告 **0 case diff
+  全精度一致**（0.9338/0.9186/0.7459/0.7767, conf 49）。**注意**: 第一次
+  E2E 跑出 hit 0.58 是 embed server 进程被 shell 会话回收导致 415/420
+  degraded（lexical-only），不是代码问题 —— server 必须与 eval 在同一个
+  前台 shell 调用内拉起（见 Operator lessons）。Docs updated (bilingual):
+  `.env.example`, `README.md`(+zh), `docs/askqu-design.md`(+zh),
+  `eval/README.md`(+zh)。Blob: `blob/2026-12-31-two-corpus-evaluation.md`
+  (+zh) 结尾段落改写，如实记录默认设定当天翻转 + tripwire 被一次判断提前
+  触发。
 - **Done this session (rerank ablation, NEGATIVE RESULT):** user approved
   the rerank plan; implemented eval-side tooling (`kbeval -rerank-min-score`
   abstention gate, per-result `RerankScore` + per-case
