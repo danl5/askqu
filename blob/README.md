@@ -16,8 +16,13 @@ turn that is written down is worth more than a right turn that is not.
 - Sanitized: this is a public repo. Private pilot data is cited as
   "private pilot corpus" with numbers only — never name repos, tickets,
   clusters, companies, or internal domains.
+- Concluded things only: a blob records findings, insights, and
+  decisions. Open questions, untested hypotheses, and planned
+  experiments belong to the plan/roadmap docs
+  (`docs/eval-dataset-v1-plan.md`, HANDOFF next steps), not here.
 - A record is a pause button, not a tombstone: every "rejected" or
-  "not now" entry names the trigger that would reopen it.
+  "not now" entry names the trigger that would reopen it. A "revisit
+  when" trigger is part of a decision, not an open end.
 
 ## Entries
 

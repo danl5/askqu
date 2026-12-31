@@ -2,7 +2,7 @@
 
 # The summary's two jobs: measured retrieval, unmeasured token economy
 
-Date: 2026-12-31 · Status: watching (feature kept, claims scoped)
+Date: 2026-12-31 · Status: decided (feature kept; retrieval claims scoped to pilot scale)
 
 ## Context
 
@@ -42,10 +42,10 @@ fully populated with embeddings):
 semantic match in the set was boosted by its summary). Net: noise-level
 delta on every gate.
 
-**What was not measured:** tokens consumed per answered question with
-summary-first (progressive) returns vs chunk-dump returns. That experiment
-belongs to the consumption path, not the retrieval path, and needs an
-actual consumer loop to run.
+**What was not measured:** the consumption-side token-economy question
+(tokens per answered question, summary-first vs chunk-dump returns).
+That is an open experiment, and open experiments live in the plan docs —
+it is tracked in `docs/eval-dataset-v1-plan.md` §9, not in this journal.
 
 ## Trade-offs
 
@@ -69,5 +69,5 @@ wrong half of the result.
 
 - Corpus ≥ ~1k documents: rerun the retrieval A/B — doc-level routing has
   headroom there.
-- MCP/agent consumers report context pressure: run the token-economy
-  experiment (tokens per answered question, summary-first vs chunk-dump).
+- MCP/agent consumers report context pressure → the open token-economy
+  experiment tracked in `docs/eval-dataset-v1-plan.md` §9 becomes urgent.

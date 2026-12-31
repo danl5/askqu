@@ -209,6 +209,12 @@ The test suite records `expected.no_answer_mode` per the chosen behavior, and me
 4. **Metric breakdowns**: permission/lifecycle leaks separate from no_answer; add evidence recall / top-1.
 5. **public/private profiles**: same runner; public data is committed; private data uses paths/environment variables that never enter the repository.
 6. Keep gates such as `kbeval -min-hit/-min-recall/-min-no-answer/-fail-on-leak`; CI distinguishes PR smoke from nightly/release full suites.
+7. **Summary consumption-side (token-economy) evaluation**: the pilot A/B
+   (2026-12-31, private corpus) measured only the summary's retrieval
+   channel — zero gate delta at 54 docs. The progressive-disclosure role
+   (tokens per answered question, summary-first vs chunk-dump returns) has
+   no harness and no data; it needs a consumer-loop metric before any
+   claims are made. Background: `blob/2026-12-31-summary-two-roles.md`.
 
 ## 10. Execution phases
 

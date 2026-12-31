@@ -209,6 +209,10 @@ Query 分层维度：来源类型、领域、语言、长度、精确 vs 改述�
 4. **指标拆分**：permission/lifecycle leak 与 no_answer 分开；增加 evidence recall/top-1。
 5. **public/private profile**：同一 runner，public 数据入库；private 数据走不进仓库的路径/环境变量配置。
 6. 保持 `kbeval -min-hit/-min-recall/-min-no-answer/-fail-on-leak` 等门禁；CI 区分 PR smoke 与 nightly/release full suite。
+7. **摘要消费端（token 经济）评测**：pilot A/B（2026-12-31，私有语料）只测量了摘要的检索
+   通道——54 篇规模上门禁指标零差异。渐进式披露职能（每答对一题的总 token，摘要优先
+   vs chunk 堆叠返回）目前没有评测框架也没有数据；在任何声明之前需要先建立消费循环
+   指标。背景见 `blob/2026-12-31-summary-two-roles.zh-CN.md`。
 
 ## 10. 执行阶段
 
