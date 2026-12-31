@@ -1,6 +1,6 @@
 # HANDOFF — AskQu current state
 
-Last updated: 2026-12-31 (**deploy 层命名统一 askqu-***: k8s Service/Deployment/ConfigMap/Secret（kb-api→askqu-api、kb-embedding→askqu-embedding、kb-summary→askqu-summary、kb-config/secrets/tei 同理）+ compose 服务 `kb`→`api`，21 文件纯改名；二进制与 `KB_*` 环境变量不动。用户部署目标：腾讯云 TKE + TencentDB for PostgreSQL（手动控制台，先不写 Terraform）——TKE 适配要点见下）  
+Last updated: 2026-12-31 (**源管理设计定稿**: 用户管理源（owner+admin 管理 / 全员可发现名字+描述 / 内容按用户+组共享）、`source_secrets` 凭证表、`source_sync_runs` 统计、连接器路线（Confluence+推送 API 在 P1，Google Docs P2，Obsidian 不写连接器）；设计文档 `docs/source-management.md` 双语，P0 全量待实施）  
 Branch: `main`  
 Remote: `https://github.com/danl5/askqu.git`  
 Worktree: clean; always run `git log -5 --oneline` and `git status`.
@@ -392,6 +392,22 @@ Worktree: clean; always run `git log -5 --oneline` and `git status`.
   镜像在 ghcr.io 可能也要镜像。TEI 无状态可直接加副本（100 QPS 路径
   不一定需要 GPU）。TKE 控制台部署手册已在 chat 中给用户（未入仓库，
   需要时再整理成 deploy/ 文档）。
+- **Done this session (源管理设计定稿, user decisions 2026-12-31):**
+  设计文档 `docs/source-management.md` + `.zh-CN.md`（askqu-design §6.3
+  双语已加指针）。三项用户决策：(a) **可见性** = 管理权仅 owner+admin，
+  但源的名字/描述/owner 对全员可发现（便于找到该找谁要权限），内容
+  阅读按用户/组显式共享——三层模型（管理/发现/读内容）严格分离；
+  (b) **去重** = 按 (kind, 规范化URL) 去重，重复添加返回已有源并提示
+  申请权限；(c) **P0 全量** = 所有权 + 用户源 CRUD + `source_secrets`
+  （KB_SECRET_KEY 加密，只写不读）+ 统计端点 + `source_sync_runs`。
+  连接器路线：Confluence P1（schema 已留 kind，REST v2 + CQL 增量，
+  email+API token）、推送 ingestion API P1（`POST /api/sources/{id}/ingest`
+  按 external_id upsert，覆盖 Obsidian/Notion/CI 长尾）、**Obsidian 不
+  写连接器**（vault 在 git = GitHub 连接器已覆盖）、Google Docs P2
+  （OAuth 用户授权 + refresh token，最重）。其他决策：删源默认软删
+  （source_deleted）+ 可选异步 purge；每用户/每源配额；paused 暴露到
+  UI；webhook 同步 P2；ACL reconciliation 保持手动 + UI 漂移提示。
+  **下一步 = 实施 P0**（等用户开工指令）。
 - **Done this session (rerank ablation, NEGATIVE RESULT):** user approved
   the rerank plan; implemented eval-side tooling (`kbeval -rerank-min-score`
   abstention gate, per-result `RerankScore` + per-case

@@ -347,6 +347,10 @@ effective_read(principal, doc)
 
 ### 6.3 源适配
 
+> 源的所有权、用户管理源、凭证、统计与连接器路线见
+> [source-management.zh-CN.md](source-management.zh-CN.md)（2026-12-31 定稿）；
+> 本节保留源系统的 ACL 原则。
+
 #### GitHub
 
 - 已确认：代码托管在 GitHub Cloud（口述 GHC，按 Cloud 版本理解）；相关 repo 不迁移，源 repo 仍可能被所有有 read 权限的人直接读取。因此本系统的 `restricted` 只是**检索/Agent 上下文门禁**，不是源保密边界；UI 和对外说明必须明确这一点。

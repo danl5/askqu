@@ -347,6 +347,11 @@ effective_read(principal, doc)
 
 ### 6.3 Source adaptation
 
+> Source ownership, user-managed sources, credentials, stats, and the
+> connector roadmap are designed in
+> [source-management.md](source-management.md) (decided 2026-12-31); this
+> section keeps the source-system ACL principles.
+
 #### GitHub
 
 - Confirmed: code is hosted on GitHub Cloud (stated verbally as GHC, understood as the Cloud version); the relevant repos are not migrated, and source repos may still be read directly by everyone with read permission. Therefore this system's `restricted` is only a **retrieval/Agent context gate**, not a source confidentiality boundary; the UI and external documentation must state this clearly.
