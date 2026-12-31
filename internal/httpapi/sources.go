@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"teamkb/internal/confluencesource"
 	"teamkb/internal/domain"
 	"teamkb/internal/githubsource"
 	"teamkb/internal/store"
@@ -40,6 +41,12 @@ func (s *Server) sourceReadable(ctx context.Context, p domain.Principal, sw stor
 		readerGroup, allowedUsers = cfg.ReaderGroup, cfg.AllowedUsers
 	case "push":
 		var cfg pushSourceConfig
+		if err := json.Unmarshal(sw.Config, &cfg); err != nil {
+			return false
+		}
+		readerGroup, allowedUsers = cfg.ReaderGroup, cfg.AllowedUsers
+	case "confluence":
+		var cfg confluencesource.SpaceConfig
 		if err := json.Unmarshal(sw.Config, &cfg); err != nil {
 			return false
 		}
@@ -284,6 +291,8 @@ func (s *Server) handleUpdateSource(w http.ResponseWriter, r *http.Request, p do
 		s.updateGitHubSource(w, r, p, src)
 	case "push":
 		s.updatePushSource(w, r, p, src)
+	case "confluence":
+		s.updateConfluenceSource(w, r, p, src)
 	default:
 		writeError(w, http.StatusBadRequest, "bad_kind", "this source kind is not editable")
 	}
@@ -391,22 +400,35 @@ func (s *Server) handleSyncSource(w http.ResponseWriter, r *http.Request, p doma
 	if src == nil {
 		return
 	}
-	if src.Kind != "github" {
-		writeError(w, http.StatusBadRequest, "bad_kind", "only github sources can sync")
-		return
-	}
-	if s.GitHubSyncOne == nil {
-		writeError(w, http.StatusServiceUnavailable, "sync_unavailable", "GitHub sync is not configured on this server")
-		return
-	}
 	// Sync outlives the request connection (pilot lesson: a disconnected
 	// client must not abort an in-flight sync).
-	stats, err := s.GitHubSyncOne(context.WithoutCancel(r.Context()), src.ID)
-	if err != nil {
-		writeJSON(w, http.StatusOK, map[string]any{"stats": stats, "error": err.Error()})
-		return
+	ctx := context.WithoutCancel(r.Context())
+	switch src.Kind {
+	case "github":
+		if s.GitHubSyncOne == nil {
+			writeError(w, http.StatusServiceUnavailable, "sync_unavailable", "GitHub sync is not configured on this server")
+			return
+		}
+		stats, err := s.GitHubSyncOne(ctx, src.ID)
+		if err != nil {
+			writeJSON(w, http.StatusOK, map[string]any{"stats": stats, "error": err.Error()})
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"stats": stats})
+	case "confluence":
+		if s.ConfluenceSyncOne == nil {
+			writeError(w, http.StatusServiceUnavailable, "sync_unavailable", "Confluence sync is not configured on this server")
+			return
+		}
+		stats, err := s.ConfluenceSyncOne(ctx, src.ID)
+		if err != nil {
+			writeJSON(w, http.StatusOK, map[string]any{"stats": stats, "error": err.Error()})
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"stats": stats})
+	default:
+		writeError(w, http.StatusBadRequest, "bad_kind", "this source kind cannot sync")
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"stats": stats})
 }
 
 func (s *Server) handleSourceRuns(w http.ResponseWriter, r *http.Request, p domain.Principal) {

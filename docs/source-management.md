@@ -3,9 +3,12 @@
 # Source management design
 
 Status: **P0 implemented 2026-12-31** (migration `0006_source_ownership.sql`,
-`/api/sources*` endpoints, `/sources` web page); **push ingestion API
-implemented 2026-12-31** (migration `0007_push_source.sql`, kind `push`,
-`POST /api/sources/push` + `POST /api/sources/{id}/ingest`).
+`/api/sources*` endpoints, `/sources` web page); **P1 implemented
+2026-12-31** — push ingestion API (migration `0007_push_source.sql`, kind
+`push`, `POST /api/sources/push` + `POST /api/sources/{id}/ingest`) and the
+Confluence connector (`internal/confluencesource`: CQL `lastmodified`
+incremental, storage-format→markdown, basic-auth credential in
+`source_secrets` as kind `confluence_basic`).
 Supersedes the MVP's "admin-only sources" model. Related:
 [askqu-design.md](askqu-design.md) (overall design, ACL evaluation),
 [summary-design.md](summary-design.md) (summary pipeline the stats surface).
@@ -116,7 +119,7 @@ no stats — to users without read access.
 | Connector | Plan |
 | --- | --- |
 | **GitHub** | Done; extend with per-source credentials (§2) |
-| **Confluence** | **P1, first new connector.** Schema `kind` already reserved. REST v2: space → pages → storage-format-to-markdown; incremental via CQL `lastmodified`; credential = email + API token (basic auth) in `source_secrets` |
+| **Confluence** | **Done (P1, 2026-12-31).** Space → pages via CQL, incremental on `lastmodified`; storage-format XHTML rendered to markdown (`StorageToMarkdown`); deletion sweep against the full page-ID listing; credential = email + API token (basic auth) in `source_secrets` (`confluence_basic`), global fallback `KB_CONFLUENCE_EMAIL`/`KB_CONFLUENCE_API_TOKEN` |
 | **Push ingestion API** | **Done (P1, 2026-12-31).** Source kind `push` + `POST /api/sources/{id}/ingest` upserts a document by `external_id` with markdown + metadata (`"deleted":true` retires it). Content-hash skip, draft→publish, revive from `source_deleted`, same ACL/sharing rules as GitHub sources. One API covers the long tail — Obsidian (community plugin), Notion export scripts, CI push jobs — without building N connectors |
 | **Obsidian** | **No dedicated connector.** A vault in git (the common obsidian-git setup) is already served by the GitHub connector; anything else uses the push API |
 | **Google Docs** | **P2, heaviest.** Requires OAuth 2.0 user consent with refresh-token storage/rotation (a service account cannot see user docs without domain-wide delegation). Source unit = Drive folder; Docs exported to markdown via the Drive export API. Build only when actually demanded |
@@ -144,6 +147,5 @@ no stats — to users without read access.
 
 - **P0 (decided, full scope):** ownership + user source CRUD +
   `source_secrets` + stats endpoint + `source_sync_runs`.
-- **P1:** Confluence connector + push ingestion API (**push API done
-  2026-12-31**; Confluence remaining).
+- **P1 (done 2026-12-31):** Confluence connector + push ingestion API.
 - **P2:** Google Docs OAuth + webhook sync.

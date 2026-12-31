@@ -1,6 +1,6 @@
 # HANDOFF — AskQu current state
 
-Last updated: 2026-12-31 (**P1 推送 ingestion API 已实施**: migration 0007（kind `push`）+ `POST /api/sources/push` / `POST /api/sources/{id}/ingest` + `/sources` 页面推送源表单；全部测试绿。P1 剩余 = Confluence 连接器，设计见 `docs/source-management.md`)  
+Last updated: 2026-12-31 (**P1 全部完成**: 推送 ingestion API（0007，kind `push`）+ Confluence 连接器（`internal/confluencesource`：CQL lastmodified 增量、storage-format→markdown、basic-auth 凭证、删除扫描）；全部测试绿。P2 = Google Docs OAuth + webhook 同步，设计见 `docs/source-management.md`)  
 Branch: `main`  
 Remote: `https://github.com/danl5/askqu.git`  
 Worktree: clean; always run `git log -5 --oneline` and `git status`.
@@ -13,6 +13,42 @@ Worktree: clean; always run `git log -5 --oneline` and `git status`.
 
 ## Current handoff snapshot
 
+- **Done this session (2026-12-31, P1 Confluence 连接器):** new package
+  `internal/confluencesource` completes P1. `config.go`: `SpaceConfig`
+  (base_url/space_key + sharing fields), dedupe identity `host/SPACEKEY`
+  (`DisplayName`), store loader skipping deleted/paused. `client.go`:
+  basic-auth REST client — `ListPageIDs` (`/rest/api/content`, deletion
+  sweep) + `ChangedPages` (CQL `type=page and space=X [and lastmodified >
+  ...] order by lastmodified asc`, expand body.storage+labels, paginated).
+  `convert.go`: `StorageToMarkdown` — storage-format XHTML → markdown via
+  `golang.org/x/net/html` (new dep; go.mod upgraded x/sync, x/sys, x/text
+  along). Two regex preprocesses with ponytail notes: CDATA unwrap
+  (x/net/html only honors CDATA in SVG/MathML foreign content) and
+  self-closing ac:/ri: tag expansion (HTML parser ignores `/` on non-void
+  tags → sibling swallowing). Handles headings/lists/tables/links/images +
+  code/info/note/warning/tip/status macros; unknown elements transparent.
+  `syncer.go`: mirrors the GitHub lifecycle (hash skip, draft→publish,
+  source_deleted revive, labels+default_tags merge, per-user ACL via
+  `store.SetSourceACL`), cursor in `source_cursors` (scope
+  `confluence:<key>`, lastmodified RFC3339), deletion sweep only when the
+  ID listing succeeded and no page errored, every run in
+  `source_sync_runs`. API: `POST /api/sources/confluence` (+PATCH
+  dispatch, sync dispatch via `Server.ConfluenceSyncOne`, sourceReadable
+  case); credential email+API token validated as a pair (400) and stored
+  as `confluence_basic` "email:token". main.go: `confClientForSource`
+  (secret decrypt, fallback `KB_CONFLUENCE_EMAIL`/`KB_CONFLUENCE_API_TOKEN`,
+  BaseURL always per-source), `runConfluenceSync` loop
+  (`KB_CONFLUENCE_SYNC_INTERVAL`, else the github interval, else 30m).
+  Web `/sources`: third kind toggle Confluence (base_url/space_key/
+  email/api_token fields, rotate via edit form), kind badges, sync button
+  for github+confluence. Tests: converter unit (9 cases incl. CDATA code
+  with angle brackets, nested lists, ac:link/image/status/toc), syncer
+  integration with a fake Confluence server (full→incremental-noop→
+  update+delete sweep, tags merge, ACL alice-only, 3 sync runs), API
+  (create/secret roundtrip decrypt/dedupe 409/pair-400/identity-400/
+  share/sync dispatch). Verified: build/vet clean, `go test ./... -p 1
+  -count=1` all green, `npm run build` green. Docs bilingual; env vars in
+  .env.example/compose/README. P1 done; P2 = Google Docs OAuth + webhook.
 - **Done this session (2026-12-31, P1 推送 ingestion API):** source kind
   `push` (migration `0007_push_source.sql` widens the kind CHECK) covers
   the Obsidian/Notion/CI long tail without N connectors. `POST

@@ -92,6 +92,7 @@ GitHub 导入文档的标题和正文以 GitHub 为准，KB 内只允许改摘�
 - **三层可见性**：「我的源」列出你管理的源（含文档/索引/摘要计数与最近一次同步运行），「共享给我」是他人分享给你的源，「发现全部」展示其余源的名称/描述/所有者，方便你申请访问。
 - **删除**为软删除：文档立即停止被检索，重新添加同名仓库可恢复整个源。
 - 重复创建同一仓库会被拒绝并指向已存在的源——请联系其所有者或管理员开通访问。
+- **Confluence 源**（创建表单里的「Confluence」）导入整个空间：填写地址（如 `https://team.atlassian.net/wiki`）+ 空间 Key，可选账号邮箱 + API Token（只写不回显、加密存储；留空则用服务端全局 `KB_CONFLUENCE_EMAIL`/`KB_CONFLUENCE_API_TOKEN`）。同步按页面修改时间增量进行，页面消失后对应文档立即退出检索；页面标签会变成文档标签。
 - **推送源**（创建表单里的「推送 API」）通过 HTTP 写入文档而不是从 GitHub 拉取——适合 Obsidian 仓库、Notion 导出或 CI 任务。创建后用个人令牌调用 `POST /api/sources/<id>/ingest`，Body 如 `{"external_id": "notes/a.md", "title": "...", "markdown": "# ..."}`（按 `external_id` 幂等；发送 `"deleted": true` 删除该文档）。共享规则与 GitHub 源相同。
 
 ## 7. 让 Agent 使用 MCP

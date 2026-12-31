@@ -48,6 +48,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"teamkb/internal/confluencesource"
 	"teamkb/internal/embedding"
 	"teamkb/internal/githubsource"
 	"teamkb/internal/glean"
@@ -242,6 +243,58 @@ func main() {
 		return syncer.SyncRepoWith(syncCtx, cfg, client)
 	}
 	go runGitHubSync(ctx, syncGitHub, logger)
+
+	// Confluence connector: per-source basic-auth credential (email:token in
+	// source_secrets), global env fallback, instance URL always per source.
+	cSyncer := &confluencesource.Syncer{Store: st, Indexer: api.Indexer, Logger: logger}
+	confClientForSource := func(ctx context.Context, sourceID string) (*confluencesource.Client, error) {
+		if secretCipher != nil {
+			_, blob, err := st.GetSourceSecret(ctx, sourceID)
+			if err == nil && len(blob) > 0 {
+				value, derr := secretCipher.Decrypt(blob)
+				if derr != nil {
+					return nil, derr
+				}
+				email, token, _ := strings.Cut(value, ":")
+				return &confluencesource.Client{Email: email, Token: token}, nil
+			}
+			if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+				return nil, err
+			}
+		}
+		return &confluencesource.Client{
+			Email: os.Getenv("KB_CONFLUENCE_EMAIL"),
+			Token: os.Getenv("KB_CONFLUENCE_API_TOKEN"),
+		}, nil
+	}
+	syncConfluence := func(syncCtx context.Context) []confluencesource.SyncStats {
+		cfgs, lerr := confluencesource.LoadSpaceConfigsFromStore(syncCtx, st)
+		if lerr != nil {
+			logger.Error("load confluence sources", "err", lerr)
+			return []confluencesource.SyncStats{{Errors: []string{lerr.Error()}}}
+		}
+		return cSyncer.SyncAllWith(syncCtx, cfgs, confClientForSource)
+	}
+	api.ConfluenceSyncOne = func(syncCtx context.Context, sourceID string) (confluencesource.SyncStats, error) {
+		src, err := st.GetSource(syncCtx, sourceID)
+		if err != nil {
+			return confluencesource.SyncStats{}, err
+		}
+		if src.Kind != "confluence" {
+			return confluencesource.SyncStats{}, fmt.Errorf("source %s is %s, not confluence", sourceID, src.Kind)
+		}
+		cfg, err := confluencesource.ParseStoredSpaceConfig(src.Config)
+		if err != nil {
+			return confluencesource.SyncStats{}, err
+		}
+		client, err := confClientForSource(syncCtx, sourceID)
+		if err != nil {
+			return confluencesource.SyncStats{}, err
+		}
+		client.BaseURL = cfg.BaseURL
+		return cSyncer.SyncSpaceWith(syncCtx, cfg, client)
+	}
+	go runConfluenceSync(ctx, syncConfluence, logger)
 	srv := &http.Server{
 		Addr:              addr,
 		Handler:           api.Handler(),
@@ -277,6 +330,32 @@ func runGitHubSync(ctx context.Context, sync func(context.Context) []githubsourc
 		for _, st := range sync(ctx) {
 			logger.Info("github sync finished", "owner", st.Owner, "repo", st.Repo, "commit", st.Commit,
 				"files", st.Files, "created", st.Created, "updated", st.Updated,
+				"unchanged", st.Unchanged, "deleted", st.Deleted, "errors", len(st.Errors))
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(interval):
+		}
+	}
+}
+
+func runConfluenceSync(ctx context.Context, sync func(context.Context) []confluencesource.SyncStats, logger *slog.Logger) {
+	// KB_CONFLUENCE_SYNC_INTERVAL wins; else the github knob drives both
+	// loops on small deployments; else 30m.
+	interval := 30 * time.Minute
+	for _, raw := range []string{os.Getenv("KB_GITHUB_SYNC_INTERVAL"), os.Getenv("KB_CONFLUENCE_SYNC_INTERVAL")} {
+		if raw == "" {
+			continue
+		}
+		if d, err := time.ParseDuration(raw); err == nil && d > 0 {
+			interval = d
+		}
+	}
+	for {
+		for _, st := range sync(ctx) {
+			logger.Info("confluence sync finished", "space", st.SpaceKey,
+				"pages", st.Pages, "created", st.Created, "updated", st.Updated,
 				"unchanged", st.Unchanged, "deleted", st.Deleted, "errors", len(st.Errors))
 		}
 		select {

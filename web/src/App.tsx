@@ -26,6 +26,7 @@ import type {
   AdminGroup,
   AdminUser,
   APITokenInfo,
+  GitHubSourceConfig,
   GitHubSourceStatus,
   KBGroup,
   Me,
@@ -1594,9 +1595,10 @@ function AccountPage() {
 
 function SourcesPage() {
   const emptyForm = {
-    kind: 'github' as 'github' | 'push', name: '',
+    kind: 'github' as 'github' | 'push' | 'confluence', name: '',
     repo_url: '', branch: '', description: '', reader_group: '',
     allowed_users: '', include: '', exclude: '', default_tags: '', token: '',
+    base_url: '', space_key: '', email: '', api_token: '',
   }
   const [data, setData] = useState<SourcesResponse | null>(null)
   const [groups, setGroups] = useState<KBGroup[]>([])
@@ -1620,14 +1622,17 @@ function SourcesPage() {
   useEffect(() => { void load() }, [])
 
   function editSource(s: UserSource) {
-    const c = s.config ?? {}
+    const c = (s.config ?? {}) as GitHubSourceConfig & { base_url?: string; space_key?: string }
+    const kind = s.kind === 'push' ? 'push' : s.kind === 'confluence' ? 'confluence' : 'github'
     setEditing(s)
     setForm({
       ...emptyForm,
-      kind: s.kind === 'push' ? 'push' : 'github',
-      name: s.kind === 'push' ? s.display_name : '',
-      repo_url: s.kind === 'github' ? `https://github.com/${s.display_name}` : '',
+      kind,
+      name: kind === 'push' ? s.display_name : '',
+      repo_url: kind === 'github' ? `https://github.com/${s.display_name}` : '',
       branch: c.branch ?? '',
+      base_url: c.base_url ?? '',
+      space_key: c.space_key ?? '',
       description: s.description ?? '',
       reader_group: c.reader_group ?? '',
       allowed_users: (c.allowed_users ?? []).join(', '),
@@ -1651,10 +1656,22 @@ function SourcesPage() {
       if (editing) {
         const body = editing.kind === 'push'
           ? shared
-          : { ...shared, repo_url: form.repo_url.trim(), branch: form.branch.trim(),
-              include: splitList(form.include), exclude: splitList(form.exclude) }
+          : editing.kind === 'confluence'
+            ? { ...shared, base_url: form.base_url.trim(), space_key: form.space_key.trim(),
+                email: form.email.trim() || undefined, api_token: form.api_token.trim() || undefined }
+            : { ...shared, repo_url: form.repo_url.trim(), branch: form.branch.trim(),
+                include: splitList(form.include), exclude: splitList(form.exclude) }
         await api(`/api/sources/${editing.id}`, { method: 'PATCH', body: JSON.stringify(body) })
         setNote('来源已保存')
+      } else if (form.kind === 'confluence') {
+        const res = await api<{ source_id: string; revived: boolean }>('/api/sources/confluence', {
+          method: 'POST',
+          body: JSON.stringify({
+            ...shared, base_url: form.base_url.trim(), space_key: form.space_key.trim(),
+            email: form.email.trim() || undefined, api_token: form.api_token.trim() || undefined,
+          }),
+        })
+        setNote(res.revived ? 'Confluence 源已恢复（同名源此前被删除）' : 'Confluence 源已创建，点击"同步"拉取页面')
       } else if (form.kind === 'push') {
         const res = await api<{ source_id: string; revived: boolean; ingest_url: string }>('/api/sources/push', {
           method: 'POST',
@@ -1755,21 +1772,24 @@ function SourcesPage() {
           <tbody>
             {data!.managed.map((s) => <tr key={s.id}>
               <td>
-                {s.display_name} <Badge tone={s.kind === 'push' ? 'blue' : 'slate'}>{s.kind === 'push' ? '推送' : 'GitHub'}</Badge>
+                {s.display_name}{' '}
+                <Badge tone={s.kind === 'push' ? 'blue' : s.kind === 'confluence' ? 'amber' : 'slate'}>
+                  {s.kind === 'push' ? '推送' : s.kind === 'confluence' ? 'Confluence' : 'GitHub'}
+                </Badge>
                 {s.description && <div className="muted small">{s.description}</div>}
               </td>
               <td><Badge tone={s.status === 'active' ? 'green' : 'amber'}>{s.status}</Badge></td>
               <td>{s.documents_active} / {s.documents_total}</td>
               <td>{s.indexed}</td>
               <td>{s.summarized}</td>
-              <td>{s.kind !== 'github'
+              <td>{s.kind === 'push'
                 ? <span className="muted small">—</span>
                 : s.has_secret
                   ? <Badge tone="blue">专属</Badge>
-                  : <span className="muted small">{data!.token_configured ? '全局' : '无'}</span>}</td>
+                  : <span className="muted small">{s.kind === 'github' ? (data!.token_configured ? '全局' : '无') : '全局/无'}</span>}</td>
               <td>{runBadge(s.last_run)}</td>
               <td>
-                {s.kind === 'github' && <button className="button ghost small" disabled={busy} onClick={() => void syncSource(s)}>同步</button>}
+                {s.kind !== 'push' && <button className="button ghost small" disabled={busy} onClick={() => void syncSource(s)}>同步</button>}
                 <button className="button ghost small" disabled={busy} onClick={() => editSource(s)}>编辑</button>
                 <button className="button ghost small" disabled={busy} onClick={() => void showRuns(s.id, s.display_name)}>运行</button>
                 {s.kind === 'github' && data!.secrets_enabled && <button className="button ghost small" disabled={busy} onClick={() => void setSecret(s)}>凭证</button>}
@@ -1783,6 +1803,7 @@ function SourcesPage() {
         <h3 style={{ marginTop: 22 }}>{editing ? `编辑 ${editing.display_name}` : '添加知识源'}</h3>
         {!editing && <div className="form-actions" style={{ marginBottom: 12 }}>
           <button className={`button small ${form.kind === 'github' ? 'primary' : 'ghost'}`} onClick={() => setForm({ ...form, kind: 'github' })}>GitHub 仓库</button>
+          <button className={`button small ${form.kind === 'confluence' ? 'primary' : 'ghost'}`} onClick={() => setForm({ ...form, kind: 'confluence' })}>Confluence</button>
           <button className={`button small ${form.kind === 'push' ? 'primary' : 'ghost'}`} onClick={() => setForm({ ...form, kind: 'push' })}>推送 API</button>
         </div>}
         <div className="form-grid">
@@ -1793,6 +1814,22 @@ function SourcesPage() {
           {form.kind === 'github' && <label>
             分支（留空 = 默认分支）
             <input value={form.branch} onChange={(e) => setForm({ ...form, branch: e.target.value })} placeholder="main" />
+          </label>}
+          {form.kind === 'confluence' && <label>
+            Confluence 地址 *
+            <input value={form.base_url} disabled={Boolean(editing)} onChange={(e) => setForm({ ...form, base_url: e.target.value })} placeholder="https://wiki.example.com 或 https://team.atlassian.net/wiki" />
+          </label>}
+          {form.kind === 'confluence' && <label>
+            空间 Key *
+            <input value={form.space_key} disabled={Boolean(editing)} onChange={(e) => setForm({ ...form, space_key: e.target.value })} placeholder="ENG" />
+          </label>}
+          {form.kind === 'confluence' && <label>
+            账号邮箱（basic auth，可留空）
+            <input value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="alice@example.com" autoComplete="off" />
+          </label>}
+          {form.kind === 'confluence' && <label>
+            API Token（只写不回显；留空用服务端全局凭证）
+            <input type="password" value={form.api_token} onChange={(e) => setForm({ ...form, api_token: e.target.value })} placeholder="ATATT3x…" autoComplete="new-password" />
           </label>}
           {form.kind === 'push' && <label className="full">
             源名称 *（Obsidian 仓库、Notion 导出、CI 推送等共用一个入口）
@@ -1834,7 +1871,7 @@ function SourcesPage() {
           创建后用个人令牌调用 <code>POST /api/sources/&lt;id&gt;/ingest</code> 写入文档（按 external_id 幂等更新，<code>"deleted":true</code> 删除）。
         </p>}
         <div className="form-actions">
-          <button className="button primary small" disabled={busy || (form.kind === 'github' ? !form.repo_url.trim() : !form.name.trim())} onClick={() => void saveSource()}>
+          <button className="button primary small" disabled={busy || (form.kind === 'github' ? !form.repo_url.trim() : form.kind === 'confluence' ? !form.base_url.trim() || !form.space_key.trim() : !form.name.trim())} onClick={() => void saveSource()}>
             {editing ? '保存修改' : '创建来源'}
           </button>
           {editing && <button className="button ghost small" disabled={busy} onClick={() => { setEditing(null); setForm(emptyForm) }}>取消编辑</button>}

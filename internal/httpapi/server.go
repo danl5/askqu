@@ -16,6 +16,7 @@ import (
 	"strings"
 	"time"
 
+	"teamkb/internal/confluencesource"
 	"teamkb/internal/domain"
 	"teamkb/internal/githubsource"
 	"teamkb/internal/indexing"
@@ -42,6 +43,8 @@ type Server struct {
 	// GitHubSyncOne triggers an immediate sync of one source by id, resolving
 	// its per-source credential when present. Nil when GitHub is not wired.
 	GitHubSyncOne func(context.Context, string) (githubsource.SyncStats, error)
+	// ConfluenceSyncOne is the Confluence counterpart of GitHubSyncOne.
+	ConfluenceSyncOne func(context.Context, string) (confluencesource.SyncStats, error)
 	// GitHubTokenConfigured reports whether a server-level read token is set.
 	// Tokens are deliberately never stored in source_connections.config.
 	GitHubTokenConfigured bool
@@ -95,6 +98,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/sources", s.withAuth(s.handleListSources))
 	mux.HandleFunc("POST /api/sources/github", s.withAuth(s.handleCreateGitHubSource))
 	mux.HandleFunc("POST /api/sources/push", s.withAuth(s.handleCreatePushSource))
+	mux.HandleFunc("POST /api/sources/confluence", s.withAuth(s.handleCreateConfluenceSource))
 	mux.HandleFunc("POST /api/sources/{id}/ingest", s.withAuth(s.handleIngestPushDocument))
 	mux.HandleFunc("PATCH /api/sources/{id}", s.withAuth(s.handleUpdateSource))
 	mux.HandleFunc("DELETE /api/sources/{id}", s.withAuth(s.handleDeleteSource))

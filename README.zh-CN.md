@@ -87,6 +87,7 @@ bash tools/smoke_models.sh    # 验证 BGE-M3 /embed 与 Qwen /v1/chat/completio
 | `KB_DENSE_MIN_SCORE` / `KB_LEXICAL_MIN_SCORE` | dense 默认 `0.50`；默认为 hybrid（词法常开、无 floor）——标识符密集的语料需要它；设 `KB_LEXICAL_MIN_SCORE>0` 按分数过滤词法，`=999999` 为 dense-only |
 | `KB_GITHUB_TOKEN` / `KB_GLEAN_*` | 可选；凭据只放 env/Secret，不入库、不进 ConfigMap |
 | `KB_SECRET_KEY` | 可选；32 字节的 base64（`openssl rand -base64 32`），用于加密 `/sources` 用户自建源的专属凭证（`source_secrets`）；不设置则凭证 API 关闭，所有源回退到 `KB_GITHUB_TOKEN` |
+| `KB_CONFLUENCE_EMAIL` / `KB_CONFLUENCE_API_TOKEN` | 可选；Confluence 源的全局回退凭证（源专属邮箱 + API Token 在 `/sources` 页面设置并加密存储） |
 
 - 换 embedding 模型/维度必须全量重建：`go run ./cmd/kbreindex`（或 `docker compose exec api /kbreindex`），然后重跑 baseline、重新校准阈值。
 - 已有 summary 迁移时标 `existing`；人工编辑标 `human`；LLM 生成标 `llm`，并记录 model / generated_at / input_hash / prompt_version。**stale 不等于 missing，默认任务不会自动更新 stale 摘要**。
