@@ -115,10 +115,25 @@ export interface DiscoverSource {
   status: string
 }
 
+export interface AccessRequest {
+  id: string
+  source_id: string
+  source_name: string
+  source_kind: string
+  requester_user_id: string
+  message: string
+  status: 'pending' | 'approved' | 'denied'
+  created_at: string
+  decided_by?: string
+  decided_at?: string
+}
+
 export interface SourcesResponse {
   managed: UserSource[]
   shared: UserSource[]
   discover: DiscoverSource[]
+  access_requests: AccessRequest[]
+  my_requests: AccessRequest[]
   secrets_enabled: boolean
   token_configured: boolean
 }
@@ -186,9 +201,75 @@ export interface TagConfirmItem {
   tags: string[]
 }
 
+export interface DocFeedback {
+  id: string
+  doc_id: string
+  doc_title: string
+  owner_type: string
+  owner_id: string
+  reporter_user_id: string
+  kind: 'wrong' | 'outdated' | 'wrong_perspective' | 'duplicate'
+  comment: string
+  status: 'open' | 'resolved'
+  created_at: string
+  resolved_by?: string
+  resolved_at?: string
+}
+
+export interface DuplicateDoc {
+  doc_id: string
+  title: string
+  owner_type: string
+  owner_id: string
+  source_id: string
+  updated_at: string
+}
+
+export interface DuplicateCluster {
+  content_hash: string
+  docs: DuplicateDoc[]
+}
+
+export interface OwnerlessDoc {
+  doc_id: string
+  title: string
+  owner_type: string
+  owner_id: string
+  reason: 'user_inactive' | 'group_empty'
+  updated_at: string
+}
+
 export interface WorkspaceResponse {
   reviews: ReviewQueueItem[]
   tag_confirmations: TagConfirmItem[]
+  feedback: DocFeedback[]
+  duplicates: DuplicateCluster[]
+  ownerless?: OwnerlessDoc[]
+}
+
+export interface QualityWindow {
+  days: number
+  queries: number
+  no_results: number
+  no_result_rate: number
+}
+
+export interface TopQuery {
+  query: string
+  count: number
+  no_result: boolean
+}
+
+export interface NoResultSample {
+  principal_id: string
+  query: string
+  ts: string
+}
+
+export interface QualityStats {
+  windows: QualityWindow[]
+  top_queries: TopQuery[]
+  no_result_samples: NoResultSample[]
 }
 
 export interface SearchSection {

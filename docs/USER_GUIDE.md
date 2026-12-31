@@ -82,6 +82,8 @@ On the create/edit page you can enter `tags` (comma-separated), or send `"tags":
 - Only the owner, owner group members, or admins can modify visibility and metadata.
 - A document can be transferred to a KBGroup in the "Governance" panel, or marked expired / re-enabled.
 - **Review schedule**: the Governance panel sets a freshness policy (evergreen / review on signal / scheduled review) and a next review date; due documents appear in the sidebar "待办" (`/workspace`) with a one-click "标记已复核". "待办" also lists documents whose tags no human has ever confirmed (mostly machine tags from imports) — confirming stamps them as human-sourced. Both queues contain only documents you can manage.
+- **Reader feedback**: every document page has a "反馈" card (visible to any reader) to flag content as wrong, outdated, wrong-perspective, or duplicate, with an optional comment. Reports land in the owner's "待办" queue ("读者反馈"), where they can be marked resolved.
+- "待办" also surfaces **duplicate clusters** (active documents with byte-identical content — keep one, retire the rest) and, for admins, **ownerless documents** (owner user deactivated or owner group has zero members; transfer them from the Governance panel).
 - `deprecated` documents no longer appear in search by default, but their records remain; KB-native documents can be permanently deleted from the body page — there is no recycle bin.
 
 ## 6. Connecting GitHub sources
@@ -91,6 +93,7 @@ The `/sources` page (sidebar "知识源") lets any signed-in user connect a GitH
 - **Create**: paste the repo URL or `owner/repo`, optionally pick a branch, a reader KBGroup, individual readers, include/exclude path prefixes, and a per-source GitHub PAT (stored encrypted, write-only; requires the server to set `KB_SECRET_KEY`, otherwise the server-level token applies).
 - **Ownership**: you own the sources you create; only you and admins can edit, sync, rotate the credential, or delete them. New sources are readable by you alone until you share them via a reader group or a user list.
 - **Tiers**: "我的源" lists what you manage (with document/index/summary counters and the latest sync run), "共享给我" what others shared with you, "发现全部" every other source's name/description/owner so you can ask for access.
+- **Access requests**: in "发现全部", click "申请访问" on a source (with an optional message) — the owner sees the request in their "访问申请" panel on the same page; approval adds you to the source's reader list and you can search its documents immediately. You can withdraw a pending request ("撤回"), and re-request after a denial.
 - **Delete** is a soft delete: documents stop being searchable immediately, and re-adding the same repo revives the source.
 - **Pause/resume**: "暂停" stops syncing (or ingestion, for push sources) while the imported documents stay searchable; "恢复" resumes.
 - **Quotas**: the number of sources per user and documents per source are capped (defaults 20 / 5000; admins tune them via `KB_MAX_SOURCES_PER_USER` and `KB_MAX_DOCUMENTS_PER_SOURCE`). Over the limit you get `quota_exceeded` — delete an old source or ask an admin to raise it.

@@ -228,4 +228,6 @@ POST /api/admin/summaries/jobs/{id}/retry-failed
 - 修改 Go 代码后：`docker compose up -d --build api`；改前端后先 `cd web && npm run build`。
 - 文档删除：**KB 原生文档**的 owner / owner group / admin 可在正文页点“删除”，永久删除文档、版本、chunks 和 embedding；没有回收站。GitHub 导入文档不能从 KB 硬删除（源同步会再导入），请把状态标为 `deprecated`/`superseded` 或在源仓库删除。管理员页有“重建全部索引”；单篇可用 CLI `/kbreindex -doc <id>`；`POST /api/admin/reindex` 和 `/admin` 的“立即同步”均可使用。
 - 中文词法通道使用 PostgreSQL `simple` 配置，分词较基础；中文查询质量目前主要依赖语义通道。
-- 当前不支持 Okta OIDC、Confluence、Webhook、100 QPS 任意查询、HA/K8s 集群验收；这些不属于第一版 1.0 的个人项目试用范围。
+- **检索质量**：每次搜索都会写入 `query_logs`（principal、查询词、结果 id、延迟）。管理后台「质量」页（`/admin?tab=quality`，后端 `GET /api/admin/quality`）展示 7/30 天无结果率、30 天高频查询和最近无结果样本——这是知识覆盖缺口的核心信号。**隐私**：查询日志包含用户 id 和原始查询词，仅 admin 可读；大规模推广前应制定保留/脱敏策略（设计文档建议 30–90 天）。
+- **审计导出**：`GET /api/admin/audit?format=csv&since=YYYY-MM-DD`（仅 admin；不带 `format=csv` 返回 JSON，默认窗口 30 天，上限 1 万行）导出审计轨迹——owner 转移、生命周期变更、复核计划、访问授权、反馈处理等。「质量」页有「导出审计 CSV」按钮。
+- 当前不支持 Okta OIDC、100 QPS 任意查询、HA/K8s 集群验收；这些不属于第一版 1.0 的个人项目试用范围。

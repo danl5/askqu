@@ -1,6 +1,6 @@
 # HANDOFF — AskQu current state
 
-Last updated: 2026-12-31 (**「待办」工作台第一片完成**: Phase 2 owner review 流——review 计划/完成接线 + `/workspace` 过期复核与待确认标签双队列 + 治理面板复核块；全部测试绿。待办剩余子队列：错误反馈、重复/冲突、无主文档)  
+Last updated: 2026-12-31 (**治理三件套完成**: 待办剩余子队列（读者反馈/重复检测/无主文档）+ 源访问申请流 + 检索质量看板与审计导出；migration 0008，全部测试绿。用户明确跳过 Google Docs OAuth)  
 Branch: `main`  
 Remote: `https://github.com/danl5/askqu.git`  
 Worktree: clean; always run `git log -5 --oneline` and `git status`.
@@ -13,6 +13,72 @@ Worktree: clean; always run `git log -5 --oneline` and `git status`.
 
 ## Current handoff snapshot
 
+- **Done this session (2026-12-31, 治理三件套：反馈/重复/无主 + 访问申请 + 质量看板):**
+  user directive "继续，完成123，4暂时不做" (1=待办剩余子队列, 2=访问申请流,
+  3=质量看板+审计导出; 4=Google Docs OAuth skipped). Migration
+  `migrations/0008_feedback_access.sql`: `doc_feedback` (kind CHECK
+  wrong/outdated/wrong_perspective/duplicate, status open/resolved) +
+  `source_access_requests` (unique partial index = one pending per
+  (source, requester)). **Query logging needed NO new table** — `query_logs`
+  has existed since 0001 (like the review columns), just unwired; now
+  `store.LogQuery` called from handleSearch (best-effort, warn on error,
+  never fails the request).
+  **Item 1** `internal/store/feedback.go`: `AddDocFeedback`,
+  `ResolveDocFeedback` (audited), `DocFeedbackDocID` (for manage-gating),
+  `ListOpenFeedback`, `ListDuplicateClusters` (exact content_hash match
+  across active docs — cheap v1; near-dup/LLM conflicts annotated out of
+  scope), `ListOwnerlessDocs` (user owner inactive/missing OR group owner
+  zero members; group owner_id matched as UUID or name). API:
+  `POST /api/docs/{id}/feedback` (any reader, read-gated via AuthorizeGet),
+  `POST /api/feedback/{id}/resolve` (manage-gated, 409 on re-resolve);
+  `GET /api/workspace` extended with `feedback` (CanManage-filtered),
+  `duplicates` (cluster kept only when caller manages ≥2 docs), `ownerless`
+  (admin-only key). Web: /workspace three new sections (读者反馈 with
+  resolve, 疑似重复 clusters, 无主文档 admin), doc detail FeedbackCard for
+  all readers (kind select + comment).
+  **Item 2** `internal/store/access.go` + `internal/httpapi/access.go`:
+  `POST /api/sources/{id}/access-requests` (400 already_has_access for
+  owner/manager/readable, 409 dup pending), `POST
+  /api/access-requests/{id}/approve|deny` (manage-gated via
+  loadManageableRequest, 404 for non-managers, 409 already_decided),
+  `DELETE /api/access-requests/{id}` (requester cancels own pending).
+  **Key correctness call:** `ApproveAccessRequest` is ONE tx — request →
+  approved + source config update + **backfill all existing
+  source_acl_snapshots** (otherwise the grant only applies to future
+  syncs). Config manipulation is kind-agnostic via map keys
+  `reader_group`/`allowed_users` (`sourceSharing`/`appendAllowedUser`);
+  `sourceReadable` refactored to the shared `sourceConfigReadable`
+  (per-kind switch deleted). `GET /api/sources` folds in
+  `access_requests` (pending, filtered to sources caller manages) +
+  `my_requests`. Web /sources: discover table 申请访问 button /
+  待审批+撤回 state; 访问申请 approval panel (批准/拒绝).
+  **Item 3** `internal/store/querylog.go` + `internal/httpapi/quality.go`:
+  `QualityStats` (7/30d windows with no-result rates via
+  `make_interval(days => $1)` — pgx type-inference gotcha with `||`;
+  top-10 queries 30d with all-empty flag; 20 recent no-result samples),
+  `ListAuditEvents` (since + 10k cap, ponytail-noted). Routes: `GET
+  /api/admin/quality` + `GET /api/admin/audit?format=csv&since=YYYY-MM-DD`
+  (both requireAdmin; JSON default, CSV via encoding/csv with
+  Content-Disposition). Web: admin「质量」tab (QualityPanel — windows
+  table, top queries, no-result samples, 导出审计 CSV via
+  fetch→blob→objectURL because the SPA uses bearer headers, not cookies).
+  Test-env migration pin bumped to 0008 (`newSourceAPITestEnv`).
+  Tests (all in httpapi): feedback flow (bad kind 400, unreadable 404,
+  submit→owner queue, bob resolve 404, resolve→409 re-resolve), duplicates
+  (same-bytes cluster, distinct excluded, bob isolation), ownerless
+  (user_inactive via SQL deactivate + group_empty via empty-group
+  transfer; admin sees both, regular user gets no key), access request
+  flow (full lifecycle incl. **bob reads doc immediately after approve**
+  = snapshot backfill verified, discover→shared transition), quality
+  (windows/top/no-result; degraded-mode retrieval caveat — test env has
+  no embedder so even matching queries return empty, the "hit" case is
+  logged directly via store.LogQuery), audit export (403 non-admin, 400
+  bad since, JSON + CSV content). Verified: build/vet clean, `go test
+  ./... -p 1 -count=1` all green (15 pkgs), `npm run build` green. Docs
+  bilingual: USER_GUIDE §5 (feedback/duplicates/ownerless) + §6 (access
+  requests), ADMIN_GUIDE §6 (quality dashboard + audit export + query-log
+  privacy note; stale "Confluence/webhooks unsupported" line fixed),
+  source-management §1 access-request annotation + phasing.
 - **Done this session (2026-12-31, 「待办」工作台 / owner review 流):**
   askqu-design Phase 2 "my workspace" first slice (user picked it over
   access-request/quality-dashboard/audit-export; Google Docs deferred by

@@ -56,8 +56,14 @@ alter table source_connections
   concept. A user-created source defaults to **owner-only reading**
   (`source_acl_snapshots.allowed_users` already supports per-user grants).
   Sharing = the owner picks a KB group they belong to (`reader_group`) and/or
-  grants individual users. The access-request flow itself stays manual in P0
-  (the discover view shows the owner to contact).
+  grants individual users. ~~The access-request flow itself stays manual in
+  P0~~ **Access requests are implemented (2026-12-31):** `POST
+  /api/sources/{id}/access-requests` from the discover tier; the owner/admin
+  approves or denies from the /sources page (`POST
+  /api/access-requests/{id}/approve|deny`, the requester can withdraw with
+  `DELETE`). Approval appends the requester to `allowed_users` **and
+  backfills existing `source_acl_snapshots` in the same transaction**, so
+  access is immediate — no waiting for the next sync.
 - **Dedupe (decided):** sources are deduplicated by `(kind, canonical URL)`.
   Adding an existing repo/space returns the existing source with a
   "request access from owner/admin" hint instead of silently burning
@@ -158,5 +164,6 @@ no stats — to users without read access.
   `source_secrets` + stats endpoint + `source_sync_runs`.
 - **P1 (done 2026-12-31):** Confluence connector + push ingestion API.
 - **Unphased hardening (done 2026-12-31):** quotas + pause/resume (§5.2–5.3).
-- **P2:** webhook sync done 2026-12-31 (§5.4); Google Docs OAuth remains —
-  build only when actually demanded.
+- **P2:** webhook sync done 2026-12-31 (§5.4); access-request workflow done
+  2026-12-31 (§1); Google Docs OAuth remains — build only when actually
+  demanded.

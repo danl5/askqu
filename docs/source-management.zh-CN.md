@@ -46,8 +46,13 @@ alter table source_connections
 - 内容阅读权复用现有机制，**不引入新的可见性概念**。用户建的源默认
   **仅 owner 可读**（`source_acl_snapshots.allowed_users` 已支持按用户
   放行）。共享 = owner 选一个自己所在的 KB 组（`reader_group`）和/或
-  逐个授权用户。申请权限的流程本身在 P0 保持线下（发现视图会显示该
-  联系的 owner）。
+  逐个授权用户。~~申请权限的流程本身在 P0 保持线下~~ **访问申请已
+  实现（2026-12-31）**：发现层用户调用 `POST
+  /api/sources/{id}/access-requests` 申请；owner/admin 在 /sources 页
+  批准或拒绝（`POST /api/access-requests/{id}/approve|deny`，申请人
+  可 `DELETE` 撤回）。批准在同一事务里把申请人加入 `allowed_users`
+  **并回填现有 `source_acl_snapshots`**，权限立即生效，无需等下次
+  同步。
 - **去重（已定）**：按 `(kind, 规范化 URL)` 去重。添加已存在的
   repo/space 时返回已有源并提示"向 owner/admin 申请权限"，而不是
   悄悄重复烧 embedding/摘要算力。
@@ -136,5 +141,5 @@ create table source_sync_runs (
   统计端点 + `source_sync_runs`。
 - **P1（已完成 2026-12-31）**：Confluence 连接器 + 推送 ingestion API。
 - **未分期加固（已完成 2026-12-31）**：配额 + 暂停/恢复（§5.2–5.3）。
-- **P2**：webhook 同步已完成 2026-12-31（§5.4）；Google Docs OAuth 保留，
-  确有需求时再建。
+- **P2**：webhook 同步已完成 2026-12-31（§5.4）；访问申请流已完成
+  2026-12-31（§1）；Google Docs OAuth 保留，确有需求时再建。

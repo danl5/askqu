@@ -21,6 +21,8 @@ import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { api, ApiError, errorMessage, getApiToken, getDevUser, setApiToken, setDevUser } from './api'
 import type {
+  AccessRequest,
+  DiscoverSource,
   DocumentDetail,
   DocumentRecord,
   AdminGroup,
@@ -30,6 +32,7 @@ import type {
   GitHubSourceStatus,
   KBGroup,
   Me,
+  QualityStats,
   SearchResponse,
   SourceSyncRun,
   SourcesResponse,
@@ -1086,9 +1089,61 @@ function DocDetailPage() {
             )}
           </section>
           {doc.can_manage && <GovernancePanel doc={doc} groups={groups} onChanged={load} />}
+          <FeedbackCard docID={doc.id} />
         </aside>
       </div>
     </div>
+  )
+}
+
+// FeedbackCard lets any reader flag a document; the report lands in the
+// owner's 待办 queue (docs/askqu-design.md §11.5).
+function FeedbackCard({ docID }: { docID: string }) {
+  const [kind, setKind] = useState('outdated')
+  const [comment, setComment] = useState('')
+  const [error, setError] = useState('')
+  const [done, setDone] = useState(false)
+  const [busy, setBusy] = useState(false)
+
+  async function submit() {
+    setBusy(true); setError('')
+    try {
+      await api(`/api/docs/${docID}/feedback`, {
+        method: 'POST', body: JSON.stringify({ kind, comment: comment.trim() }),
+      })
+      setDone(true)
+    } catch (err) { setError(errorMessage(err)) } finally { setBusy(false) }
+  }
+
+  return (
+    <section className="card">
+      <h3>反馈</h3>
+      {done ? (
+        <p className="muted small">已提交，文档 owner 会在「待办」页看到这条反馈。</p>
+      ) : (
+        <>
+          {error && <ErrorBox message={error} />}
+          <label>
+            问题类型
+            <select value={kind} onChange={(e) => setKind(e.target.value)}>
+              <option value="wrong">内容有误</option>
+              <option value="outdated">已过时</option>
+              <option value="wrong_perspective">视角不对（事实对但版本/对象不对）</option>
+              <option value="duplicate">与其他文档重复</option>
+            </select>
+          </label>
+          <label>
+            补充说明（可选）
+            <input value={comment} onChange={(e) => setComment(e.target.value)} placeholder="哪里不对？正确信息是？" />
+          </label>
+          <div className="form-actions">
+            <button type="button" className="button secondary small" disabled={busy} onClick={() => void submit()}>
+              {busy ? '提交中…' : '提交反馈'}
+            </button>
+          </div>
+        </>
+      )}
+    </section>
   )
 }
 
@@ -1698,9 +1753,23 @@ function WorkspacePage() {
       await load()
     } catch (err) { setError(errorMessage(err)) } finally { setBusy('') }
   }
+  async function resolveFeedback(id: string) {
+    setBusy(id); setError(''); setNote('')
+    try {
+      await api(`/api/feedback/${id}/resolve`, { method: 'POST', body: '{}' })
+      setNote('反馈已处理')
+      await load()
+    } catch (err) { setError(errorMessage(err)) } finally { setBusy('') }
+  }
 
+  const feedbackKindLabels: Record<string, string> = {
+    wrong: '内容有误', outdated: '已过时', wrong_perspective: '视角不对', duplicate: '内容重复',
+  }
   const reviews = data?.reviews ?? []
   const tagQueue = data?.tag_confirmations ?? []
+  const feedback = data?.feedback ?? []
+  const duplicates = data?.duplicates ?? []
+  const ownerless = data?.ownerless ?? []
   return (
     <div className="page">
       <header className="page-head">
@@ -1748,6 +1817,64 @@ function WorkspacePage() {
           </tbody>
         </table></div>}
       </section>
+
+      <section className="card">
+        <h3>读者反馈（{feedback.length}）</h3>
+        {feedback.length === 0 && <p className="muted small">没有待处理的反馈。读者在文档详情页的「反馈」入口提交的问题会出现在这里。</p>}
+        {feedback.length > 0 && <div className="table-card"><table>
+          <thead><tr><th>文档</th><th>类型</th><th>说明</th><th>提交人</th><th>时间</th><th /></tr></thead>
+          <tbody>
+            {feedback.map((f) => <tr key={f.id}>
+              <td>
+                <Link to={`/docs/${f.doc_id}`} className="doc-title-link">{f.doc_title}</Link>
+              </td>
+              <td><Badge tone={f.kind === 'wrong' ? 'red' : 'amber'}>{feedbackKindLabels[f.kind] ?? f.kind}</Badge></td>
+              <td className="muted small">{f.comment || '—'}</td>
+              <td className="muted small">{f.reporter_user_id}</td>
+              <td className="muted small">{formatDate(f.created_at)}</td>
+              <td>
+                <button className="button ghost small" disabled={busy === f.id} onClick={() => void resolveFeedback(f.id)}>标记已处理</button>
+              </td>
+            </tr>)}
+          </tbody>
+        </table></div>}
+      </section>
+
+      {duplicates.length > 0 && <section className="card">
+        <h3>疑似重复（{duplicates.length}）</h3>
+        <p className="muted small">这些文档内容完全相同（内容哈希一致），建议保留一篇、其余标记过期或转移合并。</p>
+        {duplicates.map((c) => (
+          <div className="table-card" key={c.content_hash} style={{ marginBottom: 10 }}><table>
+            <tbody>
+              {c.docs.map((d) => <tr key={d.doc_id}>
+                <td>
+                  <Link to={`/docs/${d.doc_id}`} className="doc-title-link">{d.title}</Link>
+                </td>
+                <td className="muted small">owner：{d.owner_type}:{d.owner_id.slice(0, 8)}</td>
+                <td className="muted small">更新于 {formatDate(d.updated_at)}</td>
+              </tr>)}
+            </tbody>
+          </table></div>
+        ))}
+      </section>}
+
+      {ownerless.length > 0 && <section className="card">
+        <h3>无主文档（{ownerless.length}）</h3>
+        <p className="muted small">这些文档的 owner 已失效（用户停用或组无成员），无人能管理。请在文档详情「治理」面板转移 owner。</p>
+        <div className="table-card"><table>
+          <thead><tr><th>文档</th><th>原因</th><th>原 owner</th><th>更新于</th></tr></thead>
+          <tbody>
+            {ownerless.map((d) => <tr key={d.doc_id}>
+              <td>
+                <Link to={`/docs/${d.doc_id}`} className="doc-title-link">{d.title}</Link>
+              </td>
+              <td><Badge tone="red">{d.reason === 'user_inactive' ? '用户已停用' : '组无成员'}</Badge></td>
+              <td className="muted small">{d.owner_type}:{d.owner_id.slice(0, 12)}</td>
+              <td className="muted small">{formatDate(d.updated_at)}</td>
+            </tr>)}
+          </tbody>
+        </table></div>
+      </section>}
     </div>
   )
 }
@@ -1917,6 +2044,34 @@ function SourcesPage() {
     } catch (err) { setError(errorMessage(err)) }
   }
 
+  async function requestAccess(s: DiscoverSource) {
+    const message = window.prompt(`向 ${s.owner_user_id ?? '管理员'} 说明申请理由（可留空）`) ?? ''
+    setBusy(true); setError(''); setNote('')
+    try {
+      await api(`/api/sources/${s.id}/access-requests`, { method: 'POST', body: JSON.stringify({ message }) })
+      setNote(`已申请访问 ${s.display_name}，等待所有者审批`)
+      await load()
+    } catch (err) { setError(errorMessage(err)) } finally { setBusy(false) }
+  }
+
+  async function cancelRequest(id: string) {
+    setBusy(true); setError(''); setNote('')
+    try {
+      await api(`/api/access-requests/${id}`, { method: 'DELETE' })
+      setNote('已撤回申请')
+      await load()
+    } catch (err) { setError(errorMessage(err)) } finally { setBusy(false) }
+  }
+
+  async function decideRequest(id: string, action: 'approve' | 'deny') {
+    setBusy(true); setError(''); setNote('')
+    try {
+      await api(`/api/access-requests/${id}/${action}`, { method: 'POST', body: '{}' })
+      setNote(action === 'approve' ? '已批准，申请人现在可以检索该源' : '已拒绝')
+      await load()
+    } catch (err) { setError(errorMessage(err)) } finally { setBusy(false) }
+  }
+
   const runBadge = (run?: SourceSyncRun) => {
     if (!run) return <span className="muted small">从未同步</span>
     const tone = run.status === 'success' ? 'green' : run.status === 'error' ? 'red' : 'blue'
@@ -2049,6 +2204,26 @@ function SourcesPage() {
         {!data?.secrets_enabled && <p className="muted small">服务端未配置 KB_SECRET_KEY，无法保存源专属凭证；将使用全局 KB_GITHUB_TOKEN（{data?.token_configured ? '已配置' : '未配置，仅公开仓库'}）。</p>}
       </section>
 
+      {(data?.access_requests.length ?? 0) > 0 && <section className="card">
+        <h3>访问申请（{data!.access_requests.length}）</h3>
+        <p className="muted small">批准后申请人立即获得该源的检索权限（加入 allowed_users 并回填现有文档 ACL）。</p>
+        <div className="table-card"><table>
+          <thead><tr><th>申请人</th><th>源</th><th>理由</th><th>时间</th><th /></tr></thead>
+          <tbody>
+            {data!.access_requests.map((r: AccessRequest) => <tr key={r.id}>
+              <td>{r.requester_user_id}</td>
+              <td>{r.source_name}</td>
+              <td className="muted small">{r.message || '—'}</td>
+              <td className="muted small">{formatDate(r.created_at)}</td>
+              <td>
+                <button className="button secondary small" disabled={busy} onClick={() => void decideRequest(r.id, 'approve')}>批准</button>{' '}
+                <button className="button ghost small danger" disabled={busy} onClick={() => void decideRequest(r.id, 'deny')}>拒绝</button>
+              </td>
+            </tr>)}
+          </tbody>
+        </table></div>
+      </section>}
+
       {runsFor && <section className="card">
         <h3>运行记录 · {runsFor.name}</h3>
         {runsFor.runs.length === 0 && <p className="muted small">还没有同步运行。</p>}
@@ -2084,15 +2259,26 @@ function SourcesPage() {
 
       {(data?.discover.length ?? 0) > 0 && <section className="card">
         <h3>发现全部（{data!.discover.length}）</h3>
-        <p className="muted small">这些源存在但你暂无检索权限，可联系其所有者或管理员开通。</p>
+        <p className="muted small">这些源存在但你暂无检索权限，可以直接向所有者申请访问。</p>
         <div className="table-card"><table>
-          <thead><tr><th>来源</th><th>描述</th><th>所有者</th></tr></thead>
+          <thead><tr><th>来源</th><th>描述</th><th>所有者</th><th /></tr></thead>
           <tbody>
-            {data!.discover.map((s) => <tr key={s.id}>
-              <td>{s.display_name}</td>
-              <td className="muted small">{s.description || '—'}</td>
-              <td>{s.owner_user_id ?? '系统'}</td>
-            </tr>)}
+            {data!.discover.map((s) => {
+              const mine = (data!.my_requests ?? []).find((r) => r.source_id === s.id && r.status === 'pending')
+              return <tr key={s.id}>
+                <td>{s.display_name}</td>
+                <td className="muted small">{s.description || '—'}</td>
+                <td>{s.owner_user_id ?? '系统'}</td>
+                <td>
+                  {mine
+                    ? <>
+                        <Badge tone="amber">待审批</Badge>{' '}
+                        <button className="button ghost small" disabled={busy} onClick={() => void cancelRequest(mine.id)}>撤回</button>
+                      </>
+                    : <button className="button ghost small" disabled={busy} onClick={() => void requestAccess(s)}>申请访问</button>}
+                </td>
+              </tr>
+            })}
           </tbody>
         </table></div>
       </section>}
@@ -2103,13 +2289,14 @@ function SourcesPage() {
 function AdminPage() {
   const [adminParams, setAdminParams] = useSearchParams()
   const tabParam = adminParams.get('tab') ?? 'overview'
-  const activeTab = ['overview', 'users', 'groups', 'sources', 'summaries'].includes(tabParam) ? tabParam : 'overview'
+  const activeTab = ['overview', 'users', 'groups', 'sources', 'summaries', 'quality'].includes(tabParam) ? tabParam : 'overview'
   const adminTabs = [
     { key: 'overview', label: '概览' },
     { key: 'users', label: '用户' },
     { key: 'groups', label: '组与成员' },
     { key: 'sources', label: 'GitHub 来源' },
     { key: 'summaries', label: '摘要' },
+    { key: 'quality', label: '质量' },
   ]
   const [users, setUsers] = useState<AdminUser[]>([])
   const [groups, setGroups] = useState<AdminGroup[]>([])
@@ -2615,7 +2802,106 @@ function AdminPage() {
         })}
       </section>
       </>)}
+
+      {activeTab === 'quality' && <QualityPanel />}
     </div>
+  )
+}
+
+// QualityPanel is the admin search-quality dashboard (query log aggregates)
+// plus the audit-trail CSV export.
+function QualityPanel() {
+  const [stats, setStats] = useState<QualityStats | null>(null)
+  const [error, setError] = useState('')
+  const [note, setNote] = useState('')
+
+  async function load() {
+    try {
+      setStats(await api<QualityStats>('/api/admin/quality'))
+    } catch (err) { setError(errorMessage(err)) }
+  }
+  useEffect(() => { void load() }, [])
+
+  async function exportAudit() {
+    setError(''); setNote('')
+    try {
+      const headers = new Headers()
+      const token = getApiToken()
+      const user = getDevUser()
+      if (token) headers.set('Authorization', 'Bearer ' + token)
+      else if (user) headers.set('X-KB-Dev-User', user)
+      const resp = await fetch('/api/admin/audit?format=csv', { headers })
+      if (!resp.ok) throw new Error(`导出失败（HTTP ${resp.status}）`)
+      const blob = await resp.blob()
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `audit-${new Date().toISOString().slice(0, 10)}.csv`
+      a.click()
+      URL.revokeObjectURL(url)
+      setNote('审计日志已导出（最近 30 天）')
+    } catch (err) { setError(errorMessage(err)) }
+  }
+
+  const pct = (v: number) => `${(v * 100).toFixed(1)}%`
+  return (
+    <>
+      <section className="card">
+        <h3>检索质量</h3>
+        <p className="muted small">来自查询日志（query_logs）：无结果率是知识覆盖缺口的核心信号。查询日志包含用户 id 与原始查询词，仅 admin 可见。</p>
+        {error && <ErrorBox message={error} />}
+        {!stats && !error && <Loading />}
+        {stats && <div className="table-card"><table>
+          <thead><tr><th>窗口</th><th>查询数</th><th>无结果</th><th>无结果率</th></tr></thead>
+          <tbody>
+            {stats.windows.map((w) => <tr key={w.days}>
+              <td>最近 {w.days} 天</td>
+              <td>{w.queries}</td>
+              <td>{w.no_results}</td>
+              <td>{w.no_results > 0 ? <Badge tone={w.no_result_rate > 0.2 ? 'red' : 'amber'}>{pct(w.no_result_rate)}</Badge> : <Badge tone="green">0%</Badge>}</td>
+            </tr>)}
+          </tbody>
+        </table></div>}
+      </section>
+
+      {stats && (stats.top_queries.length > 0 || stats.no_result_samples.length > 0) && <section className="card">
+        <h3>高频查询（30 天）</h3>
+        {stats.top_queries.length === 0 && <p className="muted small">还没有查询记录。</p>}
+        {stats.top_queries.length > 0 && <div className="table-card"><table>
+          <thead><tr><th>查询词</th><th>次数</th><th>结果</th></tr></thead>
+          <tbody>
+            {stats.top_queries.map((q) => <tr key={q.query}>
+              <td><code>{q.query}</code></td>
+              <td>{q.count}</td>
+              <td>{q.no_result ? <Badge tone="red">始终无结果</Badge> : <span className="muted small">有结果</span>}</td>
+            </tr>)}
+          </tbody>
+        </table></div>}
+
+        {stats.no_result_samples.length > 0 && <>
+          <h3 style={{ marginTop: 18 }}>最近无结果查询</h3>
+          <div className="table-card"><table>
+            <thead><tr><th>查询词</th><th>用户</th><th>时间</th></tr></thead>
+            <tbody>
+              {stats.no_result_samples.map((s, i) => <tr key={i}>
+                <td><code>{s.query}</code></td>
+                <td className="muted small">{s.principal_id}</td>
+                <td className="muted small">{formatDate(s.ts)}</td>
+              </tr>)}
+            </tbody>
+          </table></div>
+        </>}
+      </section>}
+
+      <section className="card">
+        <h3>审计导出</h3>
+        <p className="muted small">导出最近 30 天的审计事件（owner 转移、生命周期、复核、访问授权等）为 CSV。</p>
+        {note && <div className="notice subtle">{note}</div>}
+        <div className="form-actions">
+          <button className="button secondary small" onClick={() => void exportAudit()}>导出审计 CSV</button>
+        </div>
+      </section>
+    </>
   )
 }
 
