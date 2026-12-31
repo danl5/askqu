@@ -10,7 +10,6 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"teamkb/internal/confluencesource"
 	"teamkb/internal/domain"
 	"teamkb/internal/githubsource"
 	"teamkb/internal/store"
@@ -28,45 +27,7 @@ func canManageSource(p domain.Principal, src *store.Source) bool {
 // sourceReadable mirrors the syncer's ACL snapshot rule: allow_all when no
 // reader group and no allowed users are configured.
 func (s *Server) sourceReadable(ctx context.Context, p domain.Principal, sw store.SourceWithStats) bool {
-	if p.IsAdmin {
-		return true
-	}
-	var readerGroup string
-	var allowedUsers []string
-	switch sw.Kind {
-	case "github":
-		var cfg githubsource.RepoConfig
-		if err := json.Unmarshal(sw.Config, &cfg); err != nil {
-			return false
-		}
-		readerGroup, allowedUsers = cfg.ReaderGroup, cfg.AllowedUsers
-	case "push":
-		var cfg pushSourceConfig
-		if err := json.Unmarshal(sw.Config, &cfg); err != nil {
-			return false
-		}
-		readerGroup, allowedUsers = cfg.ReaderGroup, cfg.AllowedUsers
-	case "confluence":
-		var cfg confluencesource.SpaceConfig
-		if err := json.Unmarshal(sw.Config, &cfg); err != nil {
-			return false
-		}
-		readerGroup, allowedUsers = cfg.ReaderGroup, cfg.AllowedUsers
-	default:
-		return false
-	}
-	for _, u := range allowedUsers {
-		if u == string(p.ID) {
-			return true
-		}
-	}
-	if readerGroup != "" {
-		if gid, err := s.Store.GroupIDByName(ctx, readerGroup); err == nil && p.HasGroup(domain.GroupID(gid)) {
-			return true
-		}
-		return false
-	}
-	return len(allowedUsers) == 0 // allow_all
+	return s.sourceConfigReadable(ctx, p, sw.Kind, sw.Config)
 }
 
 type discoverSource struct {
@@ -104,8 +65,31 @@ func (s *Server) handleListSources(w http.ResponseWriter, r *http.Request, p dom
 			})
 		}
 	}
+	// Access requests: pending ones for sources the caller manages (their
+	// approval queue) plus the caller's own (pending state on discover).
+	manageableIDs := make(map[string]bool, len(managed))
+	for _, sw := range managed {
+		manageableIDs[sw.ID] = true
+	}
+	pending, err := s.Store.ListPendingAccessRequests(r.Context())
+	if err != nil {
+		s.serverError(w, "list access requests", err)
+		return
+	}
+	outPending := make([]store.AccessRequest, 0, len(pending))
+	for _, ar := range pending {
+		if manageableIDs[ar.SourceID] {
+			outPending = append(outPending, ar)
+		}
+	}
+	mine, err := s.Store.ListMyAccessRequests(r.Context(), string(p.ID))
+	if err != nil {
+		s.serverError(w, "list my access requests", err)
+		return
+	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"managed": managed, "shared": shared, "discover": discover,
+		"access_requests": outPending, "my_requests": mine,
 		"secrets_enabled":  s.Secrets != nil,
 		"token_configured": s.GitHubTokenConfigured,
 	})

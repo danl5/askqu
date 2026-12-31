@@ -41,7 +41,7 @@ func newSourceAPITestEnv(t *testing.T) *sourceAPITestEnv {
 	if _, err := st.Pool.Exec(ctx, `drop schema if exists public cascade; create schema public;`); err != nil {
 		t.Fatal(err)
 	}
-	if err := st.Migrate(ctx, "0007_push_source.sql"); err != nil {
+	if err := st.Migrate(ctx, "0008_feedback_access.sql"); err != nil {
 		t.Fatal(err)
 	}
 	boot, err := st.Bootstrap(ctx)

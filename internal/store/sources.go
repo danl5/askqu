@@ -80,12 +80,12 @@ type SyncRun struct {
 // summary index; staleness is enforced separately by the stale-drop path.
 type SourceWithStats struct {
 	Source
-	DocumentsTotal   int      `json:"documents_total"`
-	DocumentsActive  int      `json:"documents_active"`
-	Indexed          int      `json:"indexed"`
-	Summarized       int      `json:"summarized"`
-	HasSecret        bool     `json:"has_secret"`
-	LastRun          *SyncRun `json:"last_run,omitempty"`
+	DocumentsTotal  int      `json:"documents_total"`
+	DocumentsActive int      `json:"documents_active"`
+	Indexed         int      `json:"indexed"`
+	Summarized      int      `json:"summarized"`
+	HasSecret       bool     `json:"has_secret"`
+	LastRun         *SyncRun `json:"last_run,omitempty"`
 }
 
 // CreateSource inserts a source owned by ownerUserID (nil = system source).

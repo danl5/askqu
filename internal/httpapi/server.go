@@ -89,6 +89,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/docs/{id}/status", s.withAuth(s.handleSetLifecycle))
 	mux.HandleFunc("POST /api/docs/{id}/review", s.withAuth(s.handleDocReview))
 	mux.HandleFunc("POST /api/docs/{id}/tags/confirm", s.withAuth(s.handleConfirmTags))
+	mux.HandleFunc("POST /api/docs/{id}/feedback", s.withAuth(s.handleDocFeedback))
+	mux.HandleFunc("POST /api/feedback/{id}/resolve", s.withAuth(s.handleResolveFeedback))
 	mux.HandleFunc("GET /api/workspace", s.withAuth(s.handleWorkspace))
 	mux.HandleFunc("DELETE /api/docs/{id}", s.withAuth(s.handleDeleteDoc))
 	mux.HandleFunc("GET /api/groups", s.withAuth(s.handleGroups))
@@ -119,8 +121,14 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/sources/{id}/sync", s.withAuth(s.handleSyncSource))
 	mux.HandleFunc("POST /api/sources/{id}/status", s.withAuth(s.handleSetSourceStatus))
 	mux.HandleFunc("GET /api/sources/{id}/runs", s.withAuth(s.handleSourceRuns))
+	mux.HandleFunc("POST /api/sources/{id}/access-requests", s.withAuth(s.handleCreateAccessRequest))
+	mux.HandleFunc("POST /api/access-requests/{id}/approve", s.withAuth(s.handleApproveAccessRequest))
+	mux.HandleFunc("POST /api/access-requests/{id}/deny", s.withAuth(s.handleDenyAccessRequest))
+	mux.HandleFunc("DELETE /api/access-requests/{id}", s.withAuth(s.handleCancelAccessRequest))
 	// GitHub push webhook: unauthenticated (HMAC signature is the credential).
 	mux.HandleFunc("POST /api/webhooks/github", s.handleGitHubWebhook)
+	mux.HandleFunc("GET /api/admin/quality", s.withAuth(s.handleAdminQuality))
+	mux.HandleFunc("GET /api/admin/audit", s.withAuth(s.handleAdminAuditExport))
 	mux.HandleFunc("GET /api/admin/summaries", s.withAuth(s.handleAdminSummaries))
 	mux.HandleFunc("POST /api/admin/summaries/jobs", s.withAuth(s.handleAdminStartSummaryJob))
 	mux.HandleFunc("GET /api/admin/summaries/jobs/{id}", s.withAuth(s.handleAdminGetSummaryJob))
@@ -889,6 +897,7 @@ func (s *Server) handleSearch(w http.ResponseWriter, r *http.Request, p domain.P
 		writeError(w, http.StatusBadRequest, "missing_query", "query is required")
 		return
 	}
+	start := time.Now()
 	resp, err := s.Retrieval.Search(r.Context(), p, retrieval.Request{
 		Query: req.Query, Limit: req.Limit, ForceGlean: req.ForceGlean,
 		DocType: req.DocType, Domain: req.Domain, Audience: req.Audience,
@@ -898,6 +907,11 @@ func (s *Server) handleSearch(w http.ResponseWriter, r *http.Request, p domain.P
 		s.serverError(w, "search", err)
 		return
 	}
+	docIDs := make([]string, 0, len(resp.Results))
+	for _, res := range resp.Results {
+		docIDs = append(docIDs, res.Document.ID)
+	}
+	s.logSearch(r, p, req.Query, docIDs, int(time.Since(start).Milliseconds()))
 	writeJSON(w, http.StatusOK, resp)
 }
 
