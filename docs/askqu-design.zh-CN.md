@@ -1054,7 +1054,7 @@ UI 只调用后端 API，不直接连接索引或源系统；UI 隐藏按钮只�
 **要做什么**
 - Confluence connector：页面解析、page version、space/page/祖先权限、group 映射；无法解析的 ACL 不索引；
 - 来源 ACL 快照 + fail-closed、ACL 同步状态与告警；
-- “我的工作台”待办：待确认标签、过期 review、错误反馈、重复/冲突、无 owner；
+- “我的工作台”待办：待确认标签、过期 review、错误反馈、重复/冲突、无 owner——**第一片已实现 2026-12-31**：`/workspace` 页（待办）含过期 review 队列（`review_due_at`/`reviewed_at` 经 `POST /api/docs/{id}/review` 接线）与待确认标签队列（机器来源标签，`POST /api/docs/{id}/tags/confirm` 确认）；错误反馈、重复/冲突、无 owner 队列仍未做；
 - LLM 描述的标签/受众/摘要建议：人审确认、来源与置信度；标签受控词典管理；
 - canonical/view_of/supersedes、冲突标记、多视角测试集；
 - 质量看板（分桶指标、无结果率、失败样本、权限测试）；在线抽样流程；

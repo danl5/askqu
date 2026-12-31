@@ -35,6 +35,7 @@ import type {
   SourcesResponse,
   SummaryJob,
   UserSource,
+  WorkspaceResponse,
 } from './types'
 
 const docTypeOptions = ['note', 'howto', 'runbook', 'reference', 'faq', 'adr', 'postmortem']
@@ -150,6 +151,7 @@ export default function App() {
             <Route path="/docs/:id" element={<DocDetailPage />} />
             <Route path="/docs/:id/edit" element={<EditDocPage />} />
             <Route path="/sources" element={<SourcesPage />} />
+            <Route path="/workspace" element={<WorkspacePage />} />
             <Route path="/account" element={<AccountPage />} />
             <Route path="/admin" element={<AdminPage />} />
             <Route path="*" element={<NotFound />} />
@@ -381,12 +383,13 @@ function ChangePasswordPage({ user, onDone, onSignOut }: {
   )
 }
 
-function NavIcon({ kind }: { kind: 'search' | 'docs' | 'new' | 'sources' | 'account' | 'admin' }) {
+function NavIcon({ kind }: { kind: 'search' | 'docs' | 'new' | 'sources' | 'account' | 'admin' | 'todo' }) {
   return (
     <svg className="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       {kind === 'search' && <><circle cx="11" cy="11" r="6.4" /><path d="m16 16 4.5 4.5" /></>}
       {kind === 'docs' && <><path d="M5 4.5h10l4 4V19.5H5z" /><path d="M15 4.5v4h4M8 12h8M8 15.5h6" /></>}
       {kind === 'new' && <path d="M12 5v14M5 12h14" />}
+      {kind === 'todo' && <><path d="M5 4.5h14V19.5H5z" /><path d="m8.5 12 2.5 2.5 4.5-5" /></>}
       {kind === 'sources' && <><path d="M12 3v4M12 17v4M3 12h4M17 12h4" /><circle cx="12" cy="12" r="4.2" /><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none" /></>}
       {kind === 'account' && <><circle cx="12" cy="8" r="3.4" /><path d="M5 20c1.3-4.1 4.1-6.2 7-6.2s5.7 2.1 7 6.2" /></>}
       {kind === 'admin' && <><path d="M4 7h16M4 12h16M4 17h16" /><circle cx="9" cy="7" r="2" fill="currentColor" stroke="none" /><circle cx="15" cy="12" r="2" fill="currentColor" stroke="none" /><circle cx="10" cy="17" r="2" fill="currentColor" stroke="none" /></>}
@@ -424,6 +427,9 @@ function Layout({ theme, setTheme }: { theme: Theme; setTheme: (theme: Theme) =>
           </NavLink>
           <NavLink to="/sources" className={({ isActive }) => (isActive ? 'active' : '')}>
             <NavIcon kind="sources" /><span>知识源</span>
+          </NavLink>
+          <NavLink to="/workspace" className={({ isActive }) => (isActive ? 'active' : '')}>
+            <NavIcon kind="todo" /><span>待办</span>
           </NavLink>
           <NavLink to="/account" className={({ isActive }) => (isActive ? 'active' : '')}>
             <NavIcon kind="account" /><span>账户</span>
@@ -1100,6 +1106,39 @@ function GovernancePanel({
   )
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
+  const [reviewPolicy, setReviewPolicy] = useState(doc.freshness_policy || 'evergreen')
+  const [reviewDue, setReviewDue] = useState((doc.review_due_at ?? '').slice(0, 10))
+  async function saveReview() {
+    setBusy('review')
+    setError('')
+    try {
+      await api(`/api/docs/${doc.id}/review`, {
+        method: 'POST',
+        body: JSON.stringify({
+          action: 'schedule',
+          freshness_policy: reviewPolicy,
+          review_due_at: reviewDue || undefined,
+        }),
+      })
+      await onChanged()
+    } catch (err) {
+      setError(errorMessage(err))
+    } finally {
+      setBusy('')
+    }
+  }
+  async function completeReview() {
+    setBusy('review')
+    setError('')
+    try {
+      await api(`/api/docs/${doc.id}/review`, { method: 'POST', body: JSON.stringify({ action: 'complete' }) })
+      await onChanged()
+    } catch (err) {
+      setError(errorMessage(err))
+    } finally {
+      setBusy('')
+    }
+  }
   async function transferOwner() {
     if (!ownerGroup || ownerGroup === doc.owner_id) return
     if (!window.confirm('确定把这篇文档的 owner 转移到所选 KBGroup？')) return
@@ -1176,7 +1215,42 @@ function GovernancePanel({
           </button>
         </div>
       )}
-      <p className="fineprint">Owner 可管理可见性、元数据和生命周期；admin 可管理全部文档。</p>
+      <div className="form-grid" style={{ marginTop: 12 }}>
+        <label>
+          复核策略
+          <select value={reviewPolicy} onChange={(e) => setReviewPolicy(e.target.value)}>
+            <option value="evergreen">常青（无需复核）</option>
+            <option value="review_on_signal">有变更信号时复核</option>
+            <option value="scheduled_review">定期复核</option>
+          </select>
+        </label>
+        <label>
+          下次复核日期
+          <input type="date" value={reviewDue} onChange={(e) => setReviewDue(e.target.value)} />
+        </label>
+      </div>
+      <div className="form-actions">
+        <button
+          type="button"
+          className="button secondary small"
+          disabled={busy !== ''}
+          onClick={() => void saveReview()}
+        >
+          {busy === 'review' ? '保存中…' : '保存复核计划'}
+        </button>
+        {(doc.review_due_at || doc.reviewed_at) && (
+          <button
+            type="button"
+            className="button ghost small"
+            disabled={busy !== ''}
+            onClick={() => void completeReview()}
+          >
+            标记已复核
+          </button>
+        )}
+        {doc.reviewed_at && <span className="muted small">上次复核：{formatDate(doc.reviewed_at)}</span>}
+      </div>
+      <p className="fineprint">Owner 可管理可见性、元数据和生命周期；admin 可管理全部文档。设了复核日期的文档会出现在「待办」页。</p>
     </section>
   )
 }
@@ -1588,6 +1662,91 @@ function AccountPage() {
           </tbody>
         </table></div>
         {tokens.length === 0 && <p className="muted small">还没有令牌。</p>}
+      </section>
+    </div>
+  )
+}
+
+function WorkspacePage() {
+  const [data, setData] = useState<WorkspaceResponse | null>(null)
+  const [error, setError] = useState('')
+  const [note, setNote] = useState('')
+  const [busy, setBusy] = useState('')
+
+  async function load() {
+    try {
+      setData(await api<WorkspaceResponse>('/api/workspace'))
+    } catch (err) {
+      setError(errorMessage(err))
+    }
+  }
+  useEffect(() => { void load() }, [])
+
+  async function completeReview(docID: string) {
+    setBusy(docID); setError(''); setNote('')
+    try {
+      await api(`/api/docs/${docID}/review`, { method: 'POST', body: JSON.stringify({ action: 'complete' }) })
+      setNote('已标记复核')
+      await load()
+    } catch (err) { setError(errorMessage(err)) } finally { setBusy('') }
+  }
+  async function confirmTags(docID: string) {
+    setBusy(docID); setError(''); setNote('')
+    try {
+      await api(`/api/docs/${docID}/tags/confirm`, { method: 'POST', body: '{}' })
+      setNote('标签已确认')
+      await load()
+    } catch (err) { setError(errorMessage(err)) } finally { setBusy('') }
+  }
+
+  const reviews = data?.reviews ?? []
+  const tagQueue = data?.tag_confirmations ?? []
+  return (
+    <div className="page">
+      <header className="page-head">
+        <h2>待办</h2>
+        <p className="muted">你管理的文档的待办事项：到期复核与待确认标签。在文档详情的「治理」面板可以设置复核计划。</p>
+      </header>
+      {error && <ErrorBox message={error} />}
+      {note && <div className="notice subtle">{note}</div>}
+
+      <section className="card">
+        <h3>待复核文档（{reviews.length}）</h3>
+        {reviews.length === 0 && <p className="muted small">没有排期复核的文档。给重要文档设一个复核日期，到期后会出现在这里。</p>}
+        {reviews.length > 0 && <div className="table-card"><table>
+          <thead><tr><th>文档</th><th>复核到期</th><th>上次复核</th><th /></tr></thead>
+          <tbody>
+            {reviews.map((r) => <tr key={r.doc_id}>
+              <td>
+                <Link to={`/docs/${r.doc_id}`} className="doc-title-link">{r.title}</Link>
+              </td>
+              <td>{r.overdue ? <Badge tone="red">逾期 · {formatDate(r.review_due_at)}</Badge> : formatDate(r.review_due_at)}</td>
+              <td className="muted small">{formatDate(r.reviewed_at)}</td>
+              <td>
+                <button className="button ghost small" disabled={busy === r.doc_id} onClick={() => void completeReview(r.doc_id)}>标记已复核</button>
+              </td>
+            </tr>)}
+          </tbody>
+        </table></div>}
+      </section>
+
+      <section className="card">
+        <h3>待确认标签（{tagQueue.length}）</h3>
+        {tagQueue.length === 0 && <p className="muted small">没有待确认的标签。导入文档的机器标签经你确认后会带上人工来源。</p>}
+        {tagQueue.length > 0 && <div className="table-card"><table>
+          <thead><tr><th>文档</th><th>标签</th><th /></tr></thead>
+          <tbody>
+            {tagQueue.map((r) => <tr key={r.doc_id}>
+              <td>
+                <Link to={`/docs/${r.doc_id}`} className="doc-title-link">{r.title}</Link>
+              </td>
+              <td>{r.tags.map((t) => <Badge key={t} tone="slate">{t}</Badge>)}</td>
+              <td>
+                <button className="button ghost small" disabled={busy === r.doc_id} onClick={() => void confirmTags(r.doc_id)}>确认标签</button>
+              </td>
+            </tr>)}
+          </tbody>
+        </table></div>}
       </section>
     </div>
   )

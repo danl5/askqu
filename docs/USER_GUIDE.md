@@ -81,6 +81,7 @@ On the create/edit page you can enter `tags` (comma-separated), or send `"tags":
 - `restricted`: visible only to the listed KBGroups / users; it is not unioned with the default groups.
 - Only the owner, owner group members, or admins can modify visibility and metadata.
 - A document can be transferred to a KBGroup in the "Governance" panel, or marked expired / re-enabled.
+- **Review schedule**: the Governance panel sets a freshness policy (evergreen / review on signal / scheduled review) and a next review date; due documents appear in the sidebar "待办" (`/workspace`) with a one-click "标记已复核". "待办" also lists documents whose tags no human has ever confirmed (mostly machine tags from imports) — confirming stamps them as human-sourced. Both queues contain only documents you can manage.
 - `deprecated` documents no longer appear in search by default, but their records remain; KB-native documents can be permanently deleted from the body page — there is no recycle bin.
 
 ## 6. Connecting GitHub sources

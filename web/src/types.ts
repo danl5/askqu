@@ -163,6 +163,32 @@ export interface DocumentDetail extends DocumentRecord {
   allowed_groups?: string[]
   allowed_users?: string[]
   space_default_groups?: string[]
+  reviewed_at?: string
+  review_due_at?: string
+}
+
+export interface ReviewQueueItem {
+  doc_id: string
+  title: string
+  owner_type: string
+  owner_id: string
+  freshness_policy: string
+  review_due_at?: string
+  reviewed_at?: string
+  overdue: boolean
+}
+
+export interface TagConfirmItem {
+  doc_id: string
+  title: string
+  owner_type: string
+  owner_id: string
+  tags: string[]
+}
+
+export interface WorkspaceResponse {
+  reviews: ReviewQueueItem[]
+  tag_confirmations: TagConfirmItem[]
 }
 
 export interface SearchSection {

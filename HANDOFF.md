@@ -1,6 +1,6 @@
 # HANDOFF — AskQu current state
 
-Last updated: 2026-12-31 (**源治理 + webhook 同步完成**: 配额 + 暂停/恢复 + `POST /api/webhooks/github`（HMAC 校验、push 事件按仓库+分支匹配、异步同步）；全部测试绿。source-management 路线图仅剩 Google Docs OAuth（设计明确：确有需求再建）)  
+Last updated: 2026-12-31 (**「待办」工作台第一片完成**: Phase 2 owner review 流——review 计划/完成接线 + `/workspace` 过期复核与待确认标签双队列 + 治理面板复核块；全部测试绿。待办剩余子队列：错误反馈、重复/冲突、无主文档)  
 Branch: `main`  
 Remote: `https://github.com/danl5/askqu.git`  
 Worktree: clean; always run `git log -5 --oneline` and `git status`.
@@ -13,6 +13,40 @@ Worktree: clean; always run `git log -5 --oneline` and `git status`.
 
 ## Current handoff snapshot
 
+- **Done this session (2026-12-31, 「待办」工作台 / owner review 流):**
+  askqu-design Phase 2 "my workspace" first slice (user picked it over
+  access-request/quality-dashboard/audit-export; Google Docs deferred by
+  user). Schema columns `reviewed_at`/`review_due_at`/`freshness_policy`
+  and `document_tags.source/state` existed since 0001 but were completely
+  unwired — now connected. New `internal/store/review.go`:
+  `SetDocumentReview` (policy validated, dueAt nullable, audited),
+  `CompleteDocumentReview` (stamps reviewed_at, clears due; rescheduling
+  is a separate explicit act), `ConfirmDocumentTags` (accepted
+  machine-sourced tags → human), `ListReviewQueue` (active docs with due
+  date, soonest first, Overdue computed), `ListTagConfirmQueue` (accepted
+  tags but zero human-sourced; SQL cap 200 with ponytail note),
+  `DocumentReviewState` (kept OFF DocumentRecord so its many scan sites
+  stay untouched). API `internal/httpapi/workspace.go`: `GET
+  /api/workspace` (both queues filtered by CanManage per doc, same
+  pattern as list docs), `POST /api/docs/{id}/review` (action
+  schedule|complete; date YYYY-MM-DD or RFC3339), `POST
+  /api/docs/{id}/tags/confirm`; all manage-gated (404 for non-managers,
+  mirroring lifecycle). `documentDetail` gains reviewed_at/review_due_at.
+  Web: `/workspace` page (待复核 table with 逾期 badge + 标记已复核;
+  待确认标签 table + 确认按钮), nav 待办 (new NavIcon 'todo'), doc detail
+  治理 panel review block (policy select + date input + 保存/标记已复核).
+  Route `/workspace` matches the design IA (design.zh-CN §UI 信息架构
+  already planned it). Key design call: import tags stay `accepted`
+  (changing them to `suggested` would hide all existing import tags from
+  retrieval until confirmed — rejected); the queue is "no human-sourced
+  tag on the doc" instead. Tests `workspace_test.go`: review flow
+  (400/404/schedule→overdue→reschedule→complete, bob isolation), tag
+  confirmation (push ingest import tags queued, human-tagged native doc
+  not queued, confirm empties). Verified: build/vet clean, `go test
+  ./... -p 1 -count=1` all green (15 pkgs), `npm run build` green. Docs
+  bilingual (USER_GUIDE §5 review paragraph, askqu-design Phase 2 bullet
+  annotated). Remaining workspace sub-queues (design): error feedback,
+  duplicates/conflicts, ownerless.
 - **Done this session (2026-12-31, GitHub webhook 同步 P2):** design §5.4.
   `POST /api/webhooks/github` (no withAuth — the HMAC is the credential):
   verifies `X-Hub-Signature-256` against `Server.GitHubWebhookSecret`

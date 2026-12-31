@@ -87,6 +87,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("PUT /api/docs/{id}/visibility", s.withAuth(s.handleVisibility))
 	mux.HandleFunc("POST /api/docs/{id}/owner", s.withAuth(s.handleTransferOwner))
 	mux.HandleFunc("POST /api/docs/{id}/status", s.withAuth(s.handleSetLifecycle))
+	mux.HandleFunc("POST /api/docs/{id}/review", s.withAuth(s.handleDocReview))
+	mux.HandleFunc("POST /api/docs/{id}/tags/confirm", s.withAuth(s.handleConfirmTags))
+	mux.HandleFunc("GET /api/workspace", s.withAuth(s.handleWorkspace))
 	mux.HandleFunc("DELETE /api/docs/{id}", s.withAuth(s.handleDeleteDoc))
 	mux.HandleFunc("GET /api/groups", s.withAuth(s.handleGroups))
 	mux.HandleFunc("GET /api/tokens", s.withAuth(s.handleListTokens))
@@ -293,13 +296,15 @@ func (s *Server) handleListDocs(w http.ResponseWriter, r *http.Request, p domain
 
 type documentDetail struct {
 	store.DocumentRecord
-	ContentMarkdown    string   `json:"content_markdown,omitempty"`
-	CurrentVersion     int64    `json:"current_version,omitempty"`
-	CanManage          bool     `json:"can_manage"`
-	IsNative           bool     `json:"is_native"`
-	AllowedGroups      []string `json:"allowed_groups,omitempty"`
-	AllowedUsers       []string `json:"allowed_users,omitempty"`
-	SpaceDefaultGroups []string `json:"space_default_groups,omitempty"`
+	ContentMarkdown    string     `json:"content_markdown,omitempty"`
+	CurrentVersion     int64      `json:"current_version,omitempty"`
+	CanManage          bool       `json:"can_manage"`
+	IsNative           bool       `json:"is_native"`
+	AllowedGroups      []string   `json:"allowed_groups,omitempty"`
+	AllowedUsers       []string   `json:"allowed_users,omitempty"`
+	SpaceDefaultGroups []string   `json:"space_default_groups,omitempty"`
+	ReviewedAt         *time.Time `json:"reviewed_at,omitempty"`
+	ReviewDueAt        *time.Time `json:"review_due_at,omitempty"`
 }
 
 func (s *Server) loadDocumentDetail(ctx context.Context, p domain.Principal, id string) (documentDetail, error) {
@@ -313,6 +318,11 @@ func (s *Server) loadDocumentDetail(ctx context.Context, p domain.Principal, id 
 	if v, err := s.Store.LatestVersion(ctx, id); err == nil {
 		detail.ContentMarkdown = v.ContentMarkdown
 		detail.CurrentVersion = v.ID
+	} else if !errors.Is(err, store.ErrNoRows) {
+		return detail, err
+	}
+	if reviewedAt, reviewDueAt, err := s.Store.DocumentReviewState(ctx, id); err == nil {
+		detail.ReviewedAt, detail.ReviewDueAt = reviewedAt, reviewDueAt
 	} else if !errors.Is(err, store.ErrNoRows) {
 		return detail, err
 	}

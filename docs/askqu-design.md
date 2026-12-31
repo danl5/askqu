@@ -1056,7 +1056,7 @@ Confirmed: document count expected < 10,000, mostly English, peak QPS < 100, con
 **What to do**
 - Confluence connector: page parsing, page versions, space/page/ancestor permissions, group mapping; unresolvable ACLs are not indexed;
 - Source ACL snapshots + fail-closed, ACL sync status and alerts;
-- "My workspace" to-dos: tags to confirm, overdue reviews, error feedback, duplicates/conflicts, ownerless;
+- "My workspace" to-dos: tags to confirm, overdue reviews, error feedback, duplicates/conflicts, ownerless — **first slice implemented 2026-12-31**: `/workspace` page (待办) with the overdue-review queue (`review_due_at`/`reviewed_at` wired via `POST /api/docs/{id}/review`) and the tag-confirmation queue (machine-sourced tags until `POST /api/docs/{id}/tags/confirm`); error feedback, duplicates/conflicts, and ownerless queues remain open;
 - LLM-described tag/audience/summary suggestions: human review and confirmation, provenance and confidence; tag controlled-dictionary management;
 - canonical/view_of/supersedes, conflict markers, multi-perspective test set;
 - Quality dashboard (bucketed metrics, no-result rate, failure samples, permission tests); online sampling process;
