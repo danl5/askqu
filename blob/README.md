@@ -2,6 +2,8 @@
 
 # blob/ — the AskQu decision journal
 
+> Read online: **<https://danl5.github.io/askqu/>**
+
 Essays, not forms. Each file here starts from a real question or a real
 surprise, walks through what we actually did, and lands on what we now
 believe and why. Some are short, some meander; the shape follows the
