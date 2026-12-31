@@ -274,6 +274,34 @@ func (s *Store) SetSourceStatus(ctx context.Context, id, status string) error {
 	return nil
 }
 
+// GitHubSourcesByRepo returns live github sources whose display_name is the
+// given owner/repo (case-insensitive: GitHub names are case-insensitive and
+// the webhook payload carries the canonical casing).
+func (s *Store) GitHubSourcesByRepo(ctx context.Context, fullName string) ([]Source, error) {
+	rows, err := s.Pool.Query(ctx, `
+		select id::text, kind, display_name, description, owner_user_id, created_by,
+		       status, last_synced_at, config::text
+		from source_connections
+		where kind='github' and deleted_at is null and lower(display_name)=lower($1)
+		order by display_name`, fullName)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := make([]Source, 0)
+	for rows.Next() {
+		var src Source
+		var rawCfg string
+		if err := rows.Scan(&src.ID, &src.Kind, &src.DisplayName, &src.Description,
+			&src.OwnerUserID, &src.CreatedBy, &src.Status, &src.LastSyncedAt, &rawCfg); err != nil {
+			return nil, err
+		}
+		src.Config = json.RawMessage(rawCfg)
+		out = append(out, src)
+	}
+	return out, rows.Err()
+}
+
 // CountSourcesByOwner counts live sources owned by a user (source quota).
 func (s *Store) CountSourcesByOwner(ctx context.Context, userID string) (int, error) {
 	var n int

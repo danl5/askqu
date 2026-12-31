@@ -104,7 +104,7 @@ KB_GITHUB_SYNC_INTERVAL=30m
 
 Missing KBGroups such as `owner_group` and `default_group` are created automatically on save/sync. When `reader_group` is blank, the repo is treated as readable with `allow_all`; once set, the source ACL is restricted to that group.
 
-A sync reads the default branch's tarball, parses `.md`/`.mdx`, and idempotently upserts by content hash; deleted files become `source_deleted`, and on error the cursor does not advance for that round. There is no webhook today — only startup and periodic polling; administrators can view `source_connections.last_synced_at` / latest error status / cursor commit in the "GitHub sources" tab and click "Sync now".
+A sync reads the default branch's tarball, parses `.md`/`.mdx`, and idempotently upserts by content hash; deleted files become `source_deleted`, and on error the cursor does not advance for that round. Sync runs at startup and on the periodic poll; administrators can view `source_connections.last_synced_at` / latest error status / cursor commit in the "GitHub sources" tab and click "Sync now". For push-triggered sync, set `KB_GITHUB_WEBHOOK_SECRET` and add a GitHub webhook (repo or org) pointing at `POST /api/webhooks/github` with that secret, content type `application/json`, just the push event — matching sources then sync immediately on push (paused sources and untracked branches are skipped).
 
 ### Metadata defaults (current implementation)
 

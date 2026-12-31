@@ -201,6 +201,12 @@ func main() {
 		gh.BaseURL = u
 	}
 	api.GitHubTokenConfigured = strings.TrimSpace(os.Getenv("KB_GITHUB_TOKEN")) != ""
+	// Push events → immediate incremental sync (docs/source-management.md
+	// §5.4); without a secret the webhook endpoint stays disabled.
+	api.GitHubWebhookSecret = strings.TrimSpace(os.Getenv("KB_GITHUB_WEBHOOK_SECRET"))
+	if api.GitHubWebhookSecret != "" {
+		logger.Info("github webhook sync enabled", "endpoint", "/api/webhooks/github")
+	}
 	secretCipher, serr := secrets.FromEnv()
 	if serr != nil {
 		logger.Error("source secrets configuration", "err", serr)

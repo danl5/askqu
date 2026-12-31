@@ -104,7 +104,7 @@ KB_GITHUB_SYNC_INTERVAL=30m
 
 `owner_group`、`default_group` 等缺失的 KBGroup 会在保存/同步时自动创建。`reader_group` 不填时按 repo 可读 `allow_all` 处理；设置后源 ACL 限定到该组。
 
-同步会读取默认分支的 tarball、解析 `.md`/`.mdx`、按内容 hash 幂等 upsert；文件删除变 `source_deleted`，错误时本轮不推进 cursor。当前没有 webhook，只有启动时及周期巡检；管理员可在管理台“GitHub 来源”查看 `source_connections.last_synced_at` / 最近错误状态 / cursor commit，并点击“立即同步”。
+同步会读取默认分支的 tarball、解析 `.md`/`.mdx`、按内容 hash 幂等 upsert；文件删除变 `source_deleted`，错误时本轮不推进 cursor。同步在启动时及周期巡检触发；管理员可在管理台“GitHub 来源”查看 `source_connections.last_synced_at` / 最近错误状态 / cursor commit，并点击“立即同步”。如需 push 触发同步：设置 `KB_GITHUB_WEBHOOK_SECRET`，并在 GitHub（仓库或组织）添加指向 `POST /api/webhooks/github` 的 webhook，使用该 secret、content type `application/json`、仅订阅 push 事件——匹配的源会在 push 后立即同步（暂停的源与未跟踪的分支会跳过）。
 
 ### 元数据默认值（当前实现）
 

@@ -48,6 +48,9 @@ type Server struct {
 	// GitHubTokenConfigured reports whether a server-level read token is set.
 	// Tokens are deliberately never stored in source_connections.config.
 	GitHubTokenConfigured bool
+	// GitHubWebhookSecret verifies X-Hub-Signature-256 on
+	// POST /api/webhooks/github (KB_GITHUB_WEBHOOK_SECRET); empty = disabled.
+	GitHubWebhookSecret string
 	// Secrets encrypts per-source credentials (KB_SECRET_KEY); nil = disabled.
 	Secrets *secrets.Cipher
 	// MaxSourcesPerUser caps how many live sources one non-admin user may
@@ -113,6 +116,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/sources/{id}/sync", s.withAuth(s.handleSyncSource))
 	mux.HandleFunc("POST /api/sources/{id}/status", s.withAuth(s.handleSetSourceStatus))
 	mux.HandleFunc("GET /api/sources/{id}/runs", s.withAuth(s.handleSourceRuns))
+	// GitHub push webhook: unauthenticated (HMAC signature is the credential).
+	mux.HandleFunc("POST /api/webhooks/github", s.handleGitHubWebhook)
 	mux.HandleFunc("GET /api/admin/summaries", s.withAuth(s.handleAdminSummaries))
 	mux.HandleFunc("POST /api/admin/summaries/jobs", s.withAuth(s.handleAdminStartSummaryJob))
 	mux.HandleFunc("GET /api/admin/summaries/jobs/{id}", s.withAuth(s.handleAdminGetSummaryJob))

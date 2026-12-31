@@ -140,9 +140,13 @@ no stats — to users without read access.
    pause/resume button on the /sources page. Pausing stops syncing (the
    loaders already skip `paused`) and push ingestion; retrieval keeps
    working.
-4. **Webhook sync (P2)**: GitHub push events trigger immediate incremental
-   sync instead of the 30-minute poll; a natural extension once the push
-   API exists.
+4. **Webhook sync** (**implemented 2026-12-31**): `POST
+   /api/webhooks/github` verifies `X-Hub-Signature-256` against
+   `KB_GITHUB_WEBHOOK_SECRET` (unset = endpoint disabled) and, on `push`
+   events, asynchronously syncs every live source whose repo and tracked
+   branch match (paused sources and other branches are skipped; unknown
+   repos get 202 so GitHub does not retry). Runs land in
+   `source_sync_runs` like any other sync.
 5. **ACL reconciliation boundary**: automatically mirroring a repo's actual
    collaborators into `reader_group` is deep water (GitHub org/team
    nesting). v1 keeps the mapping manual, but the source page warns that
@@ -154,4 +158,5 @@ no stats — to users without read access.
   `source_secrets` + stats endpoint + `source_sync_runs`.
 - **P1 (done 2026-12-31):** Confluence connector + push ingestion API.
 - **Unphased hardening (done 2026-12-31):** quotas + pause/resume (§5.2–5.3).
-- **P2:** Google Docs OAuth + webhook sync.
+- **P2:** webhook sync done 2026-12-31 (§5.4); Google Docs OAuth remains —
+  build only when actually demanded.

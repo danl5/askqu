@@ -1,6 +1,6 @@
 # HANDOFF — AskQu current state
 
-Last updated: 2026-12-31 (**源治理加固完成**: 配额（`KB_MAX_SOURCES_PER_USER`=20 / `KB_MAX_DOCUMENTS_PER_SOURCE`=5000，0=不限）+ 暂停/恢复（`POST /api/sources/{id}/status` + /sources 按钮）；全部测试绿。剩余 P2 = webhook 同步（进行中）与 Google Docs OAuth（按需）)  
+Last updated: 2026-12-31 (**源治理 + webhook 同步完成**: 配额 + 暂停/恢复 + `POST /api/webhooks/github`（HMAC 校验、push 事件按仓库+分支匹配、异步同步）；全部测试绿。source-management 路线图仅剩 Google Docs OAuth（设计明确：确有需求再建）)  
 Branch: `main`  
 Remote: `https://github.com/danl5/askqu.git`  
 Worktree: clean; always run `git log -5 --oneline` and `git status`.
@@ -13,6 +13,23 @@ Worktree: clean; always run `git log -5 --oneline` and `git status`.
 
 ## Current handoff snapshot
 
+- **Done this session (2026-12-31, GitHub webhook 同步 P2):** design §5.4.
+  `POST /api/webhooks/github` (no withAuth — the HMAC is the credential):
+  verifies `X-Hub-Signature-256` against `Server.GitHubWebhookSecret`
+  (env `KB_GITHUB_WEBHOOK_SECRET`; unset → 503 webhook_disabled), 401 on
+  mismatch, non-push events 200 ignored. Push payload →
+  `store.GitHubSourcesByRepo` (live github sources, case-insensitive
+  display_name match) → skip paused → branch match (cfg.Branch else
+  payload default_branch vs ref refs/heads/<branch>) → async
+  `go s.GitHubSyncOne(context.Background(), id)` per match (GitHub retries
+  slow answers; runs recorded in source_sync_runs), 202
+  `{"syncing":[ids]}` (unknown repo → empty, no retry). Tests
+  `internal/httpapi/webhook_test.go`: disabled-503, bad-sig-401,
+  ping-ignored, matching push syncs (channel-observed async), wrong
+  branch/paused/unknown all no-sync. Docs bilingual (source-management
+  §5.4 + phasing, ADMIN_GUIDE webhook setup paragraph replacing the
+  stale "no webhook today"), .env.example. Verified: build/vet clean,
+  `go test ./... -p 1 -count=1` all green (15 pkgs ok).
 - **Done this session (2026-12-31, 源治理：配额 + 暂停/恢复):** design
   `docs/source-management.md` §5.2–5.3, unphased decided items now
   implemented. Quotas: `Server.MaxSourcesPerUser`/`MaxDocsPerSource` (env

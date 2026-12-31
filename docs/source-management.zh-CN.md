@@ -121,8 +121,11 @@ create table source_sync_runs (
    /api/sources/{id}/status`（`{"status":"paused"|"active"}`）加 /sources
    页面的暂停/恢复按钮。暂停后同步（loader 本就跳过 `paused`）与推送
    ingest 停止，已导入内容照常可检索。
-4. **Webhook 同步（P2）**：GitHub push 事件触发立即增量，替代 30 分钟
-   轮询；推送 API 落地后的自然延伸。
+4. **Webhook 同步**（**已实现 2026-12-31**）：`POST /api/webhooks/github`
+   用 `KB_GITHUB_WEBHOOK_SECRET` 校验 `X-Hub-Signature-256`（未配置则端点
+   关闭）；收到 `push` 事件后异步同步仓库与分支都匹配的存活源（暂停的源
+   与其他分支跳过；未知仓库返回 202 以免 GitHub 重试）。同步运行照常
+   记入 `source_sync_runs`。
 5. **ACL reconciliation 边界**：自动把 repo 实际协作者镜像进
    `reader_group` 是深水区（GitHub org/team 嵌套）。v1 保持手动映射，
    但源页面提示"reader_group 与 repo 实际权限可能漂移"。
@@ -133,4 +136,5 @@ create table source_sync_runs (
   统计端点 + `source_sync_runs`。
 - **P1（已完成 2026-12-31）**：Confluence 连接器 + 推送 ingestion API。
 - **未分期加固（已完成 2026-12-31）**：配额 + 暂停/恢复（§5.2–5.3）。
-- **P2**：Google Docs OAuth + webhook 同步。
+- **P2**：webhook 同步已完成 2026-12-31（§5.4）；Google Docs OAuth 保留，
+  确有需求时再建。
