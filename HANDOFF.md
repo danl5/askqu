@@ -384,7 +384,13 @@ Worktree: clean; always run `git log -5 --oneline` and `git status`.
   pgvector/pgvector:pg16 + CBS PVC）；先手动控制台跑通，**不写
   Terraform**（以后需要再补）；镜像推 TCR 个人版（VPC 内拉取），入口
   Service type=LoadBalancer 自动开 CLB + 免费 DV 证书终止 TLS；
-  `KB_DEV_AUTH=0`。TKE 控制台部署手册已在 chat 中给用户（未入仓库，
+  `KB_DEV_AUTH=0`。**全部用烘焙镜像（用户决定 2026-12-31）**：部署走
+  `deploy/k8s/baked/`（TEI 烘 BGE-M3 ~2.1GB + llama.cpp 烘 Qwen GGUF，
+  运行时零外网、免模型 PVC；API 侧 `KB_EMBEDDING_MODE=openai` 指向
+  `http://askqu-tei/v1`，`SEND_DIMENSIONS=0`）。构建期仍需 HF 访问——
+  国内构建加 `--build-arg HF_ENDPOINT=https://hf-mirror.com`，TEI 基础
+  镜像在 ghcr.io 可能也要镜像。TEI 无状态可直接加副本（100 QPS 路径
+  不一定需要 GPU）。TKE 控制台部署手册已在 chat 中给用户（未入仓库，
   需要时再整理成 deploy/ 文档）。
 - **Done this session (rerank ablation, NEGATIVE RESULT):** user approved
   the rerank plan; implemented eval-side tooling (`kbeval -rerank-min-score`
