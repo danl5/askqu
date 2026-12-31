@@ -15,7 +15,6 @@ import (
 	"sync"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
 
 	"teamkb/internal/indexing"
 	"teamkb/internal/store"
@@ -326,7 +325,7 @@ func (s *Syncer) upsertFile(ctx context.Context, cfg RepoConfig, connID, spaceID
 				return false, false, err
 			}
 		}
-		if err := s.setSourceACL(ctx, tx, id, readerGroupID, cfg.AllowedUsers); err != nil {
+		if err := store.SetSourceACL(ctx, tx, id, readerGroupID, cfg.AllowedUsers); err != nil {
 			return false, false, err
 		}
 		if err := tx.Commit(ctx); err != nil {
@@ -363,7 +362,7 @@ func (s *Syncer) upsertFile(ctx context.Context, cfg RepoConfig, connID, spaceID
 		where id=$1::uuid`, id, srcURL, srcVersion, commit.Date, seed.Title, hash); err != nil {
 		return false, false, err
 	}
-	if err := s.setSourceACL(ctx, s.Store.Pool, id, readerGroupID, cfg.AllowedUsers); err != nil {
+	if err := store.SetSourceACL(ctx, s.Store.Pool, id, readerGroupID, cfg.AllowedUsers); err != nil {
 		return false, false, err
 	}
 	if status == "draft" && len(seed.Tags) > 0 {
@@ -388,34 +387,6 @@ func (s *Syncer) upsertFile(ctx context.Context, cfg RepoConfig, connID, spaceID
 		}
 	}
 	return false, true, nil
-}
-
-type sqlExecer interface {
-	Exec(context.Context, string, ...any) (pgconn.CommandTag, error)
-}
-
-func (s *Syncer) setSourceACL(ctx context.Context, q sqlExecer, docID, readerGroupID string, allowedUsers []string) error {
-	// allow_all only when neither a reader group nor explicit users are set;
-	// user-managed sources default AllowedUsers to the owner, so their
-	// documents are never world-readable by accident.
-	allowAll := readerGroupID == "" && len(allowedUsers) == 0
-	groups := []string{}
-	if readerGroupID != "" {
-		groups = []string{readerGroupID}
-	}
-	if allowedUsers == nil {
-		allowedUsers = []string{}
-	}
-	_, err := q.Exec(ctx, `
-		insert into source_acl_snapshots
-		  (doc_id, allow_all, allowed_users, allowed_groups, valid, computed_at, invalid_reason)
-		values ($1::uuid, $2, $3::text[], $4::text[], true, now(), null)
-		on conflict (doc_id) do update
-		  set allow_all=excluded.allow_all, allowed_users=excluded.allowed_users,
-		      allowed_groups=excluded.allowed_groups, valid=true,
-		      computed_at=now(), invalid_reason=null`,
-		docID, allowAll, allowedUsers, groups)
-	return err
 }
 
 func (s *Syncer) markDeleted(ctx context.Context, connID string, current map[string]struct{}) (int, error) {

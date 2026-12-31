@@ -1,6 +1,6 @@
 # HANDOFF — AskQu current state
 
-Last updated: 2026-12-31 (**P0 源管理已实施**: migration 0006（所有权/软删除/`source_secrets`/`source_sync_runs`）+ 8 个 `/api/sources*` 端点（三层可见性）+ `/sources` 页面 + per-source 凭证同步；全部测试绿。下一步 P1 = Confluence 连接器 + 推送式 ingestion API，设计见 `docs/source-management.md`)  
+Last updated: 2026-12-31 (**P1 推送 ingestion API 已实施**: migration 0007（kind `push`）+ `POST /api/sources/push` / `POST /api/sources/{id}/ingest` + `/sources` 页面推送源表单；全部测试绿。P1 剩余 = Confluence 连接器，设计见 `docs/source-management.md`)  
 Branch: `main`  
 Remote: `https://github.com/danl5/askqu.git`  
 Worktree: clean; always run `git log -5 --oneline` and `git status`.
@@ -13,6 +13,33 @@ Worktree: clean; always run `git log -5 --oneline` and `git status`.
 
 ## Current handoff snapshot
 
+- **Done this session (2026-12-31, P1 推送 ingestion API):** source kind
+  `push` (migration `0007_push_source.sql` widens the kind CHECK) covers
+  the Obsidian/Notion/CI long tail without N connectors. `POST
+  /api/sources/push` creates a named push source (same sharing defaults as
+  GitHub: `owner_group=user:<id>`, owner-only reading, non-admin
+  reader_group must be own group; dedupe → 409); `POST
+  /api/sources/{id}/ingest` upserts one document by `external_id`
+  (markdown + title/doc_type/tags/summary/source_url, `"deleted":true`
+  retires it) with content-hash skip, draft→publish on first index,
+  revive from `source_deleted`, control-plane tag edits preserved after
+  draft. Client-supplied summaries reuse `summary_source='frontmatter'`
+  (ponytail note in `internal/httpapi/push.go`). Manage tier (owner+admin)
+  ingests; shared readers only read. `store.SetSourceACL` extracted from
+  the GitHub syncer and shared with the ingest path; `store.EnsureSpace`
+  added. `sourceReadable`/`handleUpdateSource` now dispatch per kind.
+  Web `/sources`: create form gets a GitHub/推送 API toggle (push: name +
+  sharing fields, response note shows the ingest URL), managed table has
+  kind badges and hides 同步/凭证 for push sources. Tests
+  `internal/httpapi/push_test.go`: lifecycle (create/dedupe/validation/
+  ingest create-update-unchanged-delete-revive, tags merge, version
+  count, summary_source), ACL searchable-by-owner-only, manage-vs-read
+  enforcement, admin ingest, list partitions. Verified: build/vet clean,
+  `go test ./... -p 1 -count=1` all green, `npm run build` green. Docs
+  bilingual (design status + roadmap row, USER_GUIDE §6 push bullet).
+  P1 remaining: Confluence connector (REST v2 + CQL lastmodified
+  incremental, basic-auth credential in `source_secrets`, storage-format
+  → markdown — no HTML dep in go.mod yet, pick the smallest converter).
 - **Done this session (2026-12-31, P0 源管理实施):** implemented the
   source-management P0 per `docs/source-management.md` (status flipped to
   "P0 implemented" in both languages). Migration

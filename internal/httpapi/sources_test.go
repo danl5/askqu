@@ -14,6 +14,7 @@ import (
 	"testing"
 
 	"teamkb/internal/githubsource"
+	"teamkb/internal/indexing"
 	"teamkb/internal/secrets"
 	"teamkb/internal/store"
 )
@@ -40,7 +41,7 @@ func newSourceAPITestEnv(t *testing.T) *sourceAPITestEnv {
 	if _, err := st.Pool.Exec(ctx, `drop schema if exists public cascade; create schema public;`); err != nil {
 		t.Fatal(err)
 	}
-	if err := st.Migrate(ctx, "0006_source_ownership.sql"); err != nil {
+	if err := st.Migrate(ctx, "0007_push_source.sql"); err != nil {
 		t.Fatal(err)
 	}
 	boot, err := st.Bootstrap(ctx)
@@ -48,6 +49,7 @@ func newSourceAPITestEnv(t *testing.T) *sourceAPITestEnv {
 		t.Fatal(err)
 	}
 	api := NewServer(st, boot, true, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	api.Indexer = indexing.NewIndexer(st, nil)
 	t.Setenv("KB_SECRET_KEY", base64.StdEncoding.EncodeToString(make([]byte, 32)))
 	cipher, err := secrets.FromEnv()
 	if err != nil {

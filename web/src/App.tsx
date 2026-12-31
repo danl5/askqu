@@ -1594,6 +1594,7 @@ function AccountPage() {
 
 function SourcesPage() {
   const emptyForm = {
+    kind: 'github' as 'github' | 'push', name: '',
     repo_url: '', branch: '', description: '', reader_group: '',
     allowed_users: '', include: '', exclude: '', default_tags: '', token: '',
   }
@@ -1622,7 +1623,10 @@ function SourcesPage() {
     const c = s.config ?? {}
     setEditing(s)
     setForm({
-      repo_url: `https://github.com/${s.display_name}`,
+      ...emptyForm,
+      kind: s.kind === 'push' ? 'push' : 'github',
+      name: s.kind === 'push' ? s.display_name : '',
+      repo_url: s.kind === 'github' ? `https://github.com/${s.display_name}` : '',
       branch: c.branch ?? '',
       description: s.description ?? '',
       reader_group: c.reader_group ?? '',
@@ -1637,22 +1641,36 @@ function SourcesPage() {
 
   async function saveSource() {
     setBusy(true); setError(''); setNote('')
-    const body = {
-      repo_url: form.repo_url.trim(), branch: form.branch.trim(),
+    const shared = {
       description: form.description.trim(),
       reader_group: form.reader_group.trim(),
       allowed_users: splitList(form.allowed_users),
-      include: splitList(form.include), exclude: splitList(form.exclude),
       default_tags: splitList(form.default_tags),
     }
     try {
       if (editing) {
+        const body = editing.kind === 'push'
+          ? shared
+          : { ...shared, repo_url: form.repo_url.trim(), branch: form.branch.trim(),
+              include: splitList(form.include), exclude: splitList(form.exclude) }
         await api(`/api/sources/${editing.id}`, { method: 'PATCH', body: JSON.stringify(body) })
         setNote('来源已保存')
+      } else if (form.kind === 'push') {
+        const res = await api<{ source_id: string; revived: boolean; ingest_url: string }>('/api/sources/push', {
+          method: 'POST',
+          body: JSON.stringify({ ...shared, name: form.name.trim() }),
+        })
+        setNote(res.revived
+          ? '推送源已恢复（同名源此前被删除）'
+          : `推送源已创建。写入文档：POST ${res.ingest_url}，Body 例：{"external_id":"notes/a.md","title":"标题","markdown":"# 内容"}`)
       } else {
         const res = await api<{ source_id: string; revived: boolean }>('/api/sources/github', {
           method: 'POST',
-          body: JSON.stringify({ ...body, token: form.token.trim() || undefined }),
+          body: JSON.stringify({
+            ...shared, repo_url: form.repo_url.trim(), branch: form.branch.trim(),
+            include: splitList(form.include), exclude: splitList(form.exclude),
+            token: form.token.trim() || undefined,
+          }),
         })
         setNote(res.revived ? '来源已恢复（此前被删除的同名校验到，已重新启用）' : '来源已创建，点击"同步"拉取内容')
       }
@@ -1736,37 +1754,50 @@ function SourcesPage() {
           <thead><tr><th>来源</th><th>状态</th><th>文档（活跃/总数）</th><th>已索引</th><th>已摘要</th><th>凭证</th><th>最近运行</th><th /></tr></thead>
           <tbody>
             {data!.managed.map((s) => <tr key={s.id}>
-              <td>{s.display_name}{s.description && <div className="muted small">{s.description}</div>}</td>
+              <td>
+                {s.display_name} <Badge tone={s.kind === 'push' ? 'blue' : 'slate'}>{s.kind === 'push' ? '推送' : 'GitHub'}</Badge>
+                {s.description && <div className="muted small">{s.description}</div>}
+              </td>
               <td><Badge tone={s.status === 'active' ? 'green' : 'amber'}>{s.status}</Badge></td>
               <td>{s.documents_active} / {s.documents_total}</td>
               <td>{s.indexed}</td>
               <td>{s.summarized}</td>
-              <td>{s.has_secret
-                ? <Badge tone="blue">专属</Badge>
-                : <span className="muted small">{data!.token_configured ? '全局' : '无'}</span>}</td>
+              <td>{s.kind !== 'github'
+                ? <span className="muted small">—</span>
+                : s.has_secret
+                  ? <Badge tone="blue">专属</Badge>
+                  : <span className="muted small">{data!.token_configured ? '全局' : '无'}</span>}</td>
               <td>{runBadge(s.last_run)}</td>
               <td>
-                <button className="button ghost small" disabled={busy} onClick={() => void syncSource(s)}>同步</button>
+                {s.kind === 'github' && <button className="button ghost small" disabled={busy} onClick={() => void syncSource(s)}>同步</button>}
                 <button className="button ghost small" disabled={busy} onClick={() => editSource(s)}>编辑</button>
                 <button className="button ghost small" disabled={busy} onClick={() => void showRuns(s.id, s.display_name)}>运行</button>
-                {data!.secrets_enabled && <button className="button ghost small" disabled={busy} onClick={() => void setSecret(s)}>凭证</button>}
-                {data!.secrets_enabled && s.has_secret && <button className="button ghost small" disabled={busy} onClick={() => void clearSecret(s)}>移除凭证</button>}
+                {s.kind === 'github' && data!.secrets_enabled && <button className="button ghost small" disabled={busy} onClick={() => void setSecret(s)}>凭证</button>}
+                {s.kind === 'github' && data!.secrets_enabled && s.has_secret && <button className="button ghost small" disabled={busy} onClick={() => void clearSecret(s)}>移除凭证</button>}
                 <button className="button ghost small danger" disabled={busy} onClick={() => void deleteSource(s)}>删除</button>
               </td>
             </tr>)}
           </tbody>
         </table></div>}
 
-        <h3 style={{ marginTop: 22 }}>{editing ? `编辑 ${editing.display_name}` : '添加 GitHub 源'}</h3>
+        <h3 style={{ marginTop: 22 }}>{editing ? `编辑 ${editing.display_name}` : '添加知识源'}</h3>
+        {!editing && <div className="form-actions" style={{ marginBottom: 12 }}>
+          <button className={`button small ${form.kind === 'github' ? 'primary' : 'ghost'}`} onClick={() => setForm({ ...form, kind: 'github' })}>GitHub 仓库</button>
+          <button className={`button small ${form.kind === 'push' ? 'primary' : 'ghost'}`} onClick={() => setForm({ ...form, kind: 'push' })}>推送 API</button>
+        </div>}
         <div className="form-grid">
-          <label className="full">
+          {form.kind === 'github' && <label className="full">
             GitHub 仓库 URL 或 owner/repo *
             <input value={form.repo_url} disabled={Boolean(editing)} onChange={(e) => setForm({ ...form, repo_url: e.target.value })} placeholder="https://github.com/acme/compute 或 acme/compute" />
-          </label>
-          <label>
+          </label>}
+          {form.kind === 'github' && <label>
             分支（留空 = 默认分支）
             <input value={form.branch} onChange={(e) => setForm({ ...form, branch: e.target.value })} placeholder="main" />
-          </label>
+          </label>}
+          {form.kind === 'push' && <label className="full">
+            源名称 *（Obsidian 仓库、Notion 导出、CI 推送等共用一个入口）
+            <input value={form.name} disabled={Boolean(editing)} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="obsidian-vault" />
+          </label>}
           <label>
             读者组 reader_group（留空 = 仅自己与指定用户）
             <select value={form.reader_group} onChange={(e) => setForm({ ...form, reader_group: e.target.value })}>
@@ -1776,31 +1807,34 @@ function SourcesPage() {
           </label>
           <label className="full">
             描述
-            <input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="这个仓库里有什么知识？" />
+            <input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="这个源里有什么知识？" />
           </label>
           <label className="full">
             可检索用户（逗号分隔，创建时默认包含自己）
             <input value={form.allowed_users} onChange={(e) => setForm({ ...form, allowed_users: e.target.value })} placeholder="alice, bob" />
           </label>
-          <label>
+          {form.kind === 'github' && <label>
             Include 路径前缀（逗号分隔）
             <input value={form.include} onChange={(e) => setForm({ ...form, include: e.target.value })} placeholder="README.md, docs/" />
-          </label>
-          <label>
+          </label>}
+          {form.kind === 'github' && <label>
             Exclude 路径前缀（逗号分隔）
             <input value={form.exclude} onChange={(e) => setForm({ ...form, exclude: e.target.value })} placeholder="docs/legacy/, drafts/" />
-          </label>
+          </label>}
           <label className="full">
             默认标签 default_tags（逗号分隔）
             <input value={form.default_tags} onChange={(e) => setForm({ ...form, default_tags: e.target.value })} placeholder="compute, architecture" />
           </label>
-          {!editing && data?.secrets_enabled && <label className="full">
+          {!editing && form.kind === 'github' && data?.secrets_enabled && <label className="full">
             GitHub PAT（可选，只写不存储明文；留空用服务端全局 token）
             <input type="password" value={form.token} onChange={(e) => setForm({ ...form, token: e.target.value })} placeholder="ghp_…" autoComplete="new-password" />
           </label>}
         </div>
+        {form.kind === 'push' && !editing && <p className="muted small">
+          创建后用个人令牌调用 <code>POST /api/sources/&lt;id&gt;/ingest</code> 写入文档（按 external_id 幂等更新，<code>"deleted":true</code> 删除）。
+        </p>}
         <div className="form-actions">
-          <button className="button primary small" disabled={busy || !form.repo_url.trim()} onClick={() => void saveSource()}>
+          <button className="button primary small" disabled={busy || (form.kind === 'github' ? !form.repo_url.trim() : !form.name.trim())} onClick={() => void saveSource()}>
             {editing ? '保存修改' : '创建来源'}
           </button>
           {editing && <button className="button ghost small" disabled={busy} onClick={() => { setEditing(null); setForm(emptyForm) }}>取消编辑</button>}

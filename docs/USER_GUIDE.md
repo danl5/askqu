@@ -92,6 +92,7 @@ The `/sources` page (sidebar "知识源") lets any signed-in user connect a GitH
 - **Tiers**: "我的源" lists what you manage (with document/index/summary counters and the latest sync run), "共享给我" what others shared with you, "发现全部" every other source's name/description/owner so you can ask for access.
 - **Delete** is a soft delete: documents stop being searchable immediately, and re-adding the same repo revives the source.
 - Creating the same repo twice is rejected with a pointer to the existing source — ask its owner or an admin for access.
+- **Push sources** ("推送 API" in the create form) accept documents over HTTP instead of pulling from GitHub — for Obsidian vaults, Notion exports, or CI jobs. After creating one, upsert documents with a personal token: `POST /api/sources/<id>/ingest` with `{"external_id": "notes/a.md", "title": "...", "markdown": "# ..."}` (idempotent per `external_id`; send `"deleted": true` to retire one). Sharing rules are the same as for GitHub sources.
 
 ## 7. Using MCP with agents
 

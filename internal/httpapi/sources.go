@@ -29,25 +29,36 @@ func (s *Server) sourceReadable(ctx context.Context, p domain.Principal, sw stor
 	if p.IsAdmin {
 		return true
 	}
-	if sw.Kind != "github" {
+	var readerGroup string
+	var allowedUsers []string
+	switch sw.Kind {
+	case "github":
+		var cfg githubsource.RepoConfig
+		if err := json.Unmarshal(sw.Config, &cfg); err != nil {
+			return false
+		}
+		readerGroup, allowedUsers = cfg.ReaderGroup, cfg.AllowedUsers
+	case "push":
+		var cfg pushSourceConfig
+		if err := json.Unmarshal(sw.Config, &cfg); err != nil {
+			return false
+		}
+		readerGroup, allowedUsers = cfg.ReaderGroup, cfg.AllowedUsers
+	default:
 		return false
 	}
-	var cfg githubsource.RepoConfig
-	if err := json.Unmarshal(sw.Config, &cfg); err != nil {
-		return false
-	}
-	for _, u := range cfg.AllowedUsers {
+	for _, u := range allowedUsers {
 		if u == string(p.ID) {
 			return true
 		}
 	}
-	if cfg.ReaderGroup != "" {
-		if gid, err := s.Store.GroupIDByName(ctx, cfg.ReaderGroup); err == nil && p.HasGroup(domain.GroupID(gid)) {
+	if readerGroup != "" {
+		if gid, err := s.Store.GroupIDByName(ctx, readerGroup); err == nil && p.HasGroup(domain.GroupID(gid)) {
 			return true
 		}
 		return false
 	}
-	return len(cfg.AllowedUsers) == 0 // allow_all
+	return len(allowedUsers) == 0 // allow_all
 }
 
 type discoverSource struct {
@@ -144,30 +155,41 @@ func (s *Server) buildSourceConfig(ctx context.Context, p domain.Principal, req 
 	if err := cfg.Normalize(); err != nil {
 		return githubsource.RepoConfig{}, err
 	}
-	// Sharing default: with no reader group and no explicit users, a
-	// user-created source is readable by its owner only.
-	if cfg.ReaderGroup == "" && len(cfg.AllowedUsers) == 0 {
-		cfg.AllowedUsers = []string{string(p.ID)}
+	rg, au, err := s.sharingDefaults(ctx, p, cfg.ReaderGroup, cfg.AllowedUsers)
+	if err != nil {
+		return githubsource.RepoConfig{}, err
 	}
-	// A non-admin may only share to a group they belong to.
-	if cfg.ReaderGroup != "" && !p.IsAdmin {
-		gid, err := s.Store.GroupIDByName(ctx, cfg.ReaderGroup)
-		if err != nil {
-			return githubsource.RepoConfig{}, errors.New("reader_group is not a known group")
-		}
-		if !p.HasGroup(domain.GroupID(gid)) {
-			return githubsource.RepoConfig{}, errors.New("reader_group must be a group you belong to")
-		}
-	}
+	cfg.ReaderGroup, cfg.AllowedUsers = rg, au
 	return cfg, nil
 }
 
-func (s *Server) ensureConfigGroups(ctx context.Context, cfg githubsource.RepoConfig, creatorID string) error {
-	for _, group := range []string{cfg.OwnerGroup, cfg.DefaultGroup, cfg.ReaderGroup} {
+// sharingDefaults applies the user-source sharing rules: with no reader
+// group and no explicit users the source is readable by its owner only, and
+// a non-admin may only share to a group they belong to.
+func (s *Server) sharingDefaults(ctx context.Context, p domain.Principal,
+	readerGroup string, allowedUsers []string,
+) (string, []string, error) {
+	if readerGroup == "" && len(allowedUsers) == 0 {
+		allowedUsers = []string{string(p.ID)}
+	}
+	if readerGroup != "" && !p.IsAdmin {
+		gid, err := s.Store.GroupIDByName(ctx, readerGroup)
+		if err != nil {
+			return "", nil, errors.New("reader_group is not a known group")
+		}
+		if !p.HasGroup(domain.GroupID(gid)) {
+			return "", nil, errors.New("reader_group must be a group you belong to")
+		}
+	}
+	return readerGroup, allowedUsers, nil
+}
+
+func (s *Server) ensureConfigGroups(ctx context.Context, ownerGroup, defaultGroup, readerGroup, creatorID string) error {
+	for _, group := range []string{ownerGroup, defaultGroup, readerGroup} {
 		if group == "" {
 			continue
 		}
-		gid, err := s.Store.EnsureGroup(ctx, group, "GitHub source group")
+		gid, err := s.Store.EnsureGroup(ctx, group, "source group")
 		if err != nil {
 			return err
 		}
@@ -191,7 +213,7 @@ func (s *Server) handleCreateGitHubSource(w http.ResponseWriter, r *http.Request
 		writeError(w, http.StatusBadRequest, "bad_source", err.Error())
 		return
 	}
-	if err := s.ensureConfigGroups(r.Context(), cfg, string(p.ID)); err != nil {
+	if err := s.ensureConfigGroups(r.Context(), cfg.OwnerGroup, cfg.DefaultGroup, cfg.ReaderGroup, string(p.ID)); err != nil {
 		s.serverError(w, "ensure source groups", err)
 		return
 	}
@@ -257,10 +279,17 @@ func (s *Server) handleUpdateSource(w http.ResponseWriter, r *http.Request, p do
 	if src == nil {
 		return
 	}
-	if src.Kind != "github" {
-		writeError(w, http.StatusBadRequest, "bad_kind", "only github sources are editable")
-		return
+	switch src.Kind {
+	case "github":
+		s.updateGitHubSource(w, r, p, src)
+	case "push":
+		s.updatePushSource(w, r, p, src)
+	default:
+		writeError(w, http.StatusBadRequest, "bad_kind", "this source kind is not editable")
 	}
+}
+
+func (s *Server) updateGitHubSource(w http.ResponseWriter, r *http.Request, p domain.Principal, src *store.Source) {
 	var req gitHubSourceWriteRequest
 	if !decodeJSON(w, r, &req) {
 		return
@@ -282,7 +311,7 @@ func (s *Server) handleUpdateSource(w http.ResponseWriter, r *http.Request, p do
 		writeError(w, http.StatusBadRequest, "bad_source", "repo identity cannot change; delete and re-create the source")
 		return
 	}
-	if err := s.ensureConfigGroups(r.Context(), cfg, string(p.ID)); err != nil {
+	if err := s.ensureConfigGroups(r.Context(), cfg.OwnerGroup, cfg.DefaultGroup, cfg.ReaderGroup, string(p.ID)); err != nil {
 		s.serverError(w, "ensure source groups", err)
 		return
 	}

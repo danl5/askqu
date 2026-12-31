@@ -2,7 +2,7 @@
 
 # 源管理设计
 
-状态：**P0 已实施 2026-12-31**（迁移 `0006_source_ownership.sql`、`/api/sources*` 端点、`/sources` 页面；下文决策即实现）。
+状态：**P0 已实施 2026-12-31**（迁移 `0006_source_ownership.sql`、`/api/sources*` 端点、`/sources` 页面）；**推送式 ingestion API 已实施 2026-12-31**（迁移 `0007_push_source.sql`，kind `push`，`POST /api/sources/push` + `POST /api/sources/{id}/ingest`）。
 取代 MVP 的"仅 admin 管理源"模型。相关文档：
 [askqu-design.md](askqu-design.zh-CN.md)（总体设计、ACL 求值）、
 [summary-design.md](summary-design.zh-CN.md)（统计口径涉及的摘要流水线）。
@@ -105,7 +105,7 @@ create table source_sync_runs (
 | --- | --- |
 | **GitHub** | 已完成；按 §2 扩展 per-source 凭证 |
 | **Confluence** | **P1，第一个新连接器。** schema 已留 `kind`。REST v2：space → pages → storage format 转 markdown；增量用 CQL `lastmodified`；凭证 = email + API token（basic auth），入 `source_secrets` |
-| **推送 ingestion API** | **P1。** `POST /api/sources/{id}/ingest` 按 `external_id` upsert 文档（markdown + 元数据）。一个 API 覆盖长尾——Obsidian（社区插件）、Notion 导出脚本、CI 定时推送——不用写 N 个连接器 |
+| **推送 ingestion API** | **已完成（P1，2026-12-31）。** 源 kind `push` + `POST /api/sources/{id}/ingest` 按 `external_id` upsert 文档（markdown + 元数据；`"deleted":true` 删除）。内容哈希跳过、草稿自动发布、`source_deleted` 复活，ACL/共享规则与 GitHub 源一致。一个 API 覆盖长尾——Obsidian（社区插件）、Notion 导出脚本、CI 定时推送——不用写 N 个连接器 |
 | **Obsidian** | **不写专用连接器。** vault 在 git 里（obsidian-git 是常见配置）已被 GitHub 连接器覆盖；其他情况走推送 API |
 | **Google Docs** | **P2，最重。** 必须 OAuth 2.0 用户授权 + refresh token 存储/轮换（service account 看不到用户文档，除非域级委派）。源单位 = Drive 文件夹，Docs 经 Drive export API 转 markdown。真有需求再做 |
 
@@ -126,5 +126,5 @@ create table source_sync_runs (
 
 - **P0（已定，全量）**：所有权 + 用户源 CRUD + `source_secrets` +
   统计端点 + `source_sync_runs`。
-- **P1**：Confluence 连接器 + 推送 ingestion API。
+- **P1**：Confluence 连接器 + 推送 ingestion API（**推送 API 已完成 2026-12-31**；Confluence 待做）。
 - **P2**：Google Docs OAuth + webhook 同步。

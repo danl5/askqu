@@ -94,6 +94,8 @@ func (s *Server) Handler() http.Handler {
 	// User-facing source management (docs/source-management.md P0).
 	mux.HandleFunc("GET /api/sources", s.withAuth(s.handleListSources))
 	mux.HandleFunc("POST /api/sources/github", s.withAuth(s.handleCreateGitHubSource))
+	mux.HandleFunc("POST /api/sources/push", s.withAuth(s.handleCreatePushSource))
+	mux.HandleFunc("POST /api/sources/{id}/ingest", s.withAuth(s.handleIngestPushDocument))
 	mux.HandleFunc("PATCH /api/sources/{id}", s.withAuth(s.handleUpdateSource))
 	mux.HandleFunc("DELETE /api/sources/{id}", s.withAuth(s.handleDeleteSource))
 	mux.HandleFunc("PUT /api/sources/{id}/secret", s.withAuth(s.handleSetSourceSecret))

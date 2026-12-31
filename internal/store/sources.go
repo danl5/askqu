@@ -8,7 +8,40 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 )
+
+// SQLExecer is satisfied by *pgxpool.Pool and pgx.Tx, so callers can run the
+// statement standalone or inside a surrounding transaction.
+type SQLExecer interface {
+	Exec(context.Context, string, ...any) (pgconn.CommandTag, error)
+}
+
+// SetSourceACL upserts the per-document ACL snapshot for an imported
+// document. allow_all holds only when neither a reader group nor explicit
+// users are set; user-managed sources default AllowedUsers to the owner, so
+// their documents are never world-readable by accident. Shared by the GitHub
+// syncer and the push ingestion API.
+func SetSourceACL(ctx context.Context, q SQLExecer, docID, readerGroupID string, allowedUsers []string) error {
+	allowAll := readerGroupID == "" && len(allowedUsers) == 0
+	groups := []string{}
+	if readerGroupID != "" {
+		groups = []string{readerGroupID}
+	}
+	if allowedUsers == nil {
+		allowedUsers = []string{}
+	}
+	_, err := q.Exec(ctx, `
+		insert into source_acl_snapshots
+		  (doc_id, allow_all, allowed_users, allowed_groups, valid, computed_at, invalid_reason)
+		values ($1::uuid, $2, $3::text[], $4::text[], true, now(), null)
+		on conflict (doc_id) do update
+		  set allow_all=excluded.allow_all, allowed_users=excluded.allowed_users,
+		      allowed_groups=excluded.allowed_groups, valid=true,
+		      computed_at=now(), invalid_reason=null`,
+		docID, allowAll, allowedUsers, groups)
+	return err
+}
 
 // ErrSourceExists is returned by CreateSource when a live source already
 // exists for the same (kind, display_name); see docs/source-management.md
@@ -304,6 +337,22 @@ func (s *Store) ListSyncRuns(ctx context.Context, sourceID string, limit int) ([
 		out = append(out, r)
 	}
 	return out, rows.Err()
+}
+
+// EnsureSpace upserts the space backing a source and returns its id.
+func (s *Store) EnsureSpace(ctx context.Context, name, connID, defaultGroupID string) (string, error) {
+	var id string
+	err := s.Pool.QueryRow(ctx, `
+		insert into spaces (name, source_connection_id, default_acl_group_id)
+		values ($1, $2::uuid, $3::uuid)
+		on conflict (name) do update
+		  set source_connection_id=excluded.source_connection_id,
+		      default_acl_group_id=excluded.default_acl_group_id
+		returning id::text`, name, connID, defaultGroupID).Scan(&id)
+	if err != nil {
+		return "", fmt.Errorf("ensure space %s: %w", name, err)
+	}
+	return id, nil
 }
 
 // SourceIDByName resolves a live source id from its kind and display name —
