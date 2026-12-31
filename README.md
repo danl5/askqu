@@ -86,6 +86,7 @@ Full variable list and defaults in [.env.example](.env.example); operational pro
 | `KB_SUMMARY_CTX_SIZE` / `KB_SUMMARY_THREADS` | Defaults `8192` / `6`; other `SUMMARY_*` parameters in `.env.example` and `compose.yaml` |
 | `KB_DENSE_MIN_SCORE` / `KB_LEXICAL_MIN_SCORE` | dense default `0.50`; hybrid is the default (lexical always on, unfloored) — identifier-dense corpora need it; set `KB_LEXICAL_MIN_SCORE>0` to filter lexical by score, `=999999` for dense-only |
 | `KB_GITHUB_TOKEN` / `KB_GLEAN_*` | Optional; credentials live only in env/Secret — never in the database or a ConfigMap |
+| `KB_SECRET_KEY` | Optional; base64 of 32 bytes (`openssl rand -base64 32`) encrypting per-source credentials (`source_secrets`) for user-managed sources at `/sources`; unset disables the secret API and every source falls back to `KB_GITHUB_TOKEN` |
 
 - Changing the embedding model/dimension requires a full rebuild: `go run ./cmd/kbreindex` (or `docker compose exec api /kbreindex`), then rerun the baseline and recalibrate thresholds.
 - Existing summaries are marked `existing` on migration; human edits are marked `human`; LLM-generated ones are marked `llm` with model / generated_at / input_hash / prompt_version recorded. **stale is not missing — default jobs do not automatically update stale summaries**.

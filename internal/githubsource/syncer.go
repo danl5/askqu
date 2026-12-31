@@ -45,15 +45,40 @@ type SyncStats struct {
 }
 
 func (s *Syncer) SyncAll(ctx context.Context, cfgs []RepoConfig) []SyncStats {
+	stored := make([]StoredRepoConfig, 0, len(cfgs))
+	for _, cfg := range cfgs {
+		stored = append(stored, StoredRepoConfig{Config: cfg})
+	}
+	return s.SyncAllWith(ctx, stored, nil)
+}
+
+// SyncAllWith syncs stored sources, resolving a per-source client (its own
+// credential) through clientFor; a nil clientFor or nil client falls back to
+// the syncer's shared client.
+func (s *Syncer) SyncAllWith(ctx context.Context, stored []StoredRepoConfig,
+	clientFor func(ctx context.Context, sourceID string) (*Client, error),
+) []SyncStats {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	out := make([]SyncStats, 0, len(cfgs))
-	for _, cfg := range cfgs {
-		st, err := s.SyncRepo(ctx, cfg)
+	out := make([]SyncStats, 0, len(stored))
+	for _, sc := range stored {
+		client := s.Client
+		if clientFor != nil && sc.ID != "" {
+			c, err := clientFor(ctx, sc.ID)
+			if err != nil {
+				out = append(out, SyncStats{Owner: sc.Config.Owner, Repo: sc.Config.Repo,
+					Errors: []string{fmt.Errorf("resolve source credential: %w", err).Error()}})
+				continue
+			}
+			if c != nil {
+				client = c
+			}
+		}
+		st, err := s.SyncRepoWith(ctx, sc.Config, client)
 		if err != nil {
 			st.Errors = append(st.Errors, err.Error())
 			if s.Logger != nil {
-				s.Logger.Error("github sync", "owner", cfg.Owner, "repo", cfg.Repo, "err", err)
+				s.Logger.Error("github sync", "owner", sc.Config.Owner, "repo", sc.Config.Repo, "err", err)
 			}
 		}
 		out = append(out, st)
@@ -61,28 +86,36 @@ func (s *Syncer) SyncAll(ctx context.Context, cfgs []RepoConfig) []SyncStats {
 	return out
 }
 
-// SyncRepo imports the current Markdown snapshot of one repository. Cursor
-// advancement is all-or-nothing: if any file fails, the commit cursor is not
-// moved so the next run retries it.
+// SyncRepo imports the current Markdown snapshot of one repository using the
+// syncer's shared client. Cursor advancement is all-or-nothing: if any file
+// fails, the commit cursor is not moved so the next run retries it.
 func (s *Syncer) SyncRepo(ctx context.Context, cfg RepoConfig) (SyncStats, error) {
+	return s.SyncRepoWith(ctx, cfg, s.Client)
+}
+
+// SyncRepoWith is SyncRepo with an explicit client, so a source with its own
+// credential (source_secrets) syncs under its own token while the shared
+// client remains the fallback. Every execution is recorded in
+// source_sync_runs.
+func (s *Syncer) SyncRepoWith(ctx context.Context, cfg RepoConfig, client *Client) (SyncStats, error) {
 	var stat SyncStats
 	if err := cfg.Normalize(); err != nil {
 		return stat, err
 	}
-	if s.Indexer == nil || s.Client == nil || s.Store == nil {
+	if s.Indexer == nil || client == nil || s.Store == nil {
 		return stat, fmt.Errorf("github syncer is not fully configured")
 	}
 	stat.Owner, stat.Repo = cfg.Owner, cfg.Repo
 	branch := cfg.Branch
 	if branch == "" {
-		b, err := s.Client.DefaultBranch(ctx, cfg.Owner, cfg.Repo)
+		b, err := client.DefaultBranch(ctx, cfg.Owner, cfg.Repo)
 		if err != nil {
 			return stat, err
 		}
 		branch = b
 	}
 	stat.Branch = branch
-	commit, err := s.Client.Commit(ctx, cfg.Owner, cfg.Repo, branch)
+	commit, err := client.Commit(ctx, cfg.Owner, cfg.Repo, branch)
 	if err != nil {
 		return stat, err
 	}
@@ -91,6 +124,21 @@ func (s *Syncer) SyncRepo(ctx context.Context, cfg RepoConfig) (SyncStats, error
 	connID, spaceID, ownerGroupID, defaultGroupID, readerGroupID, err := s.ensureSource(ctx, cfg, branch)
 	if err != nil {
 		return stat, err
+	}
+	runID, runErr := s.Store.CreateSyncRun(ctx, connID)
+	if runErr == nil {
+		defer func() {
+			status := "success"
+			if len(stat.Errors) > 0 {
+				status = "error"
+			}
+			var ferr error
+			if status == "error" {
+				ferr = fmt.Errorf("%s", stat.Errors[0])
+			}
+			_ = s.Store.FinishSyncRun(context.WithoutCancel(ctx), runID, status,
+				stat.Created, stat.Updated, stat.Deleted, stat.Unchanged, ferr)
+		}()
 	}
 	scope := "github:" + cfg.Owner + "/" + cfg.Repo + ":" + branch
 	var prev string
@@ -102,7 +150,7 @@ func (s *Syncer) SyncRepo(ctx context.Context, cfg RepoConfig) (SyncStats, error
 		return stat, nil
 	}
 
-	tarball, err := s.Client.Tarball(ctx, cfg.Owner, cfg.Repo, commit.SHA)
+	tarball, err := client.Tarball(ctx, cfg.Owner, cfg.Repo, commit.SHA)
 	if err != nil {
 		return stat, err
 	}
@@ -278,7 +326,7 @@ func (s *Syncer) upsertFile(ctx context.Context, cfg RepoConfig, connID, spaceID
 				return false, false, err
 			}
 		}
-		if err := s.setSourceACL(ctx, tx, id, readerGroupID); err != nil {
+		if err := s.setSourceACL(ctx, tx, id, readerGroupID, cfg.AllowedUsers); err != nil {
 			return false, false, err
 		}
 		if err := tx.Commit(ctx); err != nil {
@@ -315,7 +363,7 @@ func (s *Syncer) upsertFile(ctx context.Context, cfg RepoConfig, connID, spaceID
 		where id=$1::uuid`, id, srcURL, srcVersion, commit.Date, seed.Title, hash); err != nil {
 		return false, false, err
 	}
-	if err := s.setSourceACL(ctx, s.Store.Pool, id, readerGroupID); err != nil {
+	if err := s.setSourceACL(ctx, s.Store.Pool, id, readerGroupID, cfg.AllowedUsers); err != nil {
 		return false, false, err
 	}
 	if status == "draft" && len(seed.Tags) > 0 {
@@ -346,21 +394,27 @@ type sqlExecer interface {
 	Exec(context.Context, string, ...any) (pgconn.CommandTag, error)
 }
 
-func (s *Syncer) setSourceACL(ctx context.Context, q sqlExecer, docID, readerGroupID string) error {
-	allowAll := readerGroupID == ""
+func (s *Syncer) setSourceACL(ctx context.Context, q sqlExecer, docID, readerGroupID string, allowedUsers []string) error {
+	// allow_all only when neither a reader group nor explicit users are set;
+	// user-managed sources default AllowedUsers to the owner, so their
+	// documents are never world-readable by accident.
+	allowAll := readerGroupID == "" && len(allowedUsers) == 0
 	groups := []string{}
 	if readerGroupID != "" {
 		groups = []string{readerGroupID}
 	}
+	if allowedUsers == nil {
+		allowedUsers = []string{}
+	}
 	_, err := q.Exec(ctx, `
 		insert into source_acl_snapshots
 		  (doc_id, allow_all, allowed_users, allowed_groups, valid, computed_at, invalid_reason)
-		values ($1::uuid, $2, '{}'::text[], $3::text[], true, now(), null)
+		values ($1::uuid, $2, $3::text[], $4::text[], true, now(), null)
 		on conflict (doc_id) do update
 		  set allow_all=excluded.allow_all, allowed_users=excluded.allowed_users,
 		      allowed_groups=excluded.allowed_groups, valid=true,
 		      computed_at=now(), invalid_reason=null`,
-		docID, allowAll, groups)
+		docID, allowAll, allowedUsers, groups)
 	return err
 }
 

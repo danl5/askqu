@@ -27,7 +27,7 @@ func TestSyncRepoIntegration(t *testing.T) {
 	if _, err := st.Pool.Exec(ctx, `drop schema if exists public cascade; create schema public;`); err != nil {
 		t.Fatal(err)
 	}
-	if err := st.Migrate(ctx, "0005_summary_generation.sql"); err != nil {
+	if err := st.Migrate(ctx, "0006_source_ownership.sql"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := st.Bootstrap(ctx); err != nil {
@@ -108,5 +108,95 @@ func TestSyncRepoIntegration(t *testing.T) {
 	hits, _ = st.SearchLexical(ctx, "Compute overview", allowed, 10)
 	if len(hits) != 0 {
 		t.Fatalf("deleted document still searchable: %+v", hits)
+	}
+}
+
+func TestSyncRepoAllowedUsersACL(t *testing.T) {
+	dsn := os.Getenv("KB_TEST_DATABASE_URL")
+	if dsn == "" || os.Getenv("KB_TEST_RESET_SCHEMA") != "1" {
+		t.Skip("set KB_TEST_DATABASE_URL and KB_TEST_RESET_SCHEMA=1 for the Postgres integration test")
+	}
+	ctx := context.Background()
+	st, err := store.Open(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	if _, err := st.Pool.Exec(ctx, `drop schema if exists public cascade; create schema public;`); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.Migrate(ctx, "0006_source_ownership.sql"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.Bootstrap(ctx); err != nil {
+		t.Fatal(err)
+	}
+
+	fake := &fakeGitHub{sha: "c1", files: map[string]string{
+		"docs/owner-only.md": "# Owner only\n\nPer-user ACL sync fixture.",
+	}}
+	srv := httptest.NewServer(fake.handler(t))
+	defer srv.Close()
+	syncer := &Syncer{
+		Store: st, Indexer: indexing.NewIndexer(st, nil),
+		Client: &Client{BaseURL: srv.URL, HTTP: srv.Client()},
+		Logger: slog.New(slog.NewTextHandler(io.Discard, nil)),
+	}
+	// A user-managed source: no reader group, explicit allowed_users.
+	cfg := RepoConfig{Owner: "acme", Repo: "private", OwnerGroup: "user:alice", AllowedUsers: []string{"alice"}}
+	if err := cfg.Normalize(); err != nil {
+		t.Fatal(err)
+	}
+	stats, err := syncer.SyncRepo(ctx, cfg)
+	if err != nil {
+		t.Fatalf("sync: %v (stats=%+v)", err, stats)
+	}
+	if stats.Created != 1 {
+		t.Fatalf("stats: %+v", stats)
+	}
+
+	// The ACL snapshot is per-user: not allow_all, alice listed.
+	var allowAll bool
+	var users []string
+	err = st.Pool.QueryRow(ctx, `
+		select s.allow_all, s.allowed_users
+		from source_acl_snapshots s
+		join documents d on d.id = s.doc_id
+		join source_connections sc on sc.id = d.source_connection_id
+		where sc.display_name = 'acme/private'`).Scan(&allowAll, &users)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if allowAll || len(users) != 1 || users[0] != "alice" {
+		t.Fatalf("acl snapshot wrong: allow_all=%v users=%v", allowAll, users)
+	}
+
+	// alice can search the document; carol (no grant) cannot.
+	allID, err := st.GroupIDByName(ctx, "all-employees")
+	if err != nil {
+		t.Fatal(err)
+	}
+	alice := domain.Principal{ID: "alice", GroupIDs: []domain.GroupID{domain.GroupID(allID)}}
+	carol := domain.Principal{ID: "carol", GroupIDs: []domain.GroupID{domain.GroupID(allID)}}
+	allowed, err := st.SearchableDocIDs(ctx, alice)
+	if err != nil || len(allowed) != 1 {
+		t.Fatalf("alice searchable = %d, want 1 (%v)", len(allowed), err)
+	}
+	allowed, err = st.SearchableDocIDs(ctx, carol)
+	if err != nil || len(allowed) != 0 {
+		t.Fatalf("carol searchable = %d, want 0 (%v)", len(allowed), err)
+	}
+
+	// The sync execution was recorded in source_sync_runs.
+	srcID, err := st.SourceIDByName(ctx, "github", "acme/private")
+	if err != nil {
+		t.Fatal(err)
+	}
+	runs, err := st.ListSyncRuns(ctx, srcID, 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(runs) != 1 || runs[0].Status != "success" || runs[0].Added != 1 {
+		t.Fatalf("sync runs: %+v", runs)
 	}
 }

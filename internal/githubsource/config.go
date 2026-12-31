@@ -18,7 +18,8 @@ type RepoConfig struct {
 	Domain       string        `json:"domain,omitempty"`
 	OwnerGroup   string        `json:"owner_group"`
 	DefaultGroup string        `json:"default_group,omitempty"`  // defaults to all-employees
-	ReaderGroup  string        `json:"reader_group,omitempty"`   // source ACL group; empty => repo assumed allow_all
+	ReaderGroup  string        `json:"reader_group,omitempty"`   // source ACL group; empty + no allowed_users => repo assumed allow_all
+	AllowedUsers []string      `json:"allowed_users,omitempty"`  // per-user source ACL grants (user-managed sources default to the owner)
 	Include      []string      `json:"include,omitempty"`        // path prefixes
 	Exclude      []string      `json:"exclude,omitempty"`        // path prefixes
 	DefaultTags  []string      `json:"default_tags,omitempty"`   // fallback when frontmatter tags is absent

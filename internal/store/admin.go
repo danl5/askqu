@@ -37,7 +37,7 @@ func (s *Store) ListGitHubSourceStatuses(ctx context.Context) ([]GitHubSourceSta
 		         where d.source_connection_id=sc.id and d.status <> 'source_deleted'),
 		       sc.last_synced_at, sc.last_acl_synced_at, sc.config::text
 		from source_connections sc
-		where sc.kind='github'
+		where sc.kind='github' and sc.deleted_at is null
 		order by sc.display_name`)
 	if err != nil {
 		return nil, err

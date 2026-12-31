@@ -67,10 +67,60 @@ export interface GitHubSourceConfig {
   owner_group?: string
   default_group?: string
   reader_group?: string
+  allowed_users?: string[]
   include?: string[]
   exclude?: string[]
   default_tags?: string[]
   path_tag_rules?: GitHubPathTagRule[]
+}
+
+export interface SourceSyncRun {
+  id: string
+  status: 'running' | 'success' | 'error'
+  started_at: string
+  finished_at?: string
+  added: number
+  updated: number
+  deleted: number
+  unchanged: number
+  error?: string
+}
+
+// UserSource is the managed/shared view of a source (stats included);
+// discover entries carry only the minimal metadata.
+export interface UserSource {
+  id: string
+  kind: string
+  display_name: string
+  description: string
+  owner_user_id?: string
+  created_by: string
+  status: string
+  last_synced_at?: string
+  config?: GitHubSourceConfig
+  documents_total: number
+  documents_active: number
+  indexed: number
+  summarized: number
+  has_secret: boolean
+  last_run?: SourceSyncRun
+}
+
+export interface DiscoverSource {
+  id: string
+  kind: string
+  display_name: string
+  description: string
+  owner_user_id?: string
+  status: string
+}
+
+export interface SourcesResponse {
+  managed: UserSource[]
+  shared: UserSource[]
+  discover: DiscoverSource[]
+  secrets_enabled: boolean
+  token_configured: boolean
 }
 
 export interface DocumentRecord {

@@ -83,7 +83,17 @@ GitHub 导入文档的标题和正文以 GitHub 为准，KB 内只允许改摘�
 - 文档可以在“治理”面板中转移给一个 KBGroup，或标记为过期 / 重新启用。
 - `deprecated` 文档默认不再进入搜索，但记录还在；KB 原生文档可以在正文页永久删除，没有回收站。
 
-## 6. 让 Agent 使用 MCP
+## 6. 连接 GitHub 知识源
+
+侧边栏「知识源」（`/sources`）允许任何登录用户连接 GitHub 仓库：
+
+- **创建**：粘贴仓库 URL 或 `owner/repo`，可选分支、读者 KBGroup、指定读者、include/exclude 路径前缀，以及源专属 GitHub PAT（加密存储、只写不回显；需服务端配置 `KB_SECRET_KEY`，否则使用服务端全局 token）。
+- **所有权**：你创建的源归你所有，只有你自己和管理员可以编辑、同步、轮换凭证或删除。新源默认仅你自己可检索，通过读者组或用户列表共享后才对他人可见。
+- **三层可见性**：「我的源」列出你管理的源（含文档/索引/摘要计数与最近一次同步运行），「共享给我」是他人分享给你的源，「发现全部」展示其余源的名称/描述/所有者，方便你申请访问。
+- **删除**为软删除：文档立即停止被检索，重新添加同名仓库可恢复整个源。
+- 重复创建同一仓库会被拒绝并指向已存在的源——请联系其所有者或管理员开通访问。
+
+## 7. 让 Agent 使用 MCP
 
 在 MCP 客户端中配置 Streamable HTTP 端点并带上你的个人访问令牌：
 
@@ -110,7 +120,7 @@ GitHub 导入文档的标题和正文以 GitHub 为准，KB 内只允许改摘�
 
 **安装使用规程 skill（推荐）**：把仓库里的 [`skills/askqu/SKILL.zh-CN.md`](../skills/askqu/SKILL.zh-CN.md) 拷到 agent 的 skills 目录并改名为 `SKILL.md`（如 `~/.cursor/skills/askqu/SKILL.md`；英文版为 [`skills/askqu/SKILL.md`](../skills/askqu/SKILL.md)）。它教 agent 正确的检索流程（search → outline → read 核实）、`relevance` 提示的解读，以及"无答案就明说"的契约。不配也能用，但配上能显著减少"引用貌似相关文档凑答案"的误用。
 
-## 7. 常见问题
+## 8. 常见问题
 
 - **401**：令牌无效、过期或被撤销；重新登录/向管理员要新令牌。
 - **搜不到某篇文档**：确认它是 `active`，且你在对应 KBGroup 或 white-list 中。

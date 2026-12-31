@@ -20,6 +20,7 @@ import (
 	"teamkb/internal/githubsource"
 	"teamkb/internal/indexing"
 	"teamkb/internal/retrieval"
+	"teamkb/internal/secrets"
 	"teamkb/internal/store"
 	webui "teamkb/web"
 )
@@ -38,9 +39,14 @@ type Server struct {
 	// GitHubSync triggers an immediate read-only sync when GitHub repos are
 	// configured. It is nil otherwise (e.g. a native-only deployment).
 	GitHubSync func(context.Context) []githubsource.SyncStats
+	// GitHubSyncOne triggers an immediate sync of one source by id, resolving
+	// its per-source credential when present. Nil when GitHub is not wired.
+	GitHubSyncOne func(context.Context, string) (githubsource.SyncStats, error)
 	// GitHubTokenConfigured reports whether a server-level read token is set.
 	// Tokens are deliberately never stored in source_connections.config.
 	GitHubTokenConfigured bool
+	// Secrets encrypts per-source credentials (KB_SECRET_KEY); nil = disabled.
+	Secrets *secrets.Cipher
 	// Summary generation is optional; these describe the configured model
 	// endpoint (the API key stays in the environment, never in the server).
 	SummaryConfigured    bool
@@ -85,6 +91,15 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/admin/sync", s.withAuth(s.handleAdminSync))
 	mux.HandleFunc("POST /api/admin/reindex", s.withAuth(s.handleAdminReindex))
 	mux.HandleFunc("POST /api/admin/sources/github", s.withAuth(s.handleAdminSaveGitHubSource))
+	// User-facing source management (docs/source-management.md P0).
+	mux.HandleFunc("GET /api/sources", s.withAuth(s.handleListSources))
+	mux.HandleFunc("POST /api/sources/github", s.withAuth(s.handleCreateGitHubSource))
+	mux.HandleFunc("PATCH /api/sources/{id}", s.withAuth(s.handleUpdateSource))
+	mux.HandleFunc("DELETE /api/sources/{id}", s.withAuth(s.handleDeleteSource))
+	mux.HandleFunc("PUT /api/sources/{id}/secret", s.withAuth(s.handleSetSourceSecret))
+	mux.HandleFunc("DELETE /api/sources/{id}/secret", s.withAuth(s.handleDeleteSourceSecret))
+	mux.HandleFunc("POST /api/sources/{id}/sync", s.withAuth(s.handleSyncSource))
+	mux.HandleFunc("GET /api/sources/{id}/runs", s.withAuth(s.handleSourceRuns))
 	mux.HandleFunc("GET /api/admin/summaries", s.withAuth(s.handleAdminSummaries))
 	mux.HandleFunc("POST /api/admin/summaries/jobs", s.withAuth(s.handleAdminStartSummaryJob))
 	mux.HandleFunc("GET /api/admin/summaries/jobs/{id}", s.withAuth(s.handleAdminGetSummaryJob))

@@ -197,18 +197,28 @@ func (f *fakeGitHub) snapshot() (string, map[string]string) {
 
 func (f *fakeGitHub) handler(t *testing.T) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		switch {
-		case r.URL.Path == "/repos/acme/compute":
+		// /repos/{owner}/{repo}[/{commits|tarball}/{ref}] — any owner/repo.
+		parts := strings.Split(strings.TrimPrefix(r.URL.Path, "/repos/"), "/")
+		if len(parts) < 2 {
+			http.NotFound(w, r)
+			return
+		}
+		resource := ""
+		if len(parts) > 2 {
+			resource = parts[2]
+		}
+		switch resource {
+		case "":
 			_ = json.NewEncoder(w).Encode(map[string]string{"default_branch": "main"})
-		case strings.HasPrefix(r.URL.Path, "/repos/acme/compute/commits/"):
+		case "commits":
 			sha, _ := f.snapshot()
 			_ = json.NewEncoder(w).Encode(map[string]any{
 				"sha":    sha,
 				"commit": map[string]any{"committer": map[string]string{"date": time.Now().UTC().Format(time.RFC3339)}},
 			})
-		case strings.HasPrefix(r.URL.Path, "/repos/acme/compute/tarball/"):
+		case "tarball":
 			sha, files := f.snapshot()
-			w.Write(makeTarball(t, fmt.Sprintf("acme-compute-%s/", sha), files))
+			w.Write(makeTarball(t, fmt.Sprintf("%s-%s-%s/", parts[0], parts[1], sha), files))
 		default:
 			http.NotFound(w, r)
 		}

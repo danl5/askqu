@@ -37,6 +37,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
@@ -45,6 +46,8 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"teamkb/internal/embedding"
 	"teamkb/internal/githubsource"
 	"teamkb/internal/glean"
@@ -52,6 +55,7 @@ import (
 	"teamkb/internal/indexing"
 	"teamkb/internal/mcpserver"
 	"teamkb/internal/retrieval"
+	"teamkb/internal/secrets"
 	"teamkb/internal/store"
 	"teamkb/internal/summarizer"
 )
@@ -183,16 +187,60 @@ func main() {
 		gh.BaseURL = u
 	}
 	api.GitHubTokenConfigured = strings.TrimSpace(os.Getenv("KB_GITHUB_TOKEN")) != ""
+	secretCipher, serr := secrets.FromEnv()
+	if serr != nil {
+		logger.Error("source secrets configuration", "err", serr)
+		os.Exit(2)
+	}
+	api.Secrets = secretCipher
 	syncer := &githubsource.Syncer{Store: st, Indexer: api.Indexer, Client: gh, Logger: logger}
+	// clientForSource resolves the per-source credential (source_secrets),
+	// falling back to the shared server-level client.
+	clientForSource := func(ctx context.Context, sourceID string) (*githubsource.Client, error) {
+		if secretCipher != nil {
+			_, blob, err := st.GetSourceSecret(ctx, sourceID)
+			if err == nil && len(blob) > 0 {
+				token, derr := secretCipher.Decrypt(blob)
+				if derr != nil {
+					return nil, derr
+				}
+				c := githubsource.NewClient(token)
+				c.BaseURL = gh.BaseURL
+				return c, nil
+			}
+			if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+				return nil, err
+			}
+		}
+		return gh, nil
+	}
 	syncGitHub := func(syncCtx context.Context) []githubsource.SyncStats {
 		cfgs, lerr := githubsource.LoadRepoConfigsFromStore(syncCtx, st)
 		if lerr != nil {
 			logger.Error("load GitHub sources", "err", lerr)
 			return []githubsource.SyncStats{{Errors: []string{lerr.Error()}}}
 		}
-		return syncer.SyncAll(syncCtx, cfgs)
+		return syncer.SyncAllWith(syncCtx, cfgs, clientForSource)
 	}
 	api.GitHubSync = syncGitHub
+	api.GitHubSyncOne = func(syncCtx context.Context, sourceID string) (githubsource.SyncStats, error) {
+		src, err := st.GetSource(syncCtx, sourceID)
+		if err != nil {
+			return githubsource.SyncStats{}, err
+		}
+		if src.Kind != "github" {
+			return githubsource.SyncStats{}, fmt.Errorf("source %s is %s, not github", sourceID, src.Kind)
+		}
+		cfg, err := githubsource.ParseStoredConfig(src.DisplayName, src.Config, "")
+		if err != nil {
+			return githubsource.SyncStats{}, err
+		}
+		client, err := clientForSource(syncCtx, sourceID)
+		if err != nil {
+			return githubsource.SyncStats{}, err
+		}
+		return syncer.SyncRepoWith(syncCtx, cfg, client)
+	}
 	go runGitHubSync(ctx, syncGitHub, logger)
 	srv := &http.Server{
 		Addr:              addr,

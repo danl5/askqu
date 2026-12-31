@@ -2,7 +2,7 @@
 
 # 源管理设计
 
-状态：**2026-12-31 已定稿**（可见性、去重、范围三项用户决策）。
+状态：**P0 已实施 2026-12-31**（迁移 `0006_source_ownership.sql`、`/api/sources*` 端点、`/sources` 页面；下文决策即实现）。
 取代 MVP 的"仅 admin 管理源"模型。相关文档：
 [askqu-design.md](askqu-design.zh-CN.md)（总体设计、ACL 求值）、
 [summary-design.md](summary-design.zh-CN.md)（统计口径涉及的摘要流水线）。

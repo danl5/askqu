@@ -57,7 +57,7 @@ func TestMCPToolsEndToEnd(t *testing.T) {
 	if err := st.Migrate(ctx, "0003_api_tokens.sql"); err != nil {
 		t.Fatal(err)
 	}
-	if err := st.Migrate(ctx, "0005_summary_generation.sql"); err != nil {
+	if err := st.Migrate(ctx, "0006_source_ownership.sql"); err != nil {
 		t.Fatal(err)
 	}
 	boot, err := st.Bootstrap(ctx)

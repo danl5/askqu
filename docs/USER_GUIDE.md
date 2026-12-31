@@ -83,7 +83,17 @@ On the create/edit page you can enter `tags` (comma-separated), or send `"tags":
 - A document can be transferred to a KBGroup in the "Governance" panel, or marked expired / re-enabled.
 - `deprecated` documents no longer appear in search by default, but their records remain; KB-native documents can be permanently deleted from the body page — there is no recycle bin.
 
-## 6. Using MCP with agents
+## 6. Connecting GitHub sources
+
+The `/sources` page (sidebar "知识源") lets any signed-in user connect a GitHub repository:
+
+- **Create**: paste the repo URL or `owner/repo`, optionally pick a branch, a reader KBGroup, individual readers, include/exclude path prefixes, and a per-source GitHub PAT (stored encrypted, write-only; requires the server to set `KB_SECRET_KEY`, otherwise the server-level token applies).
+- **Ownership**: you own the sources you create; only you and admins can edit, sync, rotate the credential, or delete them. New sources are readable by you alone until you share them via a reader group or a user list.
+- **Tiers**: "我的源" lists what you manage (with document/index/summary counters and the latest sync run), "共享给我" what others shared with you, "发现全部" every other source's name/description/owner so you can ask for access.
+- **Delete** is a soft delete: documents stop being searchable immediately, and re-adding the same repo revives the source.
+- Creating the same repo twice is rejected with a pointer to the existing source — ask its owner or an admin for access.
+
+## 7. Using MCP with agents
 
 Configure the Streamable HTTP endpoint in your MCP client with your personal access token:
 
@@ -110,7 +120,7 @@ Every call is re-authorized as the current token user; no agent write API is pro
 
 **Install the usage-policy skill (recommended)**: copy [`skills/askqu/SKILL.md`](../skills/askqu/SKILL.md) from the repository into the agent's skills directory (e.g. `~/.cursor/skills/askqu/SKILL.md`). It teaches the agent the correct retrieval flow (search → outline → read to verify), how to interpret `relevance` hints, and the "say so when there is no answer" contract. It works without the skill, but the skill significantly reduces the misuse of "citing a vaguely related document to fabricate an answer". A Chinese version is at [`skills/askqu/SKILL.zh-CN.md`](../skills/askqu/SKILL.zh-CN.md) — install it as `SKILL.md` instead if your team works in Chinese.
 
-## 7. FAQ
+## 8. FAQ
 
 - **401**: the token is invalid, expired, or revoked; log in again or ask an administrator for a new token.
 - **A document can't be found**: confirm it is `active` and that you are in the corresponding KBGroup or white-list.

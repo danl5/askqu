@@ -1,6 +1,6 @@
 # HANDOFF — AskQu current state
 
-Last updated: 2026-12-31 (**源管理设计定稿**: 用户管理源（owner+admin 管理 / 全员可发现名字+描述 / 内容按用户+组共享）、`source_secrets` 凭证表、`source_sync_runs` 统计、连接器路线（Confluence+推送 API 在 P1，Google Docs P2，Obsidian 不写连接器）；设计文档 `docs/source-management.md` 双语，P0 全量待实施）  
+Last updated: 2026-12-31 (**P0 源管理已实施**: migration 0006（所有权/软删除/`source_secrets`/`source_sync_runs`）+ 8 个 `/api/sources*` 端点（三层可见性）+ `/sources` 页面 + per-source 凭证同步；全部测试绿。下一步 P1 = Confluence 连接器 + 推送式 ingestion API，设计见 `docs/source-management.md`)  
 Branch: `main`  
 Remote: `https://github.com/danl5/askqu.git`  
 Worktree: clean; always run `git log -5 --oneline` and `git status`.
@@ -13,6 +13,43 @@ Worktree: clean; always run `git log -5 --oneline` and `git status`.
 
 ## Current handoff snapshot
 
+- **Done this session (2026-12-31, P0 源管理实施):** implemented the
+  source-management P0 per `docs/source-management.md` (status flipped to
+  "P0 implemented" in both languages). Migration
+  `migrations/0006_source_ownership.sql`: `owner_user_id`/`created_by`/
+  `description`/`deleted_at` on `source_connections` + `source_secrets`
+  (AES-256-GCM, key from `KB_SECRET_KEY`, `internal/secrets`) +
+  `source_sync_runs`. Store `internal/store/sources.go`: create with
+  (kind, display_name) dedupe → ErrSourceExists + existing id, soft-delete
+  revive under the new owner, secret roundtrip, sync-run recording,
+  stats aggregation (`ListSourcesWithStats`). API: 8 routes under
+  `/api/sources*` (`internal/httpapi/sources.go`) — list partitioned
+  managed/shared/discover (discover = name/description/owner only),
+  manage = owner+admin, user-created sources default to owner-only reading
+  (`allowed_users=[creator]`, `owner_group=user:<id>` auto-created +
+  membership), non-admin reader_group must be a group the caller belongs
+  to, update inherits owner_group and freezes repo identity, per-source
+  PAT write-only (`PUT/DELETE /secret`), manual sync via
+  `Server.GitHubSyncOne` with `context.WithoutCancel` (pilot P1 lesson).
+  Syncer: `SyncAllWith`/`SyncRepoWith` resolve a per-source client
+  (decrypt `source_secrets`, fall back to the shared token), every
+  execution recorded in `source_sync_runs`; `setSourceACL` now persists
+  `allowed_users` (allow_all only when neither reader group nor users).
+  Web: `/sources` page (我的源 with stats/actions, 共享给我, 发现全部,
+  create/edit form, runs panel, secret buttons) + nav entry 知识源.
+  Tests: secrets unit (roundtrip/wrong-key/env validation), store
+  integration (CRUD/dedupe/revive/secret/runs/stats), httpapi permission
+  matrix (owner/stranger/admin × patch/delete/secret/sync, discover
+  minimal fields, 409 dedupe, delete→revive), syncer allowed_users→ACL
+  snapshot + run recording; all 0005-pinned integration tests bumped to
+  `0006_source_ownership.sql` (syncer/admin queries now reference 0006
+  columns). Verified: `go build`/`go vet` clean,
+  `go test ./... -p 1 -count=1` all green (KB_TEST_DATABASE_URL on
+  127.0.0.1:55432), `cd web && npm run build` green. Docs:
+  README(+zh-CN) env-table row, `.env.example` + `compose.yaml`
+  `KB_SECRET_KEY` passthrough, USER_GUIDE(+zh-CN) new §6 连接 GitHub
+  知识源 (MCP/FAQ renumbered §7/§8). P1 (not started): Confluence
+  connector + push ingestion API `POST /api/sources/{id}/ingest`.
 - **Done this session (2026-12-31):** created `blob/` decision journal
   (user decision: blog-style loose records, one file per decision,
   bilingual, sanitized; Glean comparison deliberately excluded as

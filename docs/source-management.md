@@ -2,7 +2,8 @@
 
 # Source management design
 
-Status: **decided 2026-12-31** (user decisions on visibility, dedupe, scope).
+Status: **P0 implemented 2026-12-31** (migration `0006_source_ownership.sql`,
+`/api/sources*` endpoints, `/sources` web page; decisions below as built).
 Supersedes the MVP's "admin-only sources" model. Related:
 [askqu-design.md](askqu-design.md) (overall design, ACL evaluation),
 [summary-design.md](summary-design.md) (summary pipeline the stats surface).

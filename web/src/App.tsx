@@ -30,7 +30,10 @@ import type {
   KBGroup,
   Me,
   SearchResponse,
+  SourceSyncRun,
+  SourcesResponse,
   SummaryJob,
+  UserSource,
 } from './types'
 
 const docTypeOptions = ['note', 'howto', 'runbook', 'reference', 'faq', 'adr', 'postmortem']
@@ -145,6 +148,7 @@ export default function App() {
             <Route path="/docs/new" element={<NewDocPage />} />
             <Route path="/docs/:id" element={<DocDetailPage />} />
             <Route path="/docs/:id/edit" element={<EditDocPage />} />
+            <Route path="/sources" element={<SourcesPage />} />
             <Route path="/account" element={<AccountPage />} />
             <Route path="/admin" element={<AdminPage />} />
             <Route path="*" element={<NotFound />} />
@@ -376,12 +380,13 @@ function ChangePasswordPage({ user, onDone, onSignOut }: {
   )
 }
 
-function NavIcon({ kind }: { kind: 'search' | 'docs' | 'new' | 'account' | 'admin' }) {
+function NavIcon({ kind }: { kind: 'search' | 'docs' | 'new' | 'sources' | 'account' | 'admin' }) {
   return (
     <svg className="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       {kind === 'search' && <><circle cx="11" cy="11" r="6.4" /><path d="m16 16 4.5 4.5" /></>}
       {kind === 'docs' && <><path d="M5 4.5h10l4 4V19.5H5z" /><path d="M15 4.5v4h4M8 12h8M8 15.5h6" /></>}
       {kind === 'new' && <path d="M12 5v14M5 12h14" />}
+      {kind === 'sources' && <><path d="M12 3v4M12 17v4M3 12h4M17 12h4" /><circle cx="12" cy="12" r="4.2" /><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none" /></>}
       {kind === 'account' && <><circle cx="12" cy="8" r="3.4" /><path d="M5 20c1.3-4.1 4.1-6.2 7-6.2s5.7 2.1 7 6.2" /></>}
       {kind === 'admin' && <><path d="M4 7h16M4 12h16M4 17h16" /><circle cx="9" cy="7" r="2" fill="currentColor" stroke="none" /><circle cx="15" cy="12" r="2" fill="currentColor" stroke="none" /><circle cx="10" cy="17" r="2" fill="currentColor" stroke="none" /></>}
     </svg>
@@ -415,6 +420,9 @@ function Layout({ theme, setTheme }: { theme: Theme; setTheme: (theme: Theme) =>
           </NavLink>
           <NavLink to="/docs/new" className={({ isActive }) => (isActive ? 'active' : '')}>
             <NavIcon kind="new" /><span>新建文档</span>
+          </NavLink>
+          <NavLink to="/sources" className={({ isActive }) => (isActive ? 'active' : '')}>
+            <NavIcon kind="sources" /><span>知识源</span>
           </NavLink>
           <NavLink to="/account" className={({ isActive }) => (isActive ? 'active' : '')}>
             <NavIcon kind="account" /><span>账户</span>
@@ -1580,6 +1588,273 @@ function AccountPage() {
         </table></div>
         {tokens.length === 0 && <p className="muted small">还没有令牌。</p>}
       </section>
+    </div>
+  )
+}
+
+function SourcesPage() {
+  const emptyForm = {
+    repo_url: '', branch: '', description: '', reader_group: '',
+    allowed_users: '', include: '', exclude: '', default_tags: '', token: '',
+  }
+  const [data, setData] = useState<SourcesResponse | null>(null)
+  const [groups, setGroups] = useState<KBGroup[]>([])
+  const [form, setForm] = useState(emptyForm)
+  const [editing, setEditing] = useState<UserSource | null>(null)
+  const [runsFor, setRunsFor] = useState<{ name: string; runs: SourceSyncRun[] } | null>(null)
+  const [error, setError] = useState('')
+  const [note, setNote] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  async function load() {
+    try {
+      const [s, g] = await Promise.all([
+        api<SourcesResponse>('/api/sources'),
+        api<{ groups: KBGroup[] }>('/api/groups'),
+      ])
+      setData(s)
+      setGroups(g.groups ?? [])
+    } catch (err) { setError(errorMessage(err)) }
+  }
+  useEffect(() => { void load() }, [])
+
+  function editSource(s: UserSource) {
+    const c = s.config ?? {}
+    setEditing(s)
+    setForm({
+      repo_url: `https://github.com/${s.display_name}`,
+      branch: c.branch ?? '',
+      description: s.description ?? '',
+      reader_group: c.reader_group ?? '',
+      allowed_users: (c.allowed_users ?? []).join(', '),
+      include: (c.include ?? []).join(', '),
+      exclude: (c.exclude ?? []).join(', '),
+      default_tags: (c.default_tags ?? []).join(', '),
+      token: '',
+    })
+    setError(''); setNote('已载入来源配置，修改后点击保存')
+  }
+
+  async function saveSource() {
+    setBusy(true); setError(''); setNote('')
+    const body = {
+      repo_url: form.repo_url.trim(), branch: form.branch.trim(),
+      description: form.description.trim(),
+      reader_group: form.reader_group.trim(),
+      allowed_users: splitList(form.allowed_users),
+      include: splitList(form.include), exclude: splitList(form.exclude),
+      default_tags: splitList(form.default_tags),
+    }
+    try {
+      if (editing) {
+        await api(`/api/sources/${editing.id}`, { method: 'PATCH', body: JSON.stringify(body) })
+        setNote('来源已保存')
+      } else {
+        const res = await api<{ source_id: string; revived: boolean }>('/api/sources/github', {
+          method: 'POST',
+          body: JSON.stringify({ ...body, token: form.token.trim() || undefined }),
+        })
+        setNote(res.revived ? '来源已恢复（此前被删除的同名校验到，已重新启用）' : '来源已创建，点击"同步"拉取内容')
+      }
+      setForm(emptyForm); setEditing(null)
+      await load()
+    } catch (err) { setError(errorMessage(err)) } finally { setBusy(false) }
+  }
+
+  async function syncSource(s: UserSource) {
+    setBusy(true); setError(''); setNote(`正在同步 ${s.display_name}…`)
+    try {
+      const res = await api<{ stats?: { created?: number; updated?: number; deleted?: number }; error?: string }>(
+        `/api/sources/${s.id}/sync`, { method: 'POST', body: '{}' })
+      setNote(res.error
+        ? `同步完成但有错误：${res.error}`
+        : `同步完成：新增 ${res.stats?.created ?? 0}，更新 ${res.stats?.updated ?? 0}，删除 ${res.stats?.deleted ?? 0}`)
+      await load()
+    } catch (err) { setError(errorMessage(err)); setNote('') } finally { setBusy(false) }
+  }
+
+  async function deleteSource(s: UserSource) {
+    if (!window.confirm(`删除来源 ${s.display_name}？其文档将立即不可检索（软删除，重新添加同名源可恢复）。`)) return
+    setBusy(true); setError(''); setNote('')
+    try {
+      await api(`/api/sources/${s.id}`, { method: 'DELETE' })
+      setNote('来源已删除')
+      if (editing?.id === s.id) { setEditing(null); setForm(emptyForm) }
+      await load()
+    } catch (err) { setError(errorMessage(err)) } finally { setBusy(false) }
+  }
+
+  async function setSecret(s: UserSource) {
+    const value = window.prompt(`为 ${s.display_name} 设置 GitHub PAT（只写不回显，留空取消）`)
+    if (!value) return
+    setError(''); setNote('')
+    try {
+      await api(`/api/sources/${s.id}/secret`, { method: 'PUT', body: JSON.stringify({ value }) })
+      setNote('凭证已更新')
+      await load()
+    } catch (err) { setError(errorMessage(err)) }
+  }
+
+  async function clearSecret(s: UserSource) {
+    if (!window.confirm(`移除 ${s.display_name} 的专属凭证？将回退到服务端全局 token。`)) return
+    setError(''); setNote('')
+    try {
+      await api(`/api/sources/${s.id}/secret`, { method: 'DELETE' })
+      setNote('凭证已移除')
+      await load()
+    } catch (err) { setError(errorMessage(err)) }
+  }
+
+  async function showRuns(id: string, name: string) {
+    setError('')
+    try {
+      const res = await api<{ runs: SourceSyncRun[] }>(`/api/sources/${id}/runs`)
+      setRunsFor({ name, runs: res.runs ?? [] })
+    } catch (err) { setError(errorMessage(err)) }
+  }
+
+  const runBadge = (run?: SourceSyncRun) => {
+    if (!run) return <span className="muted small">从未同步</span>
+    const tone = run.status === 'success' ? 'green' : run.status === 'error' ? 'red' : 'blue'
+    const label = run.status === 'success' ? '成功' : run.status === 'error' ? '失败' : '进行中'
+    return <Badge tone={tone}>{label} · {formatDate(run.started_at)}</Badge>
+  }
+
+  return (
+    <div className="page">
+      <header className="page-head">
+        <h2>知识源</h2>
+        <p className="muted">连接 GitHub 仓库作为知识来源。你创建的源默认只有你自己可检索，可通过读者组或指定用户共享。</p>
+      </header>
+      {error && <ErrorBox message={error} />}
+      {note && <div className="notice subtle">{note}</div>}
+
+      <section className="card">
+        <h3>我的源（{data?.managed.length ?? 0}）</h3>
+        {(data?.managed.length ?? 0) === 0 && <p className="muted small">还没有管理的源，在下方创建一个。</p>}
+        {(data?.managed.length ?? 0) > 0 && <div className="table-card"><table>
+          <thead><tr><th>来源</th><th>状态</th><th>文档（活跃/总数）</th><th>已索引</th><th>已摘要</th><th>凭证</th><th>最近运行</th><th /></tr></thead>
+          <tbody>
+            {data!.managed.map((s) => <tr key={s.id}>
+              <td>{s.display_name}{s.description && <div className="muted small">{s.description}</div>}</td>
+              <td><Badge tone={s.status === 'active' ? 'green' : 'amber'}>{s.status}</Badge></td>
+              <td>{s.documents_active} / {s.documents_total}</td>
+              <td>{s.indexed}</td>
+              <td>{s.summarized}</td>
+              <td>{s.has_secret
+                ? <Badge tone="blue">专属</Badge>
+                : <span className="muted small">{data!.token_configured ? '全局' : '无'}</span>}</td>
+              <td>{runBadge(s.last_run)}</td>
+              <td>
+                <button className="button ghost small" disabled={busy} onClick={() => void syncSource(s)}>同步</button>
+                <button className="button ghost small" disabled={busy} onClick={() => editSource(s)}>编辑</button>
+                <button className="button ghost small" disabled={busy} onClick={() => void showRuns(s.id, s.display_name)}>运行</button>
+                {data!.secrets_enabled && <button className="button ghost small" disabled={busy} onClick={() => void setSecret(s)}>凭证</button>}
+                {data!.secrets_enabled && s.has_secret && <button className="button ghost small" disabled={busy} onClick={() => void clearSecret(s)}>移除凭证</button>}
+                <button className="button ghost small danger" disabled={busy} onClick={() => void deleteSource(s)}>删除</button>
+              </td>
+            </tr>)}
+          </tbody>
+        </table></div>}
+
+        <h3 style={{ marginTop: 22 }}>{editing ? `编辑 ${editing.display_name}` : '添加 GitHub 源'}</h3>
+        <div className="form-grid">
+          <label className="full">
+            GitHub 仓库 URL 或 owner/repo *
+            <input value={form.repo_url} disabled={Boolean(editing)} onChange={(e) => setForm({ ...form, repo_url: e.target.value })} placeholder="https://github.com/acme/compute 或 acme/compute" />
+          </label>
+          <label>
+            分支（留空 = 默认分支）
+            <input value={form.branch} onChange={(e) => setForm({ ...form, branch: e.target.value })} placeholder="main" />
+          </label>
+          <label>
+            读者组 reader_group（留空 = 仅自己与指定用户）
+            <select value={form.reader_group} onChange={(e) => setForm({ ...form, reader_group: e.target.value })}>
+              <option value="">不共享到组</option>
+              {groups.map((g) => <option key={g.id} value={g.name}>{g.name}</option>)}
+            </select>
+          </label>
+          <label className="full">
+            描述
+            <input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="这个仓库里有什么知识？" />
+          </label>
+          <label className="full">
+            可检索用户（逗号分隔，创建时默认包含自己）
+            <input value={form.allowed_users} onChange={(e) => setForm({ ...form, allowed_users: e.target.value })} placeholder="alice, bob" />
+          </label>
+          <label>
+            Include 路径前缀（逗号分隔）
+            <input value={form.include} onChange={(e) => setForm({ ...form, include: e.target.value })} placeholder="README.md, docs/" />
+          </label>
+          <label>
+            Exclude 路径前缀（逗号分隔）
+            <input value={form.exclude} onChange={(e) => setForm({ ...form, exclude: e.target.value })} placeholder="docs/legacy/, drafts/" />
+          </label>
+          <label className="full">
+            默认标签 default_tags（逗号分隔）
+            <input value={form.default_tags} onChange={(e) => setForm({ ...form, default_tags: e.target.value })} placeholder="compute, architecture" />
+          </label>
+          {!editing && data?.secrets_enabled && <label className="full">
+            GitHub PAT（可选，只写不存储明文；留空用服务端全局 token）
+            <input type="password" value={form.token} onChange={(e) => setForm({ ...form, token: e.target.value })} placeholder="ghp_…" autoComplete="new-password" />
+          </label>}
+        </div>
+        <div className="form-actions">
+          <button className="button primary small" disabled={busy || !form.repo_url.trim()} onClick={() => void saveSource()}>
+            {editing ? '保存修改' : '创建来源'}
+          </button>
+          {editing && <button className="button ghost small" disabled={busy} onClick={() => { setEditing(null); setForm(emptyForm) }}>取消编辑</button>}
+        </div>
+        {!data?.secrets_enabled && <p className="muted small">服务端未配置 KB_SECRET_KEY，无法保存源专属凭证；将使用全局 KB_GITHUB_TOKEN（{data?.token_configured ? '已配置' : '未配置，仅公开仓库'}）。</p>}
+      </section>
+
+      {runsFor && <section className="card">
+        <h3>运行记录 · {runsFor.name}</h3>
+        {runsFor.runs.length === 0 && <p className="muted small">还没有同步运行。</p>}
+        {runsFor.runs.length > 0 && <div className="table-card"><table>
+          <thead><tr><th>开始</th><th>状态</th><th>新增</th><th>更新</th><th>删除</th><th>未变</th><th>错误</th></tr></thead>
+          <tbody>
+            {runsFor.runs.map((r) => <tr key={r.id}>
+              <td>{formatDate(r.started_at)}</td>
+              <td>{runBadge(r)}</td>
+              <td>{r.added}</td><td>{r.updated}</td><td>{r.deleted}</td><td>{r.unchanged}</td>
+              <td className="muted small">{r.error || '—'}</td>
+            </tr>)}
+          </tbody>
+        </table></div>}
+        <div className="form-actions"><button className="button ghost small" onClick={() => setRunsFor(null)}>收起</button></div>
+      </section>}
+
+      {(data?.shared.length ?? 0) > 0 && <section className="card">
+        <h3>共享给我（{data!.shared.length}）</h3>
+        <div className="table-card"><table>
+          <thead><tr><th>来源</th><th>描述</th><th>文档</th><th>最近同步</th><th /></tr></thead>
+          <tbody>
+            {data!.shared.map((s) => <tr key={s.id}>
+              <td>{s.display_name}</td>
+              <td className="muted small">{s.description || '—'}</td>
+              <td>{s.documents_active}</td>
+              <td>{formatDate(s.last_synced_at)}</td>
+              <td><button className="button ghost small" onClick={() => void showRuns(s.id, s.display_name)}>运行</button></td>
+            </tr>)}
+          </tbody>
+        </table></div>
+      </section>}
+
+      {(data?.discover.length ?? 0) > 0 && <section className="card">
+        <h3>发现全部（{data!.discover.length}）</h3>
+        <p className="muted small">这些源存在但你暂无检索权限，可联系其所有者或管理员开通。</p>
+        <div className="table-card"><table>
+          <thead><tr><th>来源</th><th>描述</th><th>所有者</th></tr></thead>
+          <tbody>
+            {data!.discover.map((s) => <tr key={s.id}>
+              <td>{s.display_name}</td>
+              <td className="muted small">{s.description || '—'}</td>
+              <td>{s.owner_user_id ?? '系统'}</td>
+            </tr>)}
+          </tbody>
+        </table></div>
+      </section>}
     </div>
   )
 }
