@@ -24,8 +24,6 @@ numbers, including the ones that hurt.
 
 <p class="index-date">2026-12-30</p>
 
-- [Code defaults are not deployment recommendations](2026-12-30-defaults-are-not-recommendations.md)
-  <span class="teaser">The pilot said hybrid was necessary. We still didn't flip the code default — a bet, with a tripwire.</span>
 - [Two channels, RRF, and the router we refused to build](2026-12-30-two-channels-rrf-no-llm-router.md)
   <span class="teaser">Letting an LLM route queries to a retrieval channel was the fashionable design. We run both channels every time instead.</span>
 - [No-answer means an empty result](2026-12-30-no-answer-means-empty.md)

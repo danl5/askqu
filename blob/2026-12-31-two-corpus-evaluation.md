@@ -54,6 +54,17 @@ deployment is where real corpora live. The pilot evidence is thin —
 scoped to match. "Identifier-dense corpora need hybrid" is proven;
 "every corpus needs hybrid" is not.
 
+The thinness of the evidence also explains why the code default did
+not move. Right after the pilot we almost flipped the default from
+dense-only to hybrid, and in the end we didn't: a default serves the
+median deployment, our median reproducible evidence is still the
+prose-heavy public suite, and silently changing every existing
+deployment's behavior on upgrade is not something a 54-document
+decision should do. Instead the deployer gets an env var
+(`KB_LEXICAL_MIN_SCORE=0` enables hybrid), and the bet gets a
+tripwire — two more real-corpus pilots reproducing the same
+structural failure, and the default flips.
+
 If the documents we deploy against ever tilt back toward prose, or the
 public suite grows an identifier-dense section, this entry deserves a
 rewrite.

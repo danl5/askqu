@@ -22,8 +22,6 @@
 
 <p class="index-date">2026-12-30</p>
 
-- [代码默认值不是部署推荐](2026-12-30-defaults-are-not-recommendations.zh-CN.md)
-  <span class="teaser">pilot 说 hybrid 必需，我们仍然没有改代码默认值——一场赌，带止损线。</span>
 - [双通道、RRF，和我们拒绝造的那个路由器](2026-12-30-two-channels-rrf-no-llm-router.zh-CN.md)
   <span class="teaser">让 LLM 给查询选通道是时髦的设计。我们选择每个查询两个通道都跑。</span>
 - [no_answer 的口径是空结果](2026-12-30-no-answer-means-empty.zh-CN.md)

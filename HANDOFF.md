@@ -76,9 +76,17 @@ Worktree: clean; always run `git log -5 --oneline` and `git status`.
   "都能忍"). Structure (essay-meta/lede/subheads/scoreline), facts and
   numbers unchanged.   New house rule added to `blob/CONTRIBUTING.md`
   (+zh): "Prose for humans, not slogans" naming these tics so future
-  entries avoid them. Root README (+zh) now links
+  entries avoid them.   Root README (+zh) now links
   https://danl5.github.io/askqu/ right after the intro paragraph
-  (commit 03bb4c9).
+  (commit 03bb4c9). **Essay curation (2026-12-31, user judgment:
+  defaults essay has low discussion value — agreed):** deleted
+  `2026-12-30-defaults-are-not-recommendations` (both languages) —
+  it had no evidence of its own, only generic engineering wisdom, and
+  overlapped two-corpus. Its durable core (default stays dense-only +
+  `KB_LEXICAL_MIN_SCORE=0` + two-more-pilots tripwire) merged into the
+  two-corpus essay ending as a consequence paragraph; removed from
+  both README indexes. Journal now 8 essays ×2. No other essay
+  referenced it.
   Push credentials (2026-12-31): danl5 fine-grained PAT stored at
   `~/.config/askqu/git-credentials` (mode 600) + osxkeychain; remote URL
   carries `x-access-token@` so identity resolution is repo-scoped (the
