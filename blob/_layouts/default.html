@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{% if page.url == '/' or page.url == '/index.html' %}{{ site.title }} — {{ site.description }}{% else %}{{ page.title }} · {{ site.title }}{% endif %}</title>
+{% assign auto_title = content | split: '</h1>' | first | split: '<h1' | last | split: '>' | last | strip %}
+<title>{% if page.url == '/' or page.url == '/index.html' %}{{ site.title }} — {{ site.description }}{% else %}{{ page.title | default: auto_title }} · {{ site.title }}{% endif %}</title>
 <link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}">
 </head>
 <body>
